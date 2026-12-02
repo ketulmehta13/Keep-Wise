@@ -7,6 +7,7 @@ import { ensureTags } from '../tags/tags.service';
 import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
 import { aiActive, enqueueItem } from '../../jobs';
+import { applyRules } from '../rules/rules.engine';
 import { getEmbedder } from '../../services/ai';
 import { emitItemChanged, emitLibraryChanged, type ItemAction } from '../../realtime';
 
@@ -104,6 +105,8 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
 
   const item = await ItemModel.create({ ...base, ...fields });
   await ensureTags(userId, tags);
+  // Items that skip the pipeline (notes without AI) get user rules applied right away.
+  if (item.status === 'ready' && item.aiStatus !== 'pending' && (await applyRules(item)).length) await item.save();
   if (item.status === 'pending') enqueueItem(String(item._id));
   else if (item.aiStatus === 'pending') enqueueItem(String(item._id), 'enrich');
   logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: item.type } });

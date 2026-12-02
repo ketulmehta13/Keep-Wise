@@ -34,6 +34,8 @@ import { BulkBar } from './components/BulkBar';
 import type { Item, ItemFilters, ItemType } from './types';
 import { SearchResults } from '@/features/search/SearchResults';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
+import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
+import { CollectionSuggestions } from '@/features/discover/CollectionSuggestions';
 import type { SearchMode } from '@/features/search/api';
 
 type View = 'all' | 'favourites' | 'archive' | 'collection';
@@ -134,6 +136,13 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
         <div className="mb-6">
           <QuickAdd collectionId={view === 'collection' ? collectionId : undefined} />
         </div>
+      )}
+
+      {view === 'all' && !params.toString() && (
+        <>
+          <ResurfaceCard />
+          <CollectionSuggestions />
+        </>
       )}
 
       <div className="mb-5">

@@ -36,6 +36,8 @@ export interface Item {
   readingProgress: number;
   linkHealth: 'unknown' | 'ok' | 'dead';
   highlightCount: number;
+  /** Smart-collection suggestion for unfiled items. */
+  aiSuggestion: { collectionId: string; confidence: number | null } | null;
   source: string;
   createdAt: string;
   updatedAt: string;

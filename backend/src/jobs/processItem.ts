@@ -10,6 +10,7 @@ import { recognizeImage } from '../services/ocr';
 import { fetchYouTube } from '../services/youtube';
 import { readStoredFile } from '../services/storage';
 import { getEmbedder, getLlm } from '../services/ai';
+import { applyRules } from '../modules/rules/rules.engine';
 import { UnrecoverableError, getQueue, type JobContext, type ProcessItemData } from './queue';
 import { emitItemChanged } from '../realtime';
 
@@ -141,6 +142,7 @@ export async function processItem({ itemId }: ProcessItemData, { attempt, isFina
     item.status = 'ready';
     const enrich = Boolean(getLlm() || getEmbedder());
     item.aiStatus = enrich ? 'pending' : 'skipped';
+    if (!enrich) await applyRules(item); // otherwise rules run after AI enrichment
     await item.save();
     logger.info({ itemId, type: item.type, attempt }, 'Item processed');
     announce(item);

@@ -30,6 +30,8 @@ import { TagInput } from '@/features/tags/TagInput';
 import { useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
 import { TYPE_LABELS, type Item, type ItemPatch } from './types';
 import { TypeIcon } from './components/TypeIcon';
+import { RelatedItems } from '@/features/discover/RelatedItems';
+import { SuggestionBanner } from '@/features/discover/SuggestionBanner';
 
 const CONTENT_LABEL: Record<Item['type'], string> = {
   link: 'Article text',
@@ -230,6 +232,8 @@ function ItemDetail({ item }: { item: Item }) {
               </div>
             )}
 
+            {item.aiSuggestion && !item.collectionId && <SuggestionBanner item={item} />}
+
             {item.summary && (
               <section aria-labelledby="summary-heading" className="rounded-2xl border border-line bg-surface p-5">
                 <h2 id="summary-heading" className="mb-2 flex items-center gap-2 font-sans text-sm font-semibold uppercase tracking-wide text-accent">
@@ -269,6 +273,7 @@ function ItemDetail({ item }: { item: Item }) {
           <Panel title="Your note">
             <PersonalNote item={item} onSave={(note) => patch({ note }, 'Note saved')} saving={update.isPending} />
           </Panel>
+          <RelatedItems itemId={item.id} ready={item.status === 'ready' && item.aiStatus !== 'pending'} />
           <Panel title="Details">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
               <dt className="text-ink-muted">Type</dt>

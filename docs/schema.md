@@ -9,11 +9,11 @@ MongoDB (Atlas) via Mongoose. Every user-owned collection is indexed with `userI
 | **Item** ✅ | userId, collectionId, type `link\|note\|image\|pdf\|youtube`, url, normalizedUrl, title, description, content, contentHtml, note, summary, tags[], category, embedding[] (hidden), contentHash, status `pending\|processing\|ready\|failed`, meta {siteName, favicon, coverImage, author, readingTimeMin, youtube…}, file {url, publicId, mime, size}, isRead, readAt, isFavourite, isArchived, readingProgress, timeSpentSec, linkHealth {status, httpStatus, lastCheckedAt, failCount}, highlightCount, aiSuggestion {collectionId, confidence}, resurface {nextAt, timesShown}, source | (userId, createdAt↓), (userId, collectionId, createdAt↓), (userId, tags), (userId, isArchived, isRead), (userId, normalizedUrl), weighted text index (title, tags, summary, note, content), Atlas Vector Search index on `embedding` filtered by userId / collectionId / type |
 | **Collection** ✅ | name, description, emoji, color, ownerId, members [{userId, role `owner\|editor\|viewer`}], invites [{email, role, tokenHash, expiresAt}], inviteLink {tokenHash, role, enabled}, isPublic, slug, itemCount | members.userId, ownerId, slug (unique, sparse) |
 | **Tag** ✅ | userId, name, color, isAI (item counts are computed from items so they never drift) | (userId, name) unique |
-| **Rule** | userId, name, enabled, priority, match `all\|any`, conditions [{field, operator, value}], actions [{type, value}], timesApplied | (userId, enabled, priority) |
-| **Highlight** | userId, itemId, text, note, color, selector {exact, prefix, suffix, start, end} | (itemId, createdAt), (userId, createdAt) |
+| **Rule** ✅ | userId, name, enabled, priority, match `all\|any`, conditions [{field, operator, value}], actions [{type `addTag|moveToCollection|favourite|archive`, value}], timesApplied, lastAppliedAt | (userId, enabled, priority) |
+| **Highlight** ✅ | userId, itemId, text, note, color, selector {exact, prefix, suffix, start, end} | (itemId, createdAt), (userId, createdAt) |
 | **ActivityLog** ✅ | userId, action, entityType, entityId, collectionId, meta | (userId, createdAt↓), (collectionId, createdAt↓), TTL 180 days |
-| **AIUsageLog** | userId, feature, provider, model, inputTokens, outputTokens, costUsd, latencyMs, success | createdAt, (userId, createdAt), (feature, createdAt) |
-| **Report** | collectionId, reporterId, reason, status | (status, createdAt) |
+| **AIUsageLog** ✅ | userId, feature, provider, model, inputTokens, outputTokens, costUsd, latencyMs, success | createdAt, (userId, createdAt), (feature, createdAt) |
+| **Report** ✅ | collectionId, reporterId, reason, status | (status, createdAt) |
 | **ChatThread** | userId, title, messages [{role, content, citations[itemId]}] | (userId, updatedAt↓) |
 
 ## Design notes

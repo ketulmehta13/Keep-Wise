@@ -177,6 +177,10 @@ export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) 
     readingProgress: item.readingProgress ?? 0,
     linkHealth: item.linkHealth?.status ?? 'unknown',
     highlightCount: item.highlightCount ?? 0,
+    aiSuggestion:
+      item.aiSuggestion?.collectionId && !item.aiSuggestion.dismissed && !item.collectionId
+        ? { collectionId: String(item.aiSuggestion.collectionId), confidence: item.aiSuggestion.confidence ?? null }
+        : null,
     source: item.source,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,

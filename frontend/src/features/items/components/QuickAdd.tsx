@@ -57,9 +57,14 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
     create.mutate(
       { input, collectionId },
       {
-        onSuccess: (item) => {
+        onSuccess: ({ item, duplicateOf }) => {
           setText('');
-          saved(item);
+          if (duplicateOf) {
+            toast.warning('You’ve saved this link before', {
+              description: duplicateOf.title,
+              action: { label: 'Open earlier', onClick: () => navigate(`/app/items/${duplicateOf.id}`) },
+            });
+          } else saved(item);
         },
         onError: (err) => toast.error(err.message),
       },

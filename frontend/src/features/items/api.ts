@@ -25,8 +25,13 @@ export interface CreateItemBody {
   tags?: string[];
 }
 
-export const createItem = (body: CreateItemBody) =>
-  api<{ item: Item }>('/items', { method: 'POST', body }).then((r) => r.item);
+export interface CreateItemResult {
+  item: Item;
+  /** An earlier save of the same URL, if any (the new item is still created). */
+  duplicateOf: { id: string; title: string } | null;
+}
+
+export const createItem = (body: CreateItemBody) => api<CreateItemResult>('/items', { method: 'POST', body });
 
 export interface UploadItemBody {
   file: File;
