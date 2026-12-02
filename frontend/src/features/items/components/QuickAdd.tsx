@@ -1,0 +1,189 @@
+import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { useNavigate } from 'react-router';
+import { Paperclip } from 'lucide-react';
+import { toast } from 'sonner';
+import { cn } from '@/lib/cn';
+import { useHotkey } from '@/lib/useHotkey';
+import { Button } from '@/components/ui/Button';
+import { CollectionSelect } from '@/features/collections/CollectionSelect';
+import { useCreateItem, useUploadItem } from '../hooks';
+import { detectInputType, UPLOAD_TYPES, validateUpload } from '../detect';
+import { TYPE_LABELS, type Item } from '../types';
+import { TypeIcon } from './TypeIcon';
+
+const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
+
+interface QuickAddProps {
+  /** When set, saves go into this collection and the picker is hidden. */
+  collectionId?: string;
+}
+
+/**
+ * One box for everything: paste a URL (link / YouTube), type a note, paste a
+ * screenshot, drop a file or attach one. Press "n" anywhere to focus it.
+ */
+export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
+  const navigate = useNavigate();
+  const [text, setText] = useState('');
+  const [pickedCollection, setPickedCollection] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const create = useCreateItem();
+  const upload = useUploadItem();
+
+  const collectionId = fixedCollection ?? pickedCollection;
+  const detected = detectInputType(text);
+  const busy = create.isPending || upload.isPending;
+
+  useHotkey('n', () => textRef.current?.focus());
+
+  // Grow with content up to ~6 lines.
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+  }, [text]);
+
+  const saved = (item: Item) =>
+    toast.success(`Saved ${TYPE_LABELS[item.type].toLowerCase()}`, {
+      action: { label: 'Open', onClick: () => navigate(`/app/items/${item.id}`) },
+    });
+
+  const save = () => {
+    const input = text.trim();
+    if (!input || busy) return;
+    create.mutate(
+      { input, collectionId },
+      {
+        onSuccess: (item) => {
+          setText('');
+          saved(item);
+        },
+        onError: (err) => toast.error(err.message),
+      },
+    );
+  };
+
+  const uploadFile = (file: File) => {
+    const problem = validateUpload(file);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+    upload.mutate({ file, collectionId }, { onSuccess: saved, onError: (err) => toast.error(err.message) });
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = e.clipboardData.files[0];
+    if (file) {
+      e.preventDefault();
+      uploadFile(file);
+    }
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) return uploadFile(file);
+    const dropped = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (dropped) setText(dropped.trim());
+  };
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+      aria-label="Quick add"
+    >
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={onDrop}
+        className={cn(
+          'relative rounded-2xl border bg-surface shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30',
+          dragging ? 'border-accent ring-2 ring-accent/30' : 'border-line',
+        )}
+      >
+        <label htmlFor="quick-add" className="sr-only">
+          Save a link, note, image or PDF
+        </label>
+        <textarea
+          id="quick-add"
+          ref={textRef}
+          rows={1}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onPaste={onPaste}
+          onKeyDown={(e) => {
+            // Desktop: Enter saves, Shift+Enter is a new line. Touch keyboards keep Enter for new lines.
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !isTouch()) {
+              e.preventDefault();
+              save();
+            }
+          }}
+          placeholder="Paste a link, jot a note, or drop a screenshot or PDF…"
+          className="block max-h-60 w-full resize-none bg-transparent px-4 pb-1 pt-3.5 text-base leading-relaxed text-ink outline-none placeholder:text-ink-faint"
+        />
+        <div className="flex flex-wrap items-center gap-2 px-2 pb-2 sm:px-3">
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="grid size-10 place-items-center rounded-lg text-ink-muted hover:bg-sunken hover:text-ink pointer-coarse:size-11"
+            aria-label="Attach an image or PDF"
+            title="Attach an image or PDF"
+          >
+            <Paperclip className="size-5" aria-hidden="true" />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept={UPLOAD_TYPES.join(',')}
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) uploadFile(file);
+              e.target.value = '';
+            }}
+          />
+          <span aria-live="polite" className="contents">
+            {detected && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent">
+                <TypeIcon type={detected} />
+                {TYPE_LABELS[detected]}
+              </span>
+            )}
+          </span>
+          {fixedCollection === undefined && (
+            <CollectionSelect
+              hideLabel
+              label="Save to collection"
+              size="sm"
+              value={pickedCollection}
+              onChange={setPickedCollection}
+              className="w-40 sm:w-48"
+            />
+          )}
+          <span className="ml-auto hidden text-xs text-ink-muted lg:inline">Enter to save · Shift+Enter for a new line</span>
+          <Button type="submit" size="sm" loading={busy} disabled={!text.trim() && !busy} className="ml-auto h-10 px-5 lg:ml-0">
+            Save
+          </Button>
+        </div>
+        {dragging && (
+          <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-2xl bg-accent-soft/90 text-sm font-medium text-accent">
+            Drop to save
+          </div>
+        )}
+      </div>
+    </form>
+  );
+}

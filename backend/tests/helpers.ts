@@ -26,6 +26,19 @@ export function browser(app: Express) {
   return request.agent(app).set('X-Requested-With', 'KeepWise');
 }
 
+let userSeq = 0;
+
+/** Registers a fresh user and returns a cookie-carrying agent plus the user's id. */
+export async function signUp(app: Express, name = 'Test User') {
+  const agent = browser(app);
+  userSeq += 1;
+  const res = await agent
+    .post('/api/auth/register')
+    .send({ name, email: `user${userSeq}-${Date.now()}@example.com`, password: 'password123' })
+    .expect(201);
+  return { agent, userId: res.body.user.id as string };
+}
+
 export function getCookie(res: request.Response, name: string): string | undefined {
   const raw = res.headers['set-cookie'] as unknown as string[] | undefined;
   return raw?.find((c) => c.startsWith(`${name}=`));

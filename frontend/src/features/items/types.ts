@@ -1,0 +1,82 @@
+export type ItemType = 'link' | 'note' | 'image' | 'pdf' | 'youtube';
+export type ItemStatus = 'pending' | 'processing' | 'ready' | 'failed';
+
+export interface Item {
+  id: string;
+  excerpt: string | null;
+  userId: string;
+  collectionId: string | null;
+  type: ItemType;
+  url: string | null;
+  title: string;
+  description: string | null;
+  note: string;
+  summary: string | null;
+  tags: string[];
+  category: string | null;
+  status: ItemStatus;
+  processingError: string | null;
+  meta: {
+    siteName: string | null;
+    favicon: string | null;
+    coverImage: string | null;
+    author: string | null;
+    readingTimeMin: number | null;
+    youtubeId: string | null;
+  };
+  file: { url: string; mimeType: string; size: number; originalName: string | null } | null;
+  isRead: boolean;
+  isFavourite: boolean;
+  isArchived: boolean;
+  readingProgress: number;
+  linkHealth: 'unknown' | 'ok' | 'dead';
+  highlightCount: number;
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Present on detail responses only. */
+  content?: string;
+}
+
+export interface ItemsPage {
+  items: Item[];
+  nextCursor: string | null;
+}
+
+export interface ItemFilters {
+  collectionId?: string;
+  type?: ItemType;
+  tag?: string;
+  favourite?: boolean;
+  archived?: boolean;
+  read?: 'read' | 'unread';
+  q?: string;
+  from?: string;
+}
+
+export interface ItemCounts {
+  all: number;
+  favourites: number;
+  archived: number;
+  unread: number;
+}
+
+export type ItemPatch = Partial<
+  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isRead' | 'content'>
+>;
+
+export type BulkRequest =
+  | { action: 'move'; ids: string[]; collectionId: string | null }
+  | { action: 'addTags' | 'removeTags'; ids: string[]; tags: string[] }
+  | {
+      action: 'delete' | 'archive' | 'unarchive' | 'favourite' | 'unfavourite' | 'markRead' | 'markUnread';
+      ids: string[];
+    };
+
+export const TYPE_LABELS: Record<ItemType, string> = {
+  link: 'Link',
+  note: 'Note',
+  image: 'Image',
+  pdf: 'PDF',
+  youtube: 'Video',
+};

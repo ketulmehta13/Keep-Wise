@@ -5,7 +5,7 @@ import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'sonner';
 import { queryClient } from './queryClient';
 import { router } from './router';
-import { resolveTheme, startThemeSync, useThemeStore } from '@/stores/theme.store';
+import { startThemeSync, useThemeStore } from '@/stores/theme.store';
 
 export function App() {
   const mode = useThemeStore((s) => s.mode);
@@ -17,7 +17,7 @@ export function App() {
         <RouterProvider router={router} />
         <Toaster
           position="bottom-right"
-          theme={resolveTheme(mode)}
+          theme={mode}
           closeButton
           toastOptions={{
             classNames: {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Input } from '@/components/ui/Input';
@@ -63,7 +63,6 @@ function ProfileForm({ user }: { user: User }) {
 const THEME_OPTIONS: Array<{ value: ThemeMode; label: string; icon: typeof Sun }> = [
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
 ];
 
 function ThemePicker() {
@@ -77,7 +76,7 @@ function ThemePicker() {
   };
 
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-3">
+    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-3">
       {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
         <button
           key={value}
@@ -167,7 +166,7 @@ export default function SettingsPage() {
       <Section title="Profile" description="How you appear to people you share collections with.">
         <ProfileForm user={user} />
       </Section>
-      <Section title="Appearance" description="Paper by day, ink by night — or follow your system.">
+      <Section title="Appearance" description="Paper by day, ink by night.">
         <ThemePicker />
       </Section>
       <Section title="Security" description="Change your password or sign out everywhere.">

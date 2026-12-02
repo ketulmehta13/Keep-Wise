@@ -6,6 +6,9 @@ import { useUiStore } from '@/stores/ui.store';
 import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
 
+const modalOpen = () => Boolean(document.querySelector('dialog[open]'));
+
+/** Slide-in navigation for phones and tablets (below the lg breakpoint). */
 function MobileDrawer() {
   const open = useUiStore((s) => s.sidebarOpen);
   const setOpen = useUiStore((s) => s.setSidebarOpen);
@@ -22,6 +25,7 @@ function MobileDrawer() {
     document.body.style.overflow = 'hidden';
 
     const onKey = (e: KeyboardEvent) => {
+      if (modalOpen()) return; // a dialog opened from the drawer handles its own keys
       if (e.key === 'Escape') setOpen(false);
       // Simple focus trap.
       if (e.key === 'Tab' && panelRef.current) {
@@ -62,7 +66,7 @@ function MobileDrawer() {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-paper shadow-xl"
+            className="absolute inset-y-0 left-0 w-80 max-w-[85vw] border-r border-line bg-paper pl-[env(safe-area-inset-left)] shadow-xl"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
@@ -71,7 +75,7 @@ function MobileDrawer() {
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="absolute right-3 top-4 grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-sunken"
+              className="absolute right-2 top-[max(0.75rem,env(safe-area-inset-top))] z-10 grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-sunken"
               aria-label="Close navigation"
             >
               <X className="size-5" aria-hidden="true" />
@@ -84,6 +88,10 @@ function MobileDrawer() {
   );
 }
 
+/**
+ * Layout: drawer navigation on phones/tablets, fixed sidebar from laptop width (lg) up.
+ * Content widens on large monitors (up to 96rem) and respects iOS safe areas.
+ */
 export function AppShell() {
   return (
     <div className="min-h-dvh bg-paper">
@@ -96,7 +104,11 @@ export function AppShell() {
       <MobileDrawer />
       <div className="lg:pl-64">
         <Topbar />
-        <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-[96rem] px-[max(1rem,env(safe-area-inset-left))] pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 focus:outline-none sm:px-6 lg:px-8 lg:pt-8 2xl:px-12"
+        >
           <Outlet />
         </main>
       </div>
