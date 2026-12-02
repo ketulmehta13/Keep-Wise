@@ -42,6 +42,19 @@ const envSchema = z.object({
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
+
+  // Background jobs
+  REDIS_URL: optionalString,
+  QUEUE_DRIVER: z.enum(['auto', 'bullmq', 'inline']).default('auto'),
+  RUN_WORKER_IN_PROCESS: boolString,
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(3),
+
+  // Processing
+  SCRAPER_BROWSER: z.enum(['off', 'auto']).default('auto'),
+  SCRAPER_TIMEOUT_MS: z.coerce.number().int().min(2000).max(60_000).default(15_000),
+  PUPPETEER_NO_SANDBOX: boolString,
+  OCR_LANG: z.string().regex(/^[a-z_+]+$/).default('eng'),
+  OCR_CACHE_DIR: optionalString,
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -68,8 +81,18 @@ if (
   process.exit(1);
 }
 
+const queueDriver = raw.QUEUE_DRIVER === 'auto' ? (raw.REDIS_URL ? 'bullmq' : 'inline') : raw.QUEUE_DRIVER;
+if (queueDriver === 'bullmq' && !raw.REDIS_URL) {
+  console.error('QUEUE_DRIVER=bullmq requires REDIS_URL.');
+  process.exit(1);
+}
+
 export const env = {
   ...raw,
+  /** bullmq when Redis is configured; otherwise an in-process queue (dev / single instance). */
+  queueDriver: queueDriver as 'bullmq' | 'inline',
+  /** Whether the API process also runs job workers (default yes; set false when running `npm run worker` separately). */
+  runWorkerInProcess: raw.RUN_WORKER_IN_PROCESS ?? true,
   isProd: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
   // SameSite=None requires Secure; default Secure on in production.

@@ -46,3 +46,7 @@ export async function remove(req: Request<IdParams>, res: Response) {
 export async function bulk(req: Request<NoParams, unknown, BulkInput>, res: Response) {
   res.json(await service.bulkUpdate(req.user!.id, req.body));
 }
+
+export async function reprocess(req: Request<IdParams>, res: Response) {
+  res.json({ item: await service.reprocessItem(req.user!.id, req.params.id) });
+}

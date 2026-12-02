@@ -47,6 +47,9 @@ export const updateItem = (id: string, patch: ItemPatch) =>
 
 export const deleteItem = (id: string) => api<void>(`/items/${id}`, { method: 'DELETE' });
 
+export const reprocessItem = (id: string) =>
+  api<{ item: Item }>(`/items/${id}/reprocess`, { method: 'POST' }).then((r) => r.item);
+
 export const bulkItems = (body: BulkRequest) =>
   api<{ matched: number; modified: number }>('/items/bulk', { method: 'POST', body });
 

@@ -34,17 +34,34 @@ function mapListItems(qc: QueryClient, fn: (items: Item[]) => Item[]) {
   );
 }
 
+const isProcessing = (item: Item) => item.status === 'pending' || item.status === 'processing';
+
+/** Polls while anything on screen is still being processed; stops once all are ready/failed. */
 export function useItems(filters: ItemFilters) {
   return useInfiniteQuery({
     queryKey: itemKeys.list(filters),
     queryFn: ({ pageParam, signal }) => itemsApi.listItems(filters, pageParam, signal),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
+    refetchInterval: (query) => (query.state.data?.pages.some((p) => p.items.some(isProcessing)) ? 3_000 : false),
   });
 }
 
 export function useItem(id: string) {
-  return useQuery({ queryKey: itemKeys.detail(id), queryFn: ({ signal }) => itemsApi.getItem(id, signal) });
+  return useQuery({
+    queryKey: itemKeys.detail(id),
+    queryFn: ({ signal }) => itemsApi.getItem(id, signal),
+    refetchInterval: (query) => (query.state.data && isProcessing(query.state.data) ? 2_500 : false),
+  });
+}
+
+export function useReprocessItem() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: itemsApi.reprocessItem,
+    onSuccess: (item) => qc.setQueryData(itemKeys.detail(item.id), item),
+    onSettled: () => invalidateLibrary(qc),
+  });
 }
 
 export function useItemCounts() {

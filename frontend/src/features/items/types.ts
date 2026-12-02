@@ -22,7 +22,10 @@ export interface Item {
     coverImage: string | null;
     author: string | null;
     readingTimeMin: number | null;
+    publishedAt: string | null;
+    pageCount: number | null;
     youtubeId: string | null;
+    durationSec: number | null;
   };
   file: { url: string; mimeType: string; size: number; originalName: string | null } | null;
   isRead: boolean;

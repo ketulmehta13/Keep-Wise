@@ -3,9 +3,11 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
 import { createApp } from './app';
+import { startWorkers, stopWorkers } from './jobs';
 
 async function main() {
   await connectDb();
+  if (env.runWorkerInProcess) await startWorkers();
   const app = createApp();
   const server = http.createServer(app);
 
@@ -16,6 +18,7 @@ async function main() {
   const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
     server.close(async () => {
+      if (env.runWorkerInProcess) await stopWorkers();
       await disconnectDb();
       process.exit(0);
     });

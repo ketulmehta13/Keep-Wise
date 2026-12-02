@@ -6,6 +6,7 @@ import { collectionIdsWithRole, hasRole, requireCollectionRole, roleOf } from '.
 import { ensureTags } from '../tags/tags.service';
 import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
+import { enqueueItem } from '../../jobs';
 import { removeFile, saveFile } from '../../services/storage';
 import { ALLOWED_UPLOADS, sniffMime } from '../../utils/fileType';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
@@ -85,6 +86,7 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
 
   const item = await ItemModel.create({ ...base, ...fields });
   await ensureTags(userId, tags);
+  if (item.status === 'pending') enqueueItem(String(item._id));
   logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: item.type } });
   return dto(item, true);
 }
@@ -122,6 +124,7 @@ export async function createFromUpload(userId: string, file: UploadedFile, field
       meta: kind === 'image' ? { coverImage: stored.url } : {},
     });
     await ensureTags(userId, tags);
+    enqueueItem(String(item._id));
     logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: kind } });
     return dto(item, true);
   } catch (err) {
@@ -216,6 +219,17 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
   if (patch.readingProgress !== undefined) item.readingProgress = patch.readingProgress;
 
   await item.save();
+  return dto(item, true);
+}
+
+/** Re-runs the processing pipeline, e.g. after a failure or when a page has changed. */
+export async function reprocessItem(userId: string, id: string): Promise<ItemDTO> {
+  const item = await loadItem(id, userId, 'editor');
+  if (item.type === 'note') throw ApiError.badRequest('Notes don’t need processing');
+  item.status = 'pending';
+  item.processingError = undefined;
+  await item.save();
+  enqueueItem(String(item._id));
   return dto(item, true);
 }
 

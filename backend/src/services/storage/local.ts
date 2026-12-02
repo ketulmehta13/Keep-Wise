@@ -16,6 +16,12 @@ export function localUploadDir(): string {
 
 const SAFE_KEY = /^[a-f\d]{24}\/[a-f\d-]{36}\.[a-z]{3,4}$/i;
 
+/** Absolute path for a stored key; rejects anything that isn't a key we generated. */
+export function localFilePath(key: string): string {
+  if (!SAFE_KEY.test(key)) throw new Error('Invalid storage key');
+  return path.join(localUploadDir(), key);
+}
+
 export const localDriver: StorageDriver = {
   async save(data, { userId, ext }) {
     const key = `${userId}/${crypto.randomUUID()}.${ext}`;

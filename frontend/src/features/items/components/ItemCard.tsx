@@ -60,12 +60,13 @@ interface ItemCardProps {
 export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect }: ItemCardProps) {
   const update = useUpdateItem();
   const [coverFailed, setCoverFailed] = useState(false);
+  const [faviconFailed, setFaviconFailed] = useState(false);
 
   const patch = (p: ItemPatch) => update.mutate({ id: item.id, patch: p }, { onError: (err) => toast.error(err.message) });
 
   const cover = !coverFailed ? (item.type === 'image' ? assetUrl(item.file?.url) : assetUrl(item.meta.coverImage)) : undefined;
   const source = item.meta.siteName ?? hostname(item.url) ?? TYPE_LABELS[item.type];
-  const preview = item.summary || item.note || item.excerpt;
+  const preview = item.summary || item.note || item.description || item.excerpt;
   const titleId = `item-title-${item.id}`;
   const extraTags = item.tags.length - 3;
 
@@ -122,7 +123,18 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
-          <TypeIcon type={item.type} />
+          {item.meta.favicon && !faviconFailed ? (
+            <img
+              src={item.meta.favicon}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setFaviconFailed(true)}
+              className="size-3.5 shrink-0 rounded-sm"
+            />
+          ) : (
+            <TypeIcon type={item.type} />
+          )}
           <span className="truncate">{source}</span>
           <span aria-hidden="true">·</span>
           <time dateTime={item.createdAt} className="shrink-0">
