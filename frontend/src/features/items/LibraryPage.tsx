@@ -31,6 +31,8 @@ import { FilterBar } from './components/FilterBar';
 import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
 import type { Item, ItemFilters, ItemType } from './types';
+import { SearchResults } from '@/features/search/SearchResults';
+import type { SearchMode } from '@/features/search/api';
 
 type View = 'all' | 'favourites' | 'archive' | 'collection';
 
@@ -137,7 +139,15 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
       </div>
 
       {/* Keyed by filters so selection resets whenever the visible set changes. */}
-      <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} />
+      {filters.q ? (
+        <SearchResults
+          filters={{ ...filters, q: filters.q }}
+          mode={(params.get('mode') as SearchMode | null) ?? 'hybrid'}
+          setParam={setParam}
+        />
+      ) : (
+        <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} />
+      )}
     </PageTransition>
   );
 }

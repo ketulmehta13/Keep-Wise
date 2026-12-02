@@ -6,7 +6,8 @@ import { collectionIdsWithRole, hasRole, requireCollectionRole, roleOf } from '.
 import { ensureTags } from '../tags/tags.service';
 import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
-import { enqueueItem } from '../../jobs';
+import { aiActive, enqueueItem } from '../../jobs';
+import { getEmbedder } from '../../services/ai';
 import { removeFile, saveFile } from '../../services/storage';
 import { ALLOWED_UPLOADS, sniffMime } from '../../utils/fileType';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
@@ -64,7 +65,13 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
 
   let fields: Partial<Item>;
   if (parsed.type === 'note') {
-    fields = { type: 'note', title: input.title || titleFromText(parsed.text), content: parsed.text, status: 'ready' };
+    fields = {
+      type: 'note',
+      title: input.title || titleFromText(parsed.text),
+      content: parsed.text,
+      status: 'ready', // nothing to fetch; goes straight to AI enrichment
+      aiStatus: aiActive() ? 'pending' : 'skipped',
+    };
   } else {
     const host = hostnameOf(parsed.url);
     fields = {
@@ -87,6 +94,7 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   const item = await ItemModel.create({ ...base, ...fields });
   await ensureTags(userId, tags);
   if (item.status === 'pending') enqueueItem(String(item._id));
+  else if (item.aiStatus === 'pending') enqueueItem(String(item._id), 'enrich');
   logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: item.type } });
   return dto(item, true);
 }
@@ -219,13 +227,25 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
   if (patch.readingProgress !== undefined) item.readingProgress = patch.readingProgress;
 
   await item.save();
+  // Keep semantic search in sync with what the user wrote.
+  if ((patch.content !== undefined || patch.title !== undefined || patch.note !== undefined) && getEmbedder()) {
+    enqueueItem(String(item._id), 'embed');
+  }
   return dto(item, true);
 }
 
 /** Re-runs the processing pipeline, e.g. after a failure or when a page has changed. */
 export async function reprocessItem(userId: string, id: string): Promise<ItemDTO> {
   const item = await loadItem(id, userId, 'editor');
-  if (item.type === 'note') throw ApiError.badRequest('Notes don’t need processing');
+  if (item.type === 'note') {
+    // Notes have nothing to fetch: just re-run AI enrichment.
+    if (!aiActive()) throw ApiError.badRequest('AI is not configured');
+    item.aiStatus = 'pending';
+    item.aiError = undefined;
+    await item.save();
+    enqueueItem(String(item._id), 'enrich');
+    return dto(item, true);
+  }
   item.status = 'pending';
   item.processingError = undefined;
   await item.save();

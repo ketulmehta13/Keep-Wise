@@ -17,9 +17,12 @@
     "test": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js --runInBand",
     "seed": "tsx scripts/seed.ts",
     "dev:worker": "tsx watch src/worker.ts",
-    "worker": "node dist/worker.js"
+    "worker": "node dist/worker.js",
+    "reembed": "tsx scripts/reembed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@huggingface/transformers": "^4.3.2",
     "@mozilla/readability": "^0.6.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.7.10",

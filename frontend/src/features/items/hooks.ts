@@ -34,7 +34,8 @@ function mapListItems(qc: QueryClient, fn: (items: Item[]) => Item[]) {
   );
 }
 
-const isProcessing = (item: Item) => item.status === 'pending' || item.status === 'processing';
+const isProcessing = (item: Item) =>
+  item.status === 'pending' || item.status === 'processing' || (item.status === 'ready' && item.aiStatus === 'pending');
 
 /** Polls while anything on screen is still being processed; stops once all are ready/failed. */
 export function useItems(filters: ItemFilters) {

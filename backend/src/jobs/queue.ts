@@ -7,9 +7,15 @@ export { UnrecoverableError };
 export const QUEUE_NAME = 'keepwise-items';
 export const MAX_ATTEMPTS = 3;
 
+/** process = fetch/extract content; enrich = Claude analysis + embedding; embed = embedding only. */
+export type JobKind = 'process' | 'enrich' | 'embed';
+
 export interface ProcessItemData {
   itemId: string;
+  kind?: JobKind;
 }
+
+const jobKey = (d: ProcessItemData) => `${d.kind ?? 'process'}-${d.itemId}`;
 
 export interface JobContext {
   attempt: number;
@@ -49,8 +55,8 @@ class InlineQueue implements JobQueue {
   ) {}
 
   async enqueue(data: ProcessItemData): Promise<void> {
-    if (this.closed || this.waitingIds.has(data.itemId)) return;
-    this.waitingIds.add(data.itemId);
+    if (this.closed || this.waitingIds.has(jobKey(data))) return;
+    this.waitingIds.add(jobKey(data));
     this.pending.push({ data, attempt: 1 });
     this.pump();
   }
@@ -63,7 +69,7 @@ class InlineQueue implements JobQueue {
   private pump() {
     while (this.handler && !this.closed && this.running < this.concurrency && this.pending.length) {
       const job = this.pending.shift()!;
-      this.waitingIds.delete(job.data.itemId);
+      this.waitingIds.delete(jobKey(job.data));
       this.running++;
       void this.run(job).finally(() => {
         this.running--;
@@ -154,13 +160,13 @@ class BullQueue implements JobQueue {
 
   async enqueue(data: ProcessItemData): Promise<void> {
     // One job per item: skip if already queued/running, replace a finished/failed one.
-    const jobId = `item-${data.itemId}`;
+    const jobId = jobKey(data);
     const existing = await this.queue.getJob(jobId);
     if (existing) {
       if (ACTIVE_STATES.has(await existing.getState())) return;
       await existing.remove().catch(() => undefined);
     }
-    await this.queue.add('process-item', data, { jobId });
+    await this.queue.add(data.kind ?? 'process', data, { jobId });
   }
 
   async startWorker(handler: JobHandler): Promise<void> {

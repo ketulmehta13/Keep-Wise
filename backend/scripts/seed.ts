@@ -255,6 +255,7 @@ async function main() {
 
   console.log(`Seeded ${seeds.length} items in 4 collections.`);
   console.log(`Sign in with ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
+  console.log('Tip: run "npm run reembed" so search-by-meaning covers the demo items.');
   await mongoose.disconnect();
 }
 

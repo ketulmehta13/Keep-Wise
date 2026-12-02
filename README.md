@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 3 complete** — background processing: article extraction, OCR, PDF text and YouTube details. See [Roadmap](#roadmap).
+> Status: **Phase 4 complete** — AI with Claude: summaries, tags, categories, and search by meaning. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -70,6 +70,15 @@ Every save is processed in the background: `pending → processing → ready` (o
 - **Workers:** run inside the API process by default. In production you can run them separately with `npm --prefix backend run worker` (requires Redis) and `RUN_WORKER_IN_PROCESS=false` on the API.
 - **Security (SSRF):** the server only fetches public http(s) hosts on web ports. Loopback, private, link-local and cloud-metadata addresses are refused — checked on the URL, at DNS resolution time (defeating DNS rebinding) and on every redirect. Responses are size- and time-limited, and extracted HTML is sanitised before it is stored.
 
+## AI features
+
+All AI calls go through one service layer (`backend/src/services/ai`), with providers chosen in `.env`.
+
+- **Claude (`claude-opus-5-5` by default, `AI_MODEL` to change):** after a save is processed, Claude writes a 2–3 sentence summary, picks a category from a fixed list, and suggests 3–6 tags — reusing your existing tags where they fit. Screenshots and photos are read with Claude's vision. Output is schema-validated (structured outputs); page text is treated as untrusted data, never as instructions. A server-side fallback re-runs declined requests on another Claude model. Set `ANTHROPIC_API_KEY` to enable; without it everything else still works.
+- **Embeddings (search by meaning):** Anthropic has no embeddings API, so this is a separate provider — by default a small open model (`bge-small-en-v1.5`) running in-process with no key or per-call cost, or Voyage AI (`EMBEDDINGS_PROVIDER=voyage`). Run `npm --prefix backend run reembed` after seeding or switching provider.
+- **Search:** the top-bar search combines keyword matching (MongoDB text index) and meaning (vectors) with reciprocal-rank fusion. Phrases like *"from last week"* or *"past 3 days"* become date filters. Uses **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
+- **Cost tracking:** every Claude/Voyage call is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
+
 ## Authentication design
 
 - Access token (JWT, 15 min) and refresh token (JWT, 30 days) in **httpOnly cookies**; the refresh cookie is scoped to `/api/auth`.
@@ -93,7 +102,7 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 1** — Setup, auth (register/login/refresh/logout, Google OAuth), base layout, theme system
 - [x] **Phase 2** — Items CRUD, collections, tags, quick-add, item list + detail
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
-- [ ] Phase 4 — AI layer: tags, summaries, categories, embeddings, semantic search
+- [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [ ] Phase 5 — Reader view, highlights, sharing + roles, public collections, live updates
 - [ ] Phase 6 — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
 - [ ] Phase 7 — Chrome extension, PWA share target, import/export

@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, Play, Star } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, Play, Sparkles, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { assetUrl, hostname, timeAgo } from '@/lib/format';
@@ -9,7 +9,14 @@ import { useUpdateItem } from '../hooks';
 import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../types';
 import { TypeIcon } from './TypeIcon';
 
-function StatusBadge({ status }: { status: ItemStatus }) {
+function StatusBadge({ status, aiPending }: { status: ItemStatus; aiPending: boolean }) {
+  if (status === 'ready' && aiPending) {
+    return (
+      <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[0.7rem] font-medium text-ink-muted" title="Claude is summarising and tagging this">
+        <Sparkles className="size-3 animate-pulse" aria-hidden="true" /> AI
+      </span>
+    );
+  }
   if (status === 'ready') return null;
   const failed = status === 'failed';
   return (
@@ -140,7 +147,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           <time dateTime={item.createdAt} className="shrink-0">
             {timeAgo(item.createdAt)}
           </time>
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.status} aiPending={item.aiStatus === 'pending'} />
         </div>
 
         <h3 id={titleId} className="line-clamp-2 text-[1.05rem] font-semibold leading-snug">

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
 import { useThemeStore } from '@/stores/theme.store';
+import { useAiStatus } from '@/features/search/hooks';
 import { useChangePassword, useLogoutAll, useMe, useUpdateMe } from '@/features/auth/hooks';
 import {
   changePasswordSchema,
@@ -97,6 +98,40 @@ function ThemePicker() {
   );
 }
 
+function AiPanel() {
+  const { data, isPending } = useAiStatus();
+  if (isPending || !data) return <p className="text-sm text-ink-muted">Checking…</p>;
+  const rows: Array<[string, boolean, string]> = [
+    [
+      'Summaries, tags & categories',
+      data.llm.enabled,
+      data.llm.enabled ? `Claude (${data.llm.model})` : 'Off — add ANTHROPIC_API_KEY on the server to enable',
+    ],
+    [
+      'Search by meaning',
+      data.embeddings.enabled,
+      data.embeddings.enabled
+        ? `${data.vectorSearch === 'atlas' ? 'Atlas Vector Search' : 'In-memory similarity'} · ${data.embeddings.model}`
+        : 'Off — keyword search only',
+    ],
+  ];
+  return (
+    <ul className="flex flex-col gap-3">
+      {rows.map(([label, on, detail]) => (
+        <li key={label} className="flex items-start gap-3 rounded-xl border border-line p-3">
+          <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', on ? 'bg-success' : 'bg-ink-faint')} aria-hidden="true" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium">
+              {label} <span className="sr-only">{on ? '(on)' : '(off)'}</span>
+            </p>
+            <p className="break-words text-sm text-ink-muted">{detail}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function PasswordForm() {
   const change = useChangePassword();
   const {
@@ -168,6 +203,9 @@ export default function SettingsPage() {
       </Section>
       <Section title="Appearance" description="Paper by day, ink by night.">
         <ThemePicker />
+      </Section>
+      <Section title="AI" description="What happens to your saves after they’re processed.">
+        <AiPanel />
       </Section>
       <Section title="Security" description="Change your password or sign out everywhere.">
         <PasswordForm />
