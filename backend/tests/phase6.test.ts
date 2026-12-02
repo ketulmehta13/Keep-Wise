@@ -269,3 +269,17 @@ describe('Ask My Library', () => {
     expect(answerQuestion).not.toHaveBeenCalled();
   });
 });
+
+describe('without Claude on the server', () => {
+  it('never shows an AI error when only the on-server embedding step fails', async () => {
+    const { AiPermanentError } = jest.requireActual('../src/services/ai/types');
+    mockState.llm = null;
+    mockState.embedder = { id: 'broken', minScore: 0.6, embed: jest.fn(async () => { throw new AiPermanentError('model download failed'); }) };
+    const { agent } = await signUp(app);
+    const item = await saveNote(agent, 'A note saved while embeddings are broken\nstill fine');
+    expect(item).toMatchObject({ status: 'ready', aiStatus: 'skipped', aiError: null });
+    // Keyword search still finds it, and Ask is unavailable (503) rather than erroring.
+    expect((await agent.get('/api/search?q=embeddings').expect(200)).body.items).toHaveLength(1);
+    await agent.post('/api/chat').send({ question: 'anything?' }).expect(503);
+  });
+});
