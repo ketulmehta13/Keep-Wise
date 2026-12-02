@@ -17,6 +17,7 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const AskPage = lazy(() => import('@/features/chat/AskPage'));
 const RulesPage = lazy(() => import('@/features/rules/RulesPage'));
+const SharePage = lazy(() => import('@/pages/SharePage'));
 const InvitePage = lazy(() => import('@/pages/InvitePage'));
 const PublicCollectionPage = lazy(() => import('@/pages/PublicCollectionPage'));
 
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: 'tags', element: inShell(<TagsPage />) },
           { path: 'ask', element: inShell(<AskPage />) },
           { path: 'rules', element: inShell(<RulesPage />) },
+          { path: 'share', element: inShell(<SharePage />) },
           { path: 'settings', element: inShell(<SettingsPage />) },
         ],
       },

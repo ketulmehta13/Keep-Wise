@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 6 complete** — Ask My Library (RAG with citations), smart collections, related items, duplicates, resurface and a rules engine. See [Roadmap](#roadmap).
+> Status: **Phase 7 complete** — Chrome extension, installable PWA with share target, and import/export. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -12,7 +12,7 @@ Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 KeepWise/
 ├── backend/     Express + TypeScript + Mongoose API
 ├── frontend/    React + Vite + TypeScript + Tailwind web app (PWA later)
-├── extension/   Chrome extension (Manifest V3) — Phase 7
+├── extension/   Chrome extension (Manifest V3, React + Vite)
 ├── docs/        Architecture and database schema
 └── docker-compose.yml   Local MongoDB (Atlas Local, vector search) + Redis
 ```
@@ -96,6 +96,31 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Resurface:** up to three unread items older than two weeks appear on the Library page each day. *Later* backs off with spaced repetition (3 → 7 → 21 → 60 → 120 days); *Read* and *Don’t show again* retire them.
 - **Rules engine** (`/app/rules`): “when domain contains github.com → tag *code*, move to *Dev*”. Conditions on URL, domain, title, text, type, category or tag (contains / is / starts / ends / regex; all or any); actions add a tag, move, favourite or archive. Rules run after AI enrichment, so they can use Claude’s category and tags, and *Test on my library* previews matches before saving.
 
+## Browser extension
+
+```bash
+npm --prefix extension install
+npm --prefix extension run build      # or: run dev (rebuilds on change)
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`.
+
+- **Toolbar popup** (Alt+Shift+K): edit the title, pick a collection, add tags and a note; warns if you already saved the page. Highlight text first to save it as a quote.
+- **Quick save** (Alt+Shift+S) and **right-click** → save page / link / image / selected text. The toolbar badge shows ✓, `2×` (already saved) or `!`.
+- **Login:** the extension reuses your KeepWise session cookies (it has host permission for your KeepWise address), so there is no separate sign-in and it stores no tokens. Defaults to `http://localhost:5173`; change it on the extension’s Settings page (Chrome asks for permission to reach the new address once).
+
+## Install as an app (PWA)
+
+KeepWise is installable from Chrome, Edge and Android (Settings → App → **Install app**, or the browser menu). Once installed it appears in the system **Share** menu: links, text, screenshots and PDFs shared to it open a one-tap “Save to KeepWise” screen (`/app/share`). The hand-written service worker (`frontend/public/sw.js`) only runs in production builds (set `VITE_ENABLE_SW=true` to try it in dev); it caches hashed assets, shows an offline page, and never caches API responses.
+
+> iOS/Safari can install KeepWise to the home screen but doesn’t support web share targets.
+
+## Import & export
+
+Settings → **Import** accepts browser bookmark files (.html — folders become collections), Pocket / Instapaper / any CSV with a `url` column, KeepWise JSON backups and plain text with links. Up to 5,000 items per file; links you already have are skipped; imported items keep their original saved date and go through the normal fetch → AI pipeline in the background.
+
+Settings → **Export** downloads everything as JSON (full backup incl. notes, collections and highlights), CSV (formula-safe), a browser bookmarks file, or your highlights as Markdown.
+
 ## Authentication design
 
 - Access token (JWT, 15 min) and refresh token (JWT, 30 days) in **httpOnly cookies**; the refresh cookie is scoped to `/api/auth`.
@@ -122,8 +147,9 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
 - [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
-- [ ] Phase 7 — Chrome extension, PWA share target, import/export
-- [ ] Phase 8 — Admin + insights dashboards, link health, weekly digest
-- [ ] Phase 9 — Tests, security pass, Docker, CI, deployment, full README with architecture diagram
+- [x] **Phase 7** — Chrome extension, PWA share target, import/export
+- [ ] Phase 8 — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
+- [ ] Phase 9 — Admin (stats only) + insights dashboards, link health, weekly digest
+- [ ] Phase 10 — Tests, Docker, CI, deployment, full README with architecture diagram
 
 Database schema: [docs/schema.md](docs/schema.md)

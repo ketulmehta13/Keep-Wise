@@ -1,0 +1,89 @@
+@import 'tailwindcss';
+
+/* Paper & Ink tokens, same values as the web app. The extension follows the OS theme. */
+:root {
+  --kw-paper: #faf7f2;
+  --kw-surface: #fffdf9;
+  --kw-sunken: #f2ede4;
+  --kw-ink: #1f1d1a;
+  --kw-ink-muted: #5c564e;
+  --kw-ink-faint: #8a8278;
+  --kw-line: #e6dfd3;
+  --kw-accent: #c2410c;
+  --kw-accent-hover: #9a3412;
+  --kw-accent-soft: #fbeadf;
+  --kw-on-accent: #ffffff;
+  --kw-danger: #b91c1c;
+  --kw-success: #15803d;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kw-paper: #161412;
+    --kw-surface: #1e1b18;
+    --kw-sunken: #26221e;
+    --kw-ink: #ede7dd;
+    --kw-ink-muted: #b3aa9d;
+    --kw-ink-faint: #7f776c;
+    --kw-line: #312c26;
+    --kw-accent: #f07a3e;
+    --kw-accent-hover: #f59563;
+    --kw-accent-soft: #3a2116;
+    --kw-on-accent: #1a0f08;
+    --kw-danger: #f87171;
+    --kw-success: #4ade80;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  /* No web fonts in the extension: system UI plus a serif for headings. */
+  --font-display: ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-paper: var(--kw-paper);
+  --color-surface: var(--kw-surface);
+  --color-sunken: var(--kw-sunken);
+  --color-ink: var(--kw-ink);
+  --color-ink-muted: var(--kw-ink-muted);
+  --color-ink-faint: var(--kw-ink-faint);
+  --color-line: var(--kw-line);
+  --color-accent: var(--kw-accent);
+  --color-accent-hover: var(--kw-accent-hover);
+  --color-accent-soft: var(--kw-accent-soft);
+  --color-on-accent: var(--kw-on-accent);
+  --color-danger: var(--kw-danger);
+  --color-success: var(--kw-success);
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-sm text-ink antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}
+
+@layer components {
+  .kw-input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink placeholder:text-ink-faint focus:border-accent focus:ring-2 focus:ring-accent/30 focus:outline-none;
+  }
+  .kw-label {
+    @apply mb-1 block text-xs font-medium text-ink-muted;
+  }
+  .kw-btn {
+    @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-4 font-medium transition-colors disabled:opacity-60;
+  }
+  /* Use together with .kw-btn */
+  .kw-btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .kw-btn-secondary {
+    @apply border border-line bg-surface text-ink hover:bg-sunken;
+  }
+}
