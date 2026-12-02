@@ -2,12 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { SavedTheme, ThemeMode } from '@/types/api';
 
-const deviceTheme = (): ThemeMode =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-
-/** Maps any saved value (including legacy 'system') to an explicit light/dark mode. */
-export const toThemeMode = (value: SavedTheme | undefined | null): ThemeMode =>
-  value === 'light' || value === 'dark' ? value : deviceTheme();
+/** Maps any saved value (including legacy 'system') to an explicit mode. Light unless dark was chosen. */
+export const toThemeMode = (value: SavedTheme | undefined | null): ThemeMode => (value === 'dark' ? 'dark' : 'light');
 
 interface ThemeState {
   mode: ThemeMode;
@@ -19,15 +15,16 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      // First visit starts from the device preference; after that it's the user's explicit choice.
-      mode: deviceTheme(),
+      // Everyone starts in light; dark only after the user picks it with the toggle.
+      mode: 'light',
       setMode: (mode) => set({ mode }),
       toggle: () => set({ mode: get().mode === 'dark' ? 'light' : 'dark' }),
     }),
     {
       name: 'kw-theme',
-      version: 1,
-      migrate: (persisted) => ({ mode: toThemeMode((persisted as { mode?: SavedTheme } | undefined)?.mode) }) as ThemeState,
+      // v1 copied the device's dark mode automatically; v2 resets that so the site opens in light.
+      version: 2,
+      migrate: () => ({ mode: 'light' }) as ThemeState,
     },
   ),
 );
