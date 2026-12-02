@@ -17,6 +17,8 @@ export function App() {
         <RouterProvider router={router} />
         <Toaster
           position="bottom-right"
+          // Keep toasts above the mobile tab bar.
+          mobileOffset={{ bottom: 'calc(4.5rem + env(safe-area-inset-bottom))' }}
           theme={mode}
           closeButton
           toastOptions={{

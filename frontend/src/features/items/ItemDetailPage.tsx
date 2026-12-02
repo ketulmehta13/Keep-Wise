@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   Archive,
   ArchiveRestore,
@@ -79,6 +79,7 @@ export default function ItemDetailPage() {
 
 function ItemDetail({ item }: { item: Item }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const update = useUpdateItem();
   const del = useDeleteItem();
   const reprocess = useReprocessItem();
@@ -98,7 +99,8 @@ function ItemDetail({ item }: { item: Item }) {
     <PageTransition>
       <button
         type="button"
-        onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/app'))}
+        // Back to wherever you came from inside the app; opened directly → the library.
+        onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/app'))}
         className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-ink-muted hover:bg-sunken hover:text-ink"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Back
@@ -142,7 +144,7 @@ function ItemDetail({ item }: { item: Item }) {
               </a>
             )}
             {item.type !== 'youtube' && item.status === 'ready' && (
-              <Link to={`/app/items/${item.id}/read`} className={buttonClasses('secondary', 'md', 'h-11')}>
+              <Link to={`/app/items/${item.id}/read`} state={{ fromDetail: true }} className={buttonClasses('secondary', 'md', 'h-11')}>
                 <BookOpen className="size-4" aria-hidden="true" /> Read
               </Link>
             )}
@@ -156,7 +158,7 @@ function ItemDetail({ item }: { item: Item }) {
             <ToggleButton
               pressed={item.isRead}
               onClick={() => patch({ isRead: !item.isRead })}
-              label={item.isRead ? 'Read' : 'Mark as read'}
+              label={item.isRead ? 'Marked read' : 'Mark as read'}
             >
               {item.isRead ? (
                 <BookOpenCheck className="size-4 text-success" aria-hidden="true" />

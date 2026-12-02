@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { Menu } from 'lucide-react';
 import { useUiStore } from '@/stores/ui.store';
 import { ThemeToggle } from './ThemeToggle';
@@ -20,7 +21,10 @@ export function Topbar() {
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
-        <AppIcon className="hidden size-8 shrink-0 sm:block lg:hidden" />
+        {/* Logo = home, as in most apps. */}
+        <Link to="/app" aria-label="KeepWise library" className="shrink-0 rounded-lg lg:hidden">
+          <AppIcon className="size-8" />
+        </Link>
         <div className="min-w-0 flex-1">
           <SearchBox />
         </div>
