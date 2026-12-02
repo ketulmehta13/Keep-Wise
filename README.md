@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 1 complete** — project setup, authentication, base layout and theme system. See [Roadmap](#roadmap).
+> Status: **Phase 2 complete** — items, collections, tags, quick-add, library grid, item pages and search. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -35,6 +35,9 @@ cp frontend/.env.example frontend/.env
 # 4. Run (two terminals)
 npm run dev:backend    # http://localhost:4000
 npm run dev:frontend   # http://localhost:5173
+
+# Optional: demo account with sample data (demo@keepwise.app / demo12345)
+npm --prefix backend run seed
 ```
 
 Generate secrets with:
@@ -68,12 +71,12 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 
 ## Design
 
-"Paper & Ink" theme — calm and reading-focused. Background `#FAF7F2`, ink `#1F1D1A`, accent burnt orange `#C2410C`; Fraunces for headings, Inter for body. Light, dark and system modes.
+"Paper & Ink" theme — calm and reading-focused. Background `#FAF7F2`, ink `#1F1D1A`, accent burnt orange `#C2410C`; Fraunces for headings, Inter for body. Light and dark modes, responsive from phones to wide monitors (iOS safe areas, touch-sized controls).
 
 ## Roadmap
 
 - [x] **Phase 1** — Setup, auth (register/login/refresh/logout, Google OAuth), base layout, theme system
-- [ ] Phase 2 — Items CRUD, collections, tags, quick-add, item list + detail
+- [x] **Phase 2** — Items CRUD, collections, tags, quick-add, item list + detail
 - [ ] Phase 3 — Background jobs: scraping, OCR, PDF text, YouTube transcripts
 - [ ] Phase 4 — AI layer: tags, summaries, categories, embeddings, semantic search
 - [ ] Phase 5 — Reader view, highlights, sharing + roles, public collections, live updates

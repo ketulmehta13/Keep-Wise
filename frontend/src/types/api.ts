@@ -1,7 +1,9 @@
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark';
+/** What the server may store; 'system' means the user never picked one (older accounts). */
+export type SavedTheme = ThemeMode | 'system';
 
 export interface UserPreferences {
-  theme: ThemeMode;
+  theme: SavedTheme;
   digestEnabled: boolean;
   digestDay: number;
   resurfaceEnabled: boolean;

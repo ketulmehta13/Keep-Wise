@@ -1,0 +1,48 @@
+import type { Request, Response } from 'express';
+import * as service from './items.service';
+import {
+  uploadFieldsSchema,
+  type BulkInput,
+  type CreateItemInput,
+  type ListItemsQuery,
+  type UpdateItemInput,
+} from './items.schema';
+import { ApiError } from '../../utils/ApiError';
+
+type IdParams = { id: string };
+type NoParams = Record<string, string>;
+
+export async function create(req: Request<NoParams, unknown, CreateItemInput>, res: Response) {
+  res.status(201).json({ item: await service.createItem(req.user!.id, req.body) });
+}
+
+export async function upload(req: Request, res: Response) {
+  if (!req.file) throw ApiError.badRequest('Attach a file in the "file" field');
+  const fields = uploadFieldsSchema.parse(req.body ?? {});
+  res.status(201).json({ item: await service.createFromUpload(req.user!.id, req.file, fields) });
+}
+
+export async function list(req: Request, res: Response) {
+  res.json(await service.listItems(req.user!.id, req.query as unknown as ListItemsQuery));
+}
+
+export async function counts(req: Request, res: Response) {
+  res.json({ counts: await service.itemCounts(req.user!.id) });
+}
+
+export async function get(req: Request<IdParams>, res: Response) {
+  res.json({ item: await service.getItem(req.user!.id, req.params.id) });
+}
+
+export async function update(req: Request<IdParams, unknown, UpdateItemInput>, res: Response) {
+  res.json({ item: await service.updateItem(req.user!.id, req.params.id, req.body) });
+}
+
+export async function remove(req: Request<IdParams>, res: Response) {
+  await service.deleteItem(req.user!.id, req.params.id);
+  res.status(204).end();
+}
+
+export async function bulk(req: Request<NoParams, unknown, BulkInput>, res: Response) {
+  res.json(await service.bulkUpdate(req.user!.id, req.body));
+}

@@ -3,13 +3,16 @@ import { createBrowserRouter } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { FullPageLoader, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth';
 import { CardSkeleton } from '@/components/ui/Skeleton';
+import { ITEM_GRID } from '@/features/items/components/ItemGrid';
 
 // Route-level code splitting.
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
-const LibraryPage = lazy(() => import('@/features/library/LibraryPage'));
+const LibraryPage = lazy(() => import('@/features/items/LibraryPage'));
+const ItemDetailPage = lazy(() => import('@/features/items/ItemDetailPage'));
+const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 
 const page = (node: ReactNode) => <Suspense fallback={<FullPageLoader />}>{node}</Suspense>;
@@ -17,7 +20,7 @@ const page = (node: ReactNode) => <Suspense fallback={<FullPageLoader />}>{node}
 const inShell = (node: ReactNode) => (
   <Suspense
     fallback={
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading">
+      <div className={ITEM_GRID} aria-busy="true" aria-label="Loading">
         <CardSkeleton />
         <CardSkeleton />
         <CardSkeleton />
@@ -47,6 +50,9 @@ export const router = createBrowserRouter([
           { index: true, element: inShell(<LibraryPage />) },
           { path: 'favourites', element: inShell(<LibraryPage view="favourites" />) },
           { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
+          { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
+          { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
+          { path: 'tags', element: inShell(<TagsPage />) },
           { path: 'settings', element: inShell(<SettingsPage />) },
         ],
       },

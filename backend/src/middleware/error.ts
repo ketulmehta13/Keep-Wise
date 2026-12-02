@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import jwt from 'jsonwebtoken';
+import multer from 'multer';
 import { ApiError } from '../utils/ApiError';
 import { logger } from '../config/logger';
 import { env } from '../config/env';
@@ -45,6 +46,19 @@ function toApiError(err: unknown): ApiError {
   }
   if (err instanceof jwt.JsonWebTokenError) {
     return ApiError.unauthorized('Invalid token');
+  }
+
+  if (err instanceof multer.MulterError) {
+    return err.code === 'LIMIT_FILE_SIZE'
+      ? new ApiError(413, `File is too large (max ${env.MAX_UPLOAD_MB} MB)`, 'PAYLOAD_TOO_LARGE')
+      : ApiError.badRequest(`Upload error: ${err.message}`);
+  }
+
+  // express.static / http-errors (e.g. missing upload file)
+  if (typeof err === 'object' && err !== null && 'status' in err && !('type' in err)) {
+    const status = (err as { status: number }).status;
+    if (status === 404) return ApiError.notFound('File not found');
+    if (status >= 400 && status < 500) return new ApiError(status, 'Request failed', 'BAD_REQUEST');
   }
 
   // body-parser errors (malformed JSON, payload too large)

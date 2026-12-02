@@ -35,6 +35,13 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: optionalString,
   GOOGLE_CLIENT_SECRET: optionalString,
   GOOGLE_CALLBACK_URL: optionalString,
+
+  STORAGE_DRIVER: z.enum(['local', 'cloudinary']).default('local'),
+  UPLOAD_DIR: optionalString,
+  MAX_UPLOAD_MB: z.coerce.number().int().positive().max(100).default(15),
+  CLOUDINARY_CLOUD_NAME: optionalString,
+  CLOUDINARY_API_KEY: optionalString,
+  CLOUDINARY_API_SECRET: optionalString,
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -50,6 +57,14 @@ const raw = parsed.data;
 
 if (raw.NODE_ENV === 'production' && raw.JWT_ACCESS_SECRET === raw.JWT_REFRESH_SECRET) {
   console.error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ in production.');
+  process.exit(1);
+}
+
+if (
+  raw.STORAGE_DRIVER === 'cloudinary' &&
+  !(raw.CLOUDINARY_CLOUD_NAME && raw.CLOUDINARY_API_KEY && raw.CLOUDINARY_API_SECRET)
+) {
+  console.error('STORAGE_DRIVER=cloudinary requires CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.');
   process.exit(1);
 }
 

@@ -1,0 +1,53 @@
+import { api } from '@/lib/api';
+import type { BulkRequest, Item, ItemCounts, ItemFilters, ItemPatch, ItemsPage } from './types';
+
+const PAGE_SIZE = 24;
+
+function toQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value));
+  }
+  return search.toString();
+}
+
+export const listItems = (filters: ItemFilters, cursor: string | undefined, signal?: AbortSignal) =>
+  api<ItemsPage>(`/items?${toQuery({ ...filters, cursor, limit: PAGE_SIZE })}`, { signal });
+
+export const getItem = (id: string, signal?: AbortSignal) =>
+  api<{ item: Item }>(`/items/${id}`, { signal }).then((r) => r.item);
+
+export interface CreateItemBody {
+  input: string;
+  title?: string;
+  note?: string;
+  collectionId?: string | null;
+  tags?: string[];
+}
+
+export const createItem = (body: CreateItemBody) =>
+  api<{ item: Item }>('/items', { method: 'POST', body }).then((r) => r.item);
+
+export interface UploadItemBody {
+  file: File;
+  title?: string;
+  collectionId?: string | null;
+}
+
+export function uploadItem({ file, title, collectionId }: UploadItemBody) {
+  const form = new FormData();
+  form.set('file', file);
+  if (title) form.set('title', title);
+  if (collectionId) form.set('collectionId', collectionId);
+  return api<{ item: Item }>('/items/upload', { method: 'POST', body: form }).then((r) => r.item);
+}
+
+export const updateItem = (id: string, patch: ItemPatch) =>
+  api<{ item: Item }>(`/items/${id}`, { method: 'PATCH', body: patch }).then((r) => r.item);
+
+export const deleteItem = (id: string) => api<void>(`/items/${id}`, { method: 'DELETE' });
+
+export const bulkItems = (body: BulkRequest) =>
+  api<{ matched: number; modified: number }>('/items/bulk', { method: 'POST', body });
+
+export const getItemCounts = () => api<{ counts: ItemCounts }>('/items/counts').then((r) => r.counts);

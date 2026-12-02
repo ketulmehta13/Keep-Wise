@@ -21,7 +21,7 @@ function useOnSignedIn() {
   const setMode = useThemeStore((s) => s.setMode);
   return (user: User) => {
     qc.setQueryData(meKey, user);
-    setMode(user.preferences.theme);
+    if (user.preferences.theme !== 'system') setMode(user.preferences.theme);
   };
 }
 

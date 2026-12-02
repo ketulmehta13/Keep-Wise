@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="KeepWise — save links, notes, screenshots, PDFs and videos. AI organises them so you can find anything later." />
+    <meta name="description" content="KeepWise — Save anything. Find it by meaning. Links, notes, screenshots, PDFs and videos, organised by AI." />
     <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -19,8 +19,8 @@
       (function () {
         try {
           var saved = JSON.parse(localStorage.getItem('kw-theme') || '{}');
-          var mode = (saved.state && saved.state.mode) || 'system';
-          var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var mode = saved.state && saved.state.mode;
+          var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();

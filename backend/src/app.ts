@@ -13,6 +13,10 @@ import { requireCsrfHeader } from './middleware/csrf';
 import { errorHandler, notFound } from './middleware/error';
 import { authRouter } from './modules/auth/auth.routes';
 import { usersRouter } from './modules/users/users.routes';
+import { itemsRouter } from './modules/items/items.routes';
+import { collectionsRouter } from './modules/collections/collections.routes';
+import { tagsRouter } from './modules/tags/tags.routes';
+import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
 
 export function createApp(): Express {
   const app = express();
@@ -51,9 +55,24 @@ export function createApp(): Express {
     });
   });
 
+  if (env.STORAGE_DRIVER === 'local') {
+    // Dev-only file hosting. Names are random UUIDs; no directory listing.
+    app.use(
+      LOCAL_UPLOAD_ROUTE,
+      (_req, res, next) => {
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+        next();
+      },
+      express.static(localUploadDir(), { index: false, dotfiles: 'deny', fallthrough: false, maxAge: '7d', immutable: true }),
+    );
+  }
+
   app.use('/api', apiLimiter, requireCsrfHeader());
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/items', itemsRouter);
+  app.use('/api/collections', collectionsRouter);
+  app.use('/api/tags', tagsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

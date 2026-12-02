@@ -29,3 +29,6 @@ Thumbs.db
 
 # Extension packaging
 extension/*.zip
+
+# Local file uploads (dev storage driver)
+backend/uploads/

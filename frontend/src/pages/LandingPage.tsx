@@ -47,11 +47,11 @@ export default function LandingPage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="text-5xl font-semibold leading-[1.05] sm:text-7xl"
+            className="text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl"
           >
-            Save everything.
+            Save anything.
             <br />
-            <span className="italic text-accent">Find anything.</span>
+            <span className="italic text-accent">Find it by meaning.</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 12 }}
