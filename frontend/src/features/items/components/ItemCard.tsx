@@ -148,6 +148,11 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
             {timeAgo(item.createdAt)}
           </time>
           <StatusBadge status={item.status} aiPending={item.aiStatus === 'pending'} />
+          {item.linkHealth === 'dead' && (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger" title="This link no longer works">
+              Broken link
+            </span>
+          )}
           {item.isPrivate && (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-muted" title="Private — encrypted, only you can see it">
               <Lock className="size-3" aria-hidden="true" /> Private

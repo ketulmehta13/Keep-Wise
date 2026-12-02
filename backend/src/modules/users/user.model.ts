@@ -30,6 +30,8 @@ const userSchema = new Schema(
     emailVerified: { type: Boolean, default: false },
     preferences: { type: preferencesSchema, default: () => ({}) },
     lastLoginAt: { type: Date },
+    /** When the last weekly digest went out (claim marker for the scheduler). */
+    lastDigestAt: { type: Date },
   },
   { timestamps: true },
 );

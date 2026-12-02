@@ -27,6 +27,8 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
   /** 32-byte key (base64 or hex) for encrypting private notes. Required in production. */
   DATA_ENCRYPTION_KEY: optionalString,
+  /** Link-health checks + weekly digests in the worker process (default on). */
+  SCHEDULER_ENABLED: boolString,
   ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().positive().default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
@@ -128,6 +130,7 @@ export const env = {
   queueDriver: queueDriver as 'bullmq' | 'inline',
   /** Whether the API process also runs job workers (default yes; set false when running `npm run worker` separately). */
   runWorkerInProcess: raw.RUN_WORKER_IN_PROCESS ?? true,
+  SCHEDULER_ENABLED: raw.SCHEDULER_ENABLED ?? true,
   /** Claude analysis runs when explicitly enabled, or (auto) when an API key is configured. */
   aiEnabled: raw.AI_PROVIDER === 'anthropic' || (raw.AI_PROVIDER === 'auto' && Boolean(raw.ANTHROPIC_API_KEY)),
   isProd: raw.NODE_ENV === 'production',

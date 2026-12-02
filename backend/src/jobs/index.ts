@@ -1,3 +1,4 @@
+import { startScheduler, stopScheduler } from './scheduler';
 import { ItemModel } from '../modules/items/item.model';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
@@ -75,11 +76,13 @@ export async function startWorkers(): Promise<void> {
   sweepTimer.unref();
   // In the background: may download the local embedding model on first run.
   prepareVectorSearch().catch((err) => logger.warn({ err: (err as Error).message }, 'Vector search setup failed'));
+  startScheduler();
   logger.info({ driver: queue.driver, claude: Boolean(getLlm()), embeddings: getEmbedder()?.id ?? 'off' }, 'Item workers started');
 }
 
 export async function stopWorkers(): Promise<void> {
   clearInterval(sweepTimer);
+  stopScheduler();
   await closeQueue();
   await Promise.all([closeBrowser(), closeOcr()]);
 }
