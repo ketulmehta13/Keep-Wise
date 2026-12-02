@@ -1,5 +1,8 @@
-# Local development dependencies.
-#   docker compose up -d
+# Local development dependencies:
+#   docker compose up -d                          (MongoDB + Redis only)
+# Whole stack in containers (API + web on http://localhost:8080):
+#   docker compose --profile full up -d --build
+# The API reads secrets from backend/.env (JWT secrets, DATA_ENCRYPTION_KEY, ANTHROPIC_API_KEY, ...).
 # MongoDB uses the Atlas Local image so Atlas Vector Search works offline.
 services:
   mongo:
@@ -25,7 +28,44 @@ services:
     volumes:
       - redis-data:/data
 
+  api:
+    profiles: ['full']
+    build: ./backend
+    container_name: keepwise-api
+    env_file:
+      - path: ./backend/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/keepwise?directConnection=true
+      REDIS_URL: redis://redis:6379
+      CLIENT_URL: http://localhost:8080
+      SERVER_URL: http://localhost:8080
+      # Plain http on localhost: cookies can't be Secure here. Use https in real deployments.
+      COOKIE_SECURE: 'false'
+      TRUST_PROXY: 1
+      STORAGE_DRIVER: local
+    volumes:
+      - api-uploads:/app/uploads
+      - api-cache:/app/.cache
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  web:
+    profiles: ['full']
+    build: ./frontend
+    container_name: keepwise-web
+    ports:
+      - '127.0.0.1:8080:80'
+    depends_on:
+      - api
+
 volumes:
+  api-uploads:
+  api-cache:
   mongo-data:
   mongo-config:
   redis-data:
