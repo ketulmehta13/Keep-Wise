@@ -25,6 +25,8 @@ const envSchema = z.object({
 
   JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  /** 32-byte key (base64 or hex) for encrypting private notes. Required in production. */
+  DATA_ENCRYPTION_KEY: optionalString,
   ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().positive().default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
@@ -90,6 +92,11 @@ if (!parsed.success) {
 }
 
 const raw = parsed.data;
+
+if (raw.NODE_ENV === 'production' && !raw.DATA_ENCRYPTION_KEY) {
+  console.error('DATA_ENCRYPTION_KEY is required in production (generate one with: openssl rand -base64 32).');
+  process.exit(1);
+}
 
 if (raw.NODE_ENV === 'production' && raw.JWT_ACCESS_SECRET === raw.JWT_REFRESH_SECRET) {
   console.error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ in production.');

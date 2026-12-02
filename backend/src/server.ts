@@ -2,12 +2,14 @@ import http from 'node:http';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
+import { logSecurityWarnings } from './config/securityCheck';
 import { createApp } from './app';
 import { startWorkers, stopWorkers } from './jobs';
 import { closeRealtime, initRealtime } from './realtime';
 
 async function main() {
   await connectDb();
+  logSecurityWarnings();
   if (env.runWorkerInProcess) await startWorkers();
   const app = createApp();
   const server = http.createServer(app);

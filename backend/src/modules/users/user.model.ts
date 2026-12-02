@@ -11,6 +11,8 @@ const preferencesSchema = new Schema(
     digestEnabled: { type: Boolean, default: true },
     digestDay: { type: Number, min: 0, max: 6, default: 0 }, // 0 = Sunday
     resurfaceEnabled: { type: Boolean, default: true },
+    /** Off = nothing of this user's is sent to Claude or embedded (keyword search only). */
+    aiEnabled: { type: Boolean, default: true },
     timezone: { type: String, default: 'UTC', maxlength: 64 },
   },
   { _id: false },
@@ -56,6 +58,7 @@ export function toPublicUser(user: UserDoc | (User & { _id: unknown })) {
       digestEnabled: user.preferences?.digestEnabled ?? true,
       digestDay: user.preferences?.digestDay ?? 0,
       resurfaceEnabled: user.preferences?.resurfaceEnabled ?? true,
+      aiEnabled: user.preferences?.aiEnabled ?? true,
       timezone: user.preferences?.timezone ?? 'UTC',
     },
     createdAt: user.createdAt,

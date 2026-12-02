@@ -11,6 +11,7 @@ export const updateMeSchema = z
         digestEnabled: z.boolean().optional(),
         digestDay: z.number().int().min(0).max(6).optional(),
         resurfaceEnabled: z.boolean().optional(),
+        aiEnabled: z.boolean().optional(),
         timezone: z.string().max(64).optional(),
       })
       .strict()
@@ -23,5 +24,14 @@ export const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
+/** Password for password accounts; Google-only accounts type DELETE instead. */
+export const deleteAccountSchema = z
+  .object({
+    password: z.string().max(128).optional(),
+    confirm: z.string().max(20).optional(),
+  })
+  .strict();
+
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

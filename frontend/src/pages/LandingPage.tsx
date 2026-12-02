@@ -98,7 +98,10 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-line py-8 text-center text-sm text-ink-muted">
-        © {new Date().getFullYear()} KeepWise
+        © {new Date().getFullYear()} KeepWise ·{' '}
+        <Link to="/privacy" className="hover:text-ink hover:underline">
+          Privacy
+        </Link>
       </footer>
     </div>
   );

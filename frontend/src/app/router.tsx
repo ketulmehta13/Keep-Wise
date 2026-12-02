@@ -18,6 +18,7 @@ const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const AskPage = lazy(() => import('@/features/chat/AskPage'));
 const RulesPage = lazy(() => import('@/features/rules/RulesPage'));
 const SharePage = lazy(() => import('@/pages/SharePage'));
+const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
 const InvitePage = lazy(() => import('@/pages/InvitePage'));
 const PublicCollectionPage = lazy(() => import('@/pages/PublicCollectionPage'));
 
@@ -40,6 +41,7 @@ const inShell = (node: ReactNode) => (
 export const router = createBrowserRouter([
   { path: '/', element: page(<LandingPage />) },
   { path: '/invite/:token', element: page(<InvitePage />) },
+  { path: '/privacy', element: page(<PrivacyPage />) },
   { path: '/c/:slug', element: page(<PublicCollectionPage />) },
   {
     element: <GuestOnly />,

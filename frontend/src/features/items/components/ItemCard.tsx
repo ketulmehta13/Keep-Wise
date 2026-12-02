@@ -1,6 +1,6 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, Play, Sparkles, Star } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, Lock, Play, Sparkles, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { assetUrl, hostname, timeAgo } from '@/lib/format';
@@ -148,6 +148,11 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
             {timeAgo(item.createdAt)}
           </time>
           <StatusBadge status={item.status} aiPending={item.aiStatus === 'pending'} />
+          {item.isPrivate && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-muted" title="Private — encrypted, only you can see it">
+              <Lock className="size-3" aria-hidden="true" /> Private
+            </span>
+          )}
         </div>
 
         <h3 id={titleId} className="line-clamp-2 text-[1.05rem] font-semibold leading-snug">

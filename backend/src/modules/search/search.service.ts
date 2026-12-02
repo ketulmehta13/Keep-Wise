@@ -3,6 +3,7 @@ import { ItemModel, toItemDTO, type ItemDTO } from '../items/item.model';
 import { collectionIdsWithRole, requireCollectionRole } from '../collections/access';
 import { normalizeTags } from '../tags/tag.model';
 import { getEmbedder } from '../../services/ai';
+import { aiEnabledForUser } from '../../services/ai/policy';
 import { vectorSearch } from '../../services/ai/vectorSearch';
 import { logger } from '../../config/logger';
 import { toObjectId } from '../../utils/objectId';
@@ -59,7 +60,8 @@ export async function searchItems(userId: string, q: SearchQuery): Promise<Searc
     fused.set(key, entry);
   };
 
-  const embedder = getEmbedder();
+  // With AI turned off, the query isn't embedded either: keyword search only.
+  const embedder = (await aiEnabledForUser(userId)) ? getEmbedder() : null;
   let semantic = false;
 
   if (text) {

@@ -58,6 +58,13 @@ export default function RegisterPage() {
         <Button type="submit" size="lg" loading={registerUser.isPending} className="mt-2 w-full">
           Create account
         </Button>
+        <p className="text-center text-xs text-ink-muted">
+          By creating an account you agree to how we handle your data in the{' '}
+          <Link to="/privacy" className="font-medium text-accent hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
       <p className="text-center text-sm text-ink-muted">
         Already have an account?{' '}

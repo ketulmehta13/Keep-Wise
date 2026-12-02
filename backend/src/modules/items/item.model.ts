@@ -57,6 +57,12 @@ const itemSchema = new Schema(
     /** Sanitised readable HTML for the reader view (Phase 3+). */
     contentHtml: { type: String, select: false },
     note: { type: String, maxlength: 20_000, default: '' },
+    /**
+     * Private notes: `content` and `note` are stored only here, AES-256-GCM encrypted
+     * (see utils/crypto). Private items never join collections, AI or search embeddings.
+     */
+    isPrivate: { type: Boolean, default: false },
+    secret: { type: String, select: false },
 
     summary: { type: String, maxlength: 2000 },
     tags: { type: [String], default: [] },
@@ -142,7 +148,8 @@ function excerptOf(item: Pick<Item, 'type' | 'content'>): string | null {
 export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) {
   return {
     id: String(item._id),
-    excerpt: excerptOf(item),
+    excerpt: item.isPrivate ? null : excerptOf(item),
+    isPrivate: item.isPrivate ?? false,
     userId: String(item.userId),
     collectionId: item.collectionId ? String(item.collectionId) : null,
     type: item.type,

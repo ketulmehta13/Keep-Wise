@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { Paperclip } from 'lucide-react';
+import { Lock, LockOpen, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { useHotkey } from '@/lib/useHotkey';
@@ -27,6 +27,7 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
   const [text, setText] = useState('');
   const [pickedCollection, setPickedCollection] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [makePrivate, setMakePrivate] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const create = useCreateItem();
@@ -35,6 +36,8 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
   const collectionId = fixedCollection ?? pickedCollection;
   const detected = detectInputType(text);
   const busy = create.isPending || upload.isPending;
+  // Only notes can be private; private notes never join a collection.
+  const privateNote = makePrivate && detected === 'note' && !fixedCollection;
 
   useHotkey('n', () => textRef.current?.focus());
 
@@ -55,7 +58,7 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
     const input = text.trim();
     if (!input || busy) return;
     create.mutate(
-      { input, collectionId },
+      privateNote ? { input, isPrivate: true } : { input, collectionId },
       {
         onSuccess: ({ item, duplicateOf }) => {
           setText('');
@@ -168,7 +171,22 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
               </span>
             )}
           </span>
-          {fixedCollection === undefined && (
+          {detected === 'note' && fixedCollection === undefined && (
+            <button
+              type="button"
+              aria-pressed={makePrivate}
+              onClick={() => setMakePrivate((v) => !v)}
+              title={makePrivate ? 'Private: encrypted, only you, never sent to AI' : 'Make this note private'}
+              className={cn(
+                'inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium pointer-coarse:h-11',
+                makePrivate ? 'border-accent bg-accent-soft text-accent' : 'border-line text-ink-muted hover:bg-sunken hover:text-ink',
+              )}
+            >
+              {makePrivate ? <Lock className="size-3.5" aria-hidden="true" /> : <LockOpen className="size-3.5" aria-hidden="true" />}
+              Private
+            </button>
+          )}
+          {fixedCollection === undefined && !privateNote && (
             <CollectionSelect
               hideLabel
               label="Save to collection"

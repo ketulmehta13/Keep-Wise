@@ -80,7 +80,8 @@ export async function applyRules(item: ItemDoc): Promise<string[]> {
         const tags = normalizeTags([action.value]);
         item.tags = normalizeTags([...item.tags, ...tags]).slice(0, MAX_TAGS_PER_ITEM);
         await ensureTags(userId, tags);
-      } else if (action.type === 'moveToCollection' && action.value) {
+      } else if (action.type === 'moveToCollection' && action.value && !item.isPrivate) {
+        // Private notes never join collections.
         const col = await CollectionModel.findById(action.value, { members: 1 }).lean();
         if (col && hasRole(roleOf(col, userId), 'editor')) item.set('collectionId', col._id);
       } else if (action.type === 'favourite') {

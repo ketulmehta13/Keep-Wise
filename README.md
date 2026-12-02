@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 7 complete** — Chrome extension, installable PWA with share target, and import/export. See [Roadmap](#roadmap).
+> Status: **Phase 8 complete** — privacy & security: encrypted private notes, AI opt-out, full account deletion, stats-only audited admin access, and a Privacy Policy. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -121,6 +121,17 @@ Settings → **Import** accepts browser bookmark files (.html — folders become
 
 Settings → **Export** downloads everything as JSON (full backup incl. notes, collections and highlights), CSV (formula-safe), a browser bookmarks file, or your highlights as Markdown.
 
+## Privacy & security
+
+Full details and the production checklist (including restricting the **MongoDB Atlas IP access list**) are in [docs/security.md](docs/security.md).
+
+- **Private notes:** toggle “Private” when writing a note (or on its page). The body is encrypted with AES-256-GCM before it reaches the database, never goes to AI or search embeddings, and can’t be added to collections. Set `DATA_ENCRYPTION_KEY` (`openssl rand -base64 32`) — required in production.
+- **AI opt-out:** Settings → AI → “Use AI on my library”. Off means nothing is sent to Claude or embedded; you can also delete existing AI summaries and vectors.
+- **Your data:** export everything (Settings → Export) or delete your account and all of its data, files and embeddings included (Settings → Privacy).
+- **Admins see stats only:** `/api/admin/stats` returns totals, never anyone’s content; every admin request is audit-logged and actions on your account are listed under Settings → Privacy. Grant the role from the server with `npm --prefix backend run make-admin -- email`.
+- **Ownership checks:** every lookup is scoped to the signed-in account; `backend/tests/security.test.ts` attempts cross-account access on every route.
+- **Privacy Policy** at `/privacy` (set `VITE_PRIVACY_CONTACT` for the contact address).
+
 ## Authentication design
 
 - Access token (JWT, 15 min) and refresh token (JWT, 30 days) in **httpOnly cookies**; the refresh cookie is scoped to `/api/auth`.
@@ -148,7 +159,7 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
 - [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
 - [x] **Phase 7** — Chrome extension, PWA share target, import/export
-- [ ] Phase 8 — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
+- [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
 - [ ] Phase 9 — Admin (stats only) + insights dashboards, link health, weekly digest
 - [ ] Phase 10 — Tests, Docker, CI, deployment, full README with architecture diagram
 
