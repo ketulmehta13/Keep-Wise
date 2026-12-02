@@ -1,0 +1,73 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+const boolString = z
+  .enum(['true', 'false', ''])
+  .optional()
+  .transform((v) => (v === undefined || v === '' ? undefined : v === 'true'));
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v ? v : undefined));
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+
+  SERVER_URL: z.string().url().default('http://localhost:4000'),
+  CLIENT_URL: z.string().url().default('http://localhost:5173'),
+  CORS_ORIGINS: optionalString,
+
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().positive().default(15),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_SECURE: boolString,
+  COOKIE_DOMAIN: optionalString,
+
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
+  GOOGLE_CALLBACK_URL: optionalString,
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+  // Logger depends on env, so use console here.
+  console.error(`Invalid environment configuration:\n${issues}`);
+  process.exit(1);
+}
+
+const raw = parsed.data;
+
+if (raw.NODE_ENV === 'production' && raw.JWT_ACCESS_SECRET === raw.JWT_REFRESH_SECRET) {
+  console.error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ in production.');
+  process.exit(1);
+}
+
+export const env = {
+  ...raw,
+  isProd: raw.NODE_ENV === 'production',
+  isTest: raw.NODE_ENV === 'test',
+  // SameSite=None requires Secure; default Secure on in production.
+  COOKIE_SECURE: raw.COOKIE_SECURE ?? (raw.NODE_ENV === 'production' || raw.COOKIE_SAMESITE === 'none'),
+  corsOrigins: [
+    raw.CLIENT_URL,
+    ...(raw.CORS_ORIGINS ?? '')
+      .split(',')
+      .map((o) => o.trim())
+      .filter(Boolean),
+  ],
+  googleEnabled: Boolean(raw.GOOGLE_CLIENT_ID && raw.GOOGLE_CLIENT_SECRET),
+  googleCallbackUrl: raw.GOOGLE_CALLBACK_URL ?? `${raw.SERVER_URL}/api/auth/google/callback`,
+} as const;
+
+export type Env = typeof env;

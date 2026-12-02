@@ -1,0 +1,41 @@
+import { api, ApiError } from '@/lib/api';
+import type { User, UserPreferences } from '@/types/api';
+import type { ChangePasswordValues, LoginValues, RegisterValues } from './schemas';
+
+interface UserResponse {
+  user: User;
+}
+
+/** Returns the signed-in user, or null when there is no valid session. */
+export async function fetchMe(): Promise<User | null> {
+  try {
+    const { user } = await api<UserResponse>('/auth/me');
+    return user;
+  } catch (err) {
+    if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return null;
+    throw err;
+  }
+}
+
+export const login = (body: LoginValues) =>
+  api<UserResponse>('/auth/login', { method: 'POST', body }).then((r) => r.user);
+
+export const register = (body: RegisterValues) =>
+  api<UserResponse>('/auth/register', { method: 'POST', body }).then((r) => r.user);
+
+export const logout = () => api<void>('/auth/logout', { method: 'POST' });
+
+export const logoutAll = () => api<void>('/auth/logout-all', { method: 'POST' });
+
+export const fetchProviders = () => api<{ google: boolean }>('/auth/providers');
+
+export interface UpdateMeBody {
+  name?: string;
+  preferences?: Partial<UserPreferences>;
+}
+
+export const updateMe = (body: UpdateMeBody) =>
+  api<UserResponse>('/users/me', { method: 'PATCH', body }).then((r) => r.user);
+
+export const changePassword = (body: Omit<ChangePasswordValues, 'confirmPassword'>) =>
+  api<UserResponse>('/users/me/password', { method: 'POST', body }).then((r) => r.user);

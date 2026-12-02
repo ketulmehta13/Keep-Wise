@@ -1,0 +1,65 @@
+import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
+
+export const USER_ROLES = ['user', 'admin'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const THEMES = ['light', 'dark', 'system'] as const;
+
+const preferencesSchema = new Schema(
+  {
+    theme: { type: String, enum: THEMES, default: 'system' },
+    digestEnabled: { type: Boolean, default: true },
+    digestDay: { type: Number, min: 0, max: 6, default: 0 }, // 0 = Sunday
+    resurfaceEnabled: { type: Boolean, default: true },
+    timezone: { type: String, default: 'UTC', maxlength: 64 },
+  },
+  { _id: false },
+);
+
+const userSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    email: { type: String, required: true, lowercase: true, trim: true, maxlength: 254 },
+    passwordHash: { type: String, select: false },
+    googleId: { type: String },
+    avatarUrl: { type: String, maxlength: 2048 },
+    role: { type: String, enum: USER_ROLES, default: 'user' },
+    isDisabled: { type: Boolean, default: false },
+    emailVerified: { type: Boolean, default: false },
+    preferences: { type: preferencesSchema, default: () => ({}) },
+    lastLoginAt: { type: Date },
+  },
+  { timestamps: true },
+);
+
+userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
+userSchema.index({ role: 1 });
+userSchema.index({ createdAt: -1 });
+
+export type User = InferSchemaType<typeof userSchema>;
+export type UserDoc = HydratedDocument<User>;
+
+export const UserModel = model('User', userSchema);
+
+/** Public shape sent to clients — never includes passwordHash or googleId. */
+export function toPublicUser(user: UserDoc | (User & { _id: unknown })) {
+  return {
+    id: String(user._id),
+    name: user.name,
+    email: user.email,
+    avatarUrl: user.avatarUrl ?? null,
+    role: user.role,
+    emailVerified: user.emailVerified,
+    preferences: {
+      theme: user.preferences?.theme ?? 'system',
+      digestEnabled: user.preferences?.digestEnabled ?? true,
+      digestDay: user.preferences?.digestDay ?? 0,
+      resurfaceEnabled: user.preferences?.resurfaceEnabled ?? true,
+      timezone: user.preferences?.timezone ?? 'UTC',
+    },
+    createdAt: user.createdAt,
+  };
+}
+
+export type PublicUser = ReturnType<typeof toPublicUser>;
