@@ -32,3 +32,6 @@ extension/*.zip
 
 # Local file uploads (dev storage driver)
 backend/uploads/
+
+# OCR language data cache
+backend/.cache/

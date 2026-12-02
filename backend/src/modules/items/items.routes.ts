@@ -19,3 +19,4 @@ itemsRouter.get('/counts', ctrl.counts);
 itemsRouter.get('/:id', validate({ params: idParams }), ctrl.get);
 itemsRouter.patch('/:id', validate({ params: idParams, body: updateItemSchema }), ctrl.update);
 itemsRouter.delete('/:id', validate({ params: idParams }), ctrl.remove);
+itemsRouter.post('/:id/reprocess', validate({ params: idParams }), ctrl.reprocess);

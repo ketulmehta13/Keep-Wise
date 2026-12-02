@@ -10,6 +10,7 @@ import {
   FileQuestion,
   FileText,
   Loader2,
+  RotateCw,
   Sparkles,
   Star,
   Trash2,
@@ -23,12 +24,20 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Textarea } from '@/components/ui/Textarea';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
-import { assetUrl, formatBytes, formatDate, hostname, timeAgo } from '@/lib/format';
+import { assetUrl, formatBytes, formatDate, formatDuration, hostname, timeAgo } from '@/lib/format';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
-import { useDeleteItem, useItem, useUpdateItem } from './hooks';
+import { useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
 import { TYPE_LABELS, type Item, type ItemPatch } from './types';
 import { TypeIcon } from './components/TypeIcon';
+
+const CONTENT_LABEL: Record<Item['type'], string> = {
+  link: 'Article text',
+  youtube: 'Transcript & description',
+  image: 'Text in image',
+  pdf: 'Document text',
+  note: 'Note',
+};
 
 function useAutosize(value: string, max = 600) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -69,6 +78,7 @@ function ItemDetail({ item }: { item: Item }) {
   const navigate = useNavigate();
   const update = useUpdateItem();
   const del = useDeleteItem();
+  const reprocess = useReprocessItem();
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const patch = (p: ItemPatch, success?: string) =>
@@ -100,15 +110,26 @@ function ItemDetail({ item }: { item: Item }) {
             </span>
             <span aria-hidden="true">·</span>
             <time dateTime={item.createdAt}>Saved {timeAgo(item.createdAt)}</time>
-            {item.meta.readingTimeMin && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{item.meta.readingTimeMin} min read</span>
-              </>
-            )}
+            {[
+              item.meta.author && item.meta.author !== source ? `by ${item.meta.author}` : null,
+              item.meta.durationSec ? formatDuration(item.meta.durationSec) : null,
+              item.meta.readingTimeMin ? `${item.meta.readingTimeMin} min read` : null,
+              item.meta.pageCount ? `${item.meta.pageCount} ${item.meta.pageCount === 1 ? 'page' : 'pages'}` : null,
+            ]
+              .filter(Boolean)
+              .map((part) => (
+                <span key={part} className="contents">
+                  <span aria-hidden="true">·</span>
+                  <span>{part}</span>
+                </span>
+              ))}
           </p>
 
-          <TitleEditor item={item} onSave={(title) => patch({ title })} />
+          {/* Keyed by title so the box updates when processing replaces a placeholder title. */}
+          <TitleEditor key={item.title} item={item} onSave={(title) => patch({ title })} />
+          {item.description && !item.summary && item.type !== 'youtube' && (
+            <p className="mt-2 max-w-3xl text-lg leading-relaxed text-ink-muted">{item.description}</p>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-2">
             {openUrl && (
@@ -161,9 +182,26 @@ function ItemDetail({ item }: { item: Item }) {
               </p>
             )}
             {item.status === 'failed' && (
-              <p className="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger" role="alert">
-                Processing failed{item.processingError ? `: ${item.processingError}` : '.'}
-              </p>
+              <div
+                role="alert"
+                className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p>Couldn’t process this item{item.processingError ? `: ${item.processingError}` : '.'}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-10 shrink-0"
+                  loading={reprocess.isPending}
+                  onClick={() =>
+                    reprocess.mutate(item.id, {
+                      onSuccess: () => toast.success('Trying again…'),
+                      onError: (err) => toast.error(err.message),
+                    })
+                  }
+                >
+                  <RotateCw className="size-4" aria-hidden="true" /> Retry
+                </Button>
+              </div>
             )}
 
             {item.summary && (
@@ -180,7 +218,7 @@ function ItemDetail({ item }: { item: Item }) {
             ) : item.content ? (
               <details className="group rounded-2xl border border-line bg-surface">
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 font-medium">
-                  Extracted text
+                  {CONTENT_LABEL[item.type]}
                   <span className="text-sm text-ink-muted group-open:hidden">Show</span>
                   <span className="hidden text-sm text-ink-muted group-open:inline">Hide</span>
                 </summary>
@@ -313,7 +351,7 @@ function TitleEditor({ item, onSave }: { item: Item; onSave: (title: string) => 
             requestAnimationFrame(() => e.currentTarget?.blur());
           }
         }}
-        className="-mx-2 mt-2 block w-[calc(100%+1rem)] resize-none rounded-lg border border-transparent bg-transparent px-2 py-1 font-display text-3xl font-semibold leading-tight tracking-tight text-ink hover:border-line focus:border-accent focus:outline-none sm:text-4xl"
+        className="-mx-2 mt-2 block w-[calc(100%+1rem)] resize-none overflow-hidden rounded-lg border border-transparent bg-transparent px-2 py-1 font-display text-3xl font-semibold leading-tight tracking-tight text-ink hover:border-line focus:border-accent focus:outline-none sm:text-4xl"
       />
     </>
   );
@@ -420,7 +458,7 @@ function Media({ item }: { item: Item }) {
         src={assetUrl(item.meta.coverImage)}
         alt=""
         referrerPolicy="no-referrer"
-        className="aspect-video w-full rounded-2xl border border-line object-cover"
+        className="aspect-video w-full rounded-2xl border border-line bg-white object-cover"
       />
     );
   }

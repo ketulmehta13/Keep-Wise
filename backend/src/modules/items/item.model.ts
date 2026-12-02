@@ -19,6 +19,7 @@ const metaSchema = new Schema(
     publishedAt: Date,
     readingTimeMin: Number,
     wordCount: Number,
+    pageCount: Number,
     lang: String,
     youtube: {
       videoId: String,
@@ -157,7 +158,10 @@ export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) 
       coverImage: item.meta?.coverImage ?? null,
       author: item.meta?.author ?? null,
       readingTimeMin: item.meta?.readingTimeMin ?? null,
+      publishedAt: item.meta?.publishedAt ?? null,
+      pageCount: item.meta?.pageCount ?? null,
       youtubeId: item.meta?.youtube?.videoId ?? null,
+      durationSec: item.meta?.youtube?.durationSec ?? null,
     },
     file: item.file
       ? { url: item.file.url, mimeType: item.file.mimeType, size: item.file.size, originalName: item.file.originalName ?? null }

@@ -7,3 +7,8 @@ process.env.CLIENT_URL = 'http://localhost:5173';
 process.env.STORAGE_DRIVER = 'local';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 process.env.UPLOAD_DIR = require('node:path').join(require('node:os').tmpdir(), `keepwise-test-uploads-${process.pid}`);
+// Jobs are queued in memory but not run unless a test starts the worker explicitly,
+// so tests never touch the network.
+process.env.QUEUE_DRIVER = 'inline';
+process.env.RUN_WORKER_IN_PROCESS = 'false';
+process.env.SCRAPER_BROWSER = 'off';
