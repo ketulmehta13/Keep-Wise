@@ -204,6 +204,27 @@ function ItemDetail({ item }: { item: Item }) {
               </div>
             )}
 
+            {item.status === 'ready' && item.aiStatus === 'pending' && (
+              <p className="flex items-start gap-3 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-ink-muted" role="status">
+                <Sparkles className="mt-0.5 size-4 shrink-0 animate-pulse text-accent" aria-hidden="true" />
+                Claude is reading this to write a summary and suggest tags…
+              </p>
+            )}
+            {item.aiStatus === 'failed' && (
+              <div className="flex flex-col gap-3 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">
+                <p>AI summary unavailable{item.aiError ? `: ${item.aiError}` : '.'}</p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-10 shrink-0"
+                  loading={reprocess.isPending}
+                  onClick={() => reprocess.mutate(item.id, { onError: (err) => toast.error(err.message) })}
+                >
+                  <RotateCw className="size-4" aria-hidden="true" /> Try again
+                </Button>
+              </div>
+            )}
+
             {item.summary && (
               <section aria-labelledby="summary-heading" className="rounded-2xl border border-line bg-surface p-5">
                 <h2 id="summary-heading" className="mb-2 flex items-center gap-2 font-sans text-sm font-semibold uppercase tracking-wide text-accent">

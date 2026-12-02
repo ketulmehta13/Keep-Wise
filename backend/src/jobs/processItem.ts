@@ -9,7 +9,8 @@ import { extractPdfText } from '../services/pdf';
 import { recognizeImage } from '../services/ocr';
 import { fetchYouTube } from '../services/youtube';
 import { readStoredFile } from '../services/storage';
-import { UnrecoverableError, type JobContext, type ProcessItemData } from './queue';
+import { getEmbedder, getLlm } from '../services/ai';
+import { UnrecoverableError, getQueue, type JobContext, type ProcessItemData } from './queue';
 
 /** Below this OCR confidence the "text" is usually noise from photos/illustrations. */
 const MIN_OCR_CONFIDENCE = 45;
@@ -134,9 +135,12 @@ export async function processItem({ itemId }: ProcessItemData, { attempt, isFina
 
     item.contentHash = hashContent(item.content ?? '');
     item.status = 'ready';
+    const enrich = Boolean(getLlm() || getEmbedder());
+    item.aiStatus = enrich ? 'pending' : 'skipped';
     await item.save();
     logger.info({ itemId, type: item.type, attempt }, 'Item processed');
-    // Phase 4: AI enrichment (tags, summary, category, embedding) is queued from here.
+    // AI enrichment runs as its own job so AI outages never block a save.
+    if (enrich) await getQueue().enqueue({ itemId, kind: 'enrich' });
   } catch (err) {
     const permanent = err instanceof ScrapeError && err.permanent;
     const message = err instanceof ScrapeError ? err.message : 'Processing failed. Please try again.';

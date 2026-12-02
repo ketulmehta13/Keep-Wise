@@ -16,6 +16,8 @@ export interface Item {
   category: string | null;
   status: ItemStatus;
   processingError: string | null;
+  aiStatus: 'none' | 'pending' | 'done' | 'failed' | 'skipped';
+  aiError: string | null;
   meta: {
     siteName: string | null;
     favicon: string | null;

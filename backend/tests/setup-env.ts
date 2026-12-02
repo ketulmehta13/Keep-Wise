@@ -12,3 +12,7 @@ process.env.UPLOAD_DIR = require('node:path').join(require('node:os').tmpdir(), 
 process.env.QUEUE_DRIVER = 'inline';
 process.env.RUN_WORKER_IN_PROCESS = 'false';
 process.env.SCRAPER_BROWSER = 'off';
+// No real AI in tests: Claude off, no embedding model download. ai.test.ts injects fakes.
+process.env.AI_PROVIDER = 'none';
+process.env.EMBEDDINGS_PROVIDER = 'none';
+process.env.VECTOR_SEARCH = 'memory';

@@ -55,6 +55,21 @@ const envSchema = z.object({
   PUPPETEER_NO_SANDBOX: boolString,
   OCR_LANG: z.string().regex(/^[a-z_+]+$/).default('eng'),
   OCR_CACHE_DIR: optionalString,
+
+  // AI (Claude) — tags, summaries, categories
+  AI_PROVIDER: z.enum(['auto', 'anthropic', 'none']).default('auto'),
+  ANTHROPIC_API_KEY: optionalString,
+  AI_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  AI_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+  AI_REFUSAL_FALLBACK: z.enum(['default', 'off']).default('default'),
+  AI_MAX_INPUT_CHARS: z.coerce.number().int().min(2000).max(400_000).default(24_000),
+
+  // Embeddings (Anthropic has no embeddings API) — semantic search
+  EMBEDDINGS_PROVIDER: z.enum(['local', 'voyage', 'none']).default('local'),
+  EMBEDDINGS_MODEL: optionalString,
+  VOYAGE_API_KEY: optionalString,
+  EMBEDDINGS_CACHE_DIR: optionalString,
+  VECTOR_SEARCH: z.enum(['auto', 'atlas', 'memory']).default('auto'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -81,6 +96,11 @@ if (
   process.exit(1);
 }
 
+if (raw.EMBEDDINGS_PROVIDER === 'voyage' && !raw.VOYAGE_API_KEY) {
+  console.error('EMBEDDINGS_PROVIDER=voyage requires VOYAGE_API_KEY.');
+  process.exit(1);
+}
+
 const queueDriver = raw.QUEUE_DRIVER === 'auto' ? (raw.REDIS_URL ? 'bullmq' : 'inline') : raw.QUEUE_DRIVER;
 if (queueDriver === 'bullmq' && !raw.REDIS_URL) {
   console.error('QUEUE_DRIVER=bullmq requires REDIS_URL.');
@@ -93,6 +113,8 @@ export const env = {
   queueDriver: queueDriver as 'bullmq' | 'inline',
   /** Whether the API process also runs job workers (default yes; set false when running `npm run worker` separately). */
   runWorkerInProcess: raw.RUN_WORKER_IN_PROCESS ?? true,
+  /** Claude analysis runs when explicitly enabled, or (auto) when an API key is configured. */
+  aiEnabled: raw.AI_PROVIDER === 'anthropic' || (raw.AI_PROVIDER === 'auto' && Boolean(raw.ANTHROPIC_API_KEY)),
   isProd: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
   // SameSite=None requires Secure; default Secure on in production.

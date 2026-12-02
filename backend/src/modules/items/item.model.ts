@@ -67,6 +67,9 @@ const itemSchema = new Schema(
 
     status: { type: String, enum: ITEM_STATUSES, default: 'pending' },
     processingError: { type: String, maxlength: 500 },
+    /** AI enrichment (summary / tags / category / embedding) runs after processing. */
+    aiStatus: { type: String, enum: ['none', 'pending', 'done', 'failed', 'skipped'], default: 'none' },
+    aiError: { type: String, maxlength: 300 },
 
     meta: { type: metaSchema, default: () => ({}) },
     file: { type: fileSchema },
@@ -152,6 +155,8 @@ export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) 
     category: item.category ?? null,
     status: item.status,
     processingError: item.processingError ?? null,
+    aiStatus: item.aiStatus ?? 'none',
+    aiError: item.aiError ?? null,
     meta: {
       siteName: item.meta?.siteName ?? null,
       favicon: item.meta?.favicon ?? null,
