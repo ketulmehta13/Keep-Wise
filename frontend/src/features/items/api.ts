@@ -24,6 +24,8 @@ export interface CreateItemBody {
   collectionId?: string | null;
   tags?: string[];
   source?: ItemSource;
+  /** Notes only: encrypted, owner-only, kept out of AI and collections. */
+  isPrivate?: boolean;
 }
 
 /** Where a save came from (shown in activity, used for stats). */

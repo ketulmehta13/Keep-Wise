@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { QueryFilter, Types } from 'mongoose';
+import { Types, type QueryFilter } from 'mongoose';
 import { ItemModel, toItemDTO, type Item, type ItemDTO, type ItemDoc } from './item.model';
 import { CollectionModel, type CollectionRole } from '../collections/collection.model';
 import { collectionIdsWithRole, hasRole, requireCollectionRole, roleOf } from '../collections/access';
@@ -7,6 +7,8 @@ import { ensureTags } from '../tags/tags.service';
 import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
 import { aiActive, enqueueItem } from '../../jobs';
+import { aiAllowedForItem, aiEnabledForUser } from '../../services/ai/policy';
+import { decryptJson, encryptJson } from '../../utils/crypto';
 import { applyRules } from '../rules/rules.engine';
 import { getEmbedder } from '../../services/ai';
 import { emitItemChanged, emitLibraryChanged, type ItemAction } from '../../realtime';
@@ -29,8 +31,30 @@ import { ApiError } from '../../utils/ApiError';
 import type { BulkInput, CreateItemInput, ListItemsQuery, UpdateItemInput, UploadFields } from './items.schema';
 
 type Dtoable = Parameters<typeof toItemDTO>[0];
-const dto = (doc: ItemDoc | Dtoable, withContent = false): ItemDTO =>
-  toItemDTO(('toObject' in doc ? doc.toObject() : doc) as Dtoable, { withContent });
+interface PrivateBody {
+  content: string;
+  note: string;
+}
+
+/** Decrypts a private note's body (content + personal note). */
+function readPrivate(item: { _id: unknown; secret?: string | null }): PrivateBody {
+  return item.secret ? decryptJson<PrivateBody>(item.secret, String(item._id)) : { content: '', note: '' };
+}
+
+/** Encrypts the body into `secret` and blanks the plaintext fields (and the text index with them). */
+function writePrivate(item: ItemDoc, body: PrivateBody): void {
+  item.set('secret', encryptJson(body, String(item._id)));
+  item.content = '';
+  item.note = '';
+}
+
+const dto = (doc: ItemDoc | Dtoable, withContent = false): ItemDTO => {
+  const plain = ('toObject' in doc ? doc.toObject() : doc) as Dtoable & { secret?: string };
+  const out = toItemDTO(plain, { withContent });
+  // Private notes are only decrypted for detail views of an item the caller may open.
+  if (plain.isPrivate && withContent) Object.assign(out, readPrivate(plain));
+  return out;
+};
 
 function titleFromText(text: string): string {
   const first = text
@@ -50,7 +74,7 @@ async function assertCanFile(collectionId: string | null | undefined, userId: st
  * where they hold at least `need`. Others get 404 so existence isn't leaked.
  */
 export async function loadItem(id: string, userId: string, need: CollectionRole): Promise<ItemDoc> {
-  const item = await ItemModel.findById(id);
+  const item = await ItemModel.findById(id).select('+secret');
   if (!item) throw ApiError.notFound('Item not found');
   if (String(item.userId) === userId) return item;
 
@@ -67,7 +91,13 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   await assertCanFile(input.collectionId, userId);
   const tags = normalizeTags(input.tags);
   const parsed = classifyInput(input.input);
+  if (input.isPrivate) {
+    if (parsed.type !== 'note') throw ApiError.badRequest('Only notes can be private');
+    if (input.collectionId) throw ApiError.badRequest('Private notes can’t be added to collections');
+  }
+  const _id = new Types.ObjectId();
   const base = {
+    _id,
     userId: toObjectId(userId),
     collectionId: input.collectionId ? toObjectId(input.collectionId) : null,
     tags,
@@ -76,13 +106,24 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   };
 
   let fields: Partial<Item>;
-  if (parsed.type === 'note') {
+  if (parsed.type === 'note' && input.isPrivate) {
+    fields = {
+      type: 'note',
+      title: input.title || titleFromText(parsed.text),
+      isPrivate: true,
+      secret: encryptJson({ content: parsed.text, note: input.note ?? '' } satisfies PrivateBody, String(_id)),
+      content: '',
+      note: '',
+      status: 'ready',
+      aiStatus: 'skipped',
+    } as Partial<Item>;
+  } else if (parsed.type === 'note') {
     fields = {
       type: 'note',
       title: input.title || titleFromText(parsed.text),
       content: parsed.text,
       status: 'ready', // nothing to fetch; goes straight to AI enrichment
-      aiStatus: aiActive() ? 'pending' : 'skipped',
+      aiStatus: (await aiEnabledForUser(userId)) ? 'pending' : 'skipped',
     };
   } else {
     const host = hostnameOf(parsed.url);
@@ -215,22 +256,50 @@ export async function getItem(userId: string, id: string): Promise<ItemDTO> {
 export async function updateItem(userId: string, id: string, patch: UpdateItemInput): Promise<ItemDTO> {
   const item = await loadItem(id, userId, 'editor');
   const previousCollection = item.collectionId ? String(item.collectionId) : null;
+  const wasPrivate = Boolean(item.isPrivate);
+  if (patch.isPrivate !== undefined && patch.isPrivate !== wasPrivate) {
+    if (item.type !== 'note') throw ApiError.badRequest('Only notes can be private');
+    if (String(item.userId) !== userId) throw ApiError.forbidden('Only the owner can change whether a note is private');
+  }
+  const willBePrivate = patch.isPrivate ?? wasPrivate;
 
   if (patch.collectionId !== undefined) {
     const current = item.collectionId ? String(item.collectionId) : null;
     if (current !== patch.collectionId) {
+      if (willBePrivate && patch.collectionId) throw ApiError.badRequest('Private notes can’t be added to collections');
       await assertCanFile(patch.collectionId, userId);
       item.collectionId = patch.collectionId ? toObjectId(patch.collectionId) : null;
     }
   }
-  if (patch.content !== undefined) {
-    if (item.type !== 'note') throw ApiError.badRequest('Only notes can be edited directly');
-    item.content = patch.content;
-  }
+  if (willBePrivate && item.collectionId) throw ApiError.badRequest('Remove the note from its collection before making it private');
+  if (patch.content !== undefined && item.type !== 'note') throw ApiError.badRequest('Only notes can be edited directly');
+
+  // Current plaintext body, wherever it lives today.
+  const body: PrivateBody = wasPrivate ? readPrivate(item) : { content: item.content ?? '', note: item.note ?? '' };
+  if (patch.content !== undefined) body.content = patch.content;
+  if (patch.note !== undefined) body.note = patch.note;
   if (patch.title !== undefined) {
-    item.title = patch.title || (item.type === 'note' ? titleFromText(item.content) : item.title);
+    item.title = patch.title || (item.type === 'note' ? titleFromText(body.content) : item.title);
   }
-  if (patch.note !== undefined) item.note = patch.note;
+  if (willBePrivate) {
+    writePrivate(item, body);
+    if (!wasPrivate) {
+      // Remove everything derived from the plaintext.
+      item.isPrivate = true;
+      item.summary = undefined;
+      item.aiStatus = 'skipped';
+      item.set('embedding', undefined);
+      item.set('embeddingModel', undefined);
+      item.set('aiSuggestion', undefined);
+    }
+  } else {
+    item.content = body.content;
+    item.note = body.note;
+    if (wasPrivate) {
+      item.isPrivate = false;
+      item.set('secret', undefined);
+    }
+  }
   if (patch.tags !== undefined) {
     item.tags = normalizeTags(patch.tags);
     await ensureTags(userId, item.tags);
@@ -245,8 +314,13 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
 
   await item.save();
   announce(item, 'updated', [previousCollection]);
-  // Keep semantic search in sync with what the user wrote.
-  if ((patch.content !== undefined || patch.title !== undefined || patch.note !== undefined) && getEmbedder()) {
+  if (wasPrivate && !item.isPrivate && (await aiAllowedForItem(item))) {
+    // Back to normal: summarise, tag and embed it like any other note.
+    item.aiStatus = 'pending';
+    await item.save();
+    enqueueItem(String(item._id), 'enrich');
+  } else if ((patch.content !== undefined || patch.title !== undefined || patch.note !== undefined) && getEmbedder() && (await aiAllowedForItem(item))) {
+    // Keep semantic search in sync with what the user wrote.
     enqueueItem(String(item._id), 'embed');
   }
   return dto(item, true);
@@ -258,6 +332,8 @@ export async function reprocessItem(userId: string, id: string): Promise<ItemDTO
   if (item.type === 'note') {
     // Notes have nothing to fetch: just re-run AI enrichment.
     if (!aiActive()) throw ApiError.badRequest('AI is not configured');
+    if (item.isPrivate) throw ApiError.badRequest('Private notes aren’t processed by AI');
+    if (!(await aiEnabledForUser(String(item.userId)))) throw ApiError.badRequest('AI is turned off in Settings');
     item.aiStatus = 'pending';
     item.aiError = undefined;
     await item.save();
@@ -288,8 +364,8 @@ export async function bulkUpdate(userId: string, input: BulkInput): Promise<{ ma
     $or: [{ userId: toObjectId(userId) }, { collectionId: { $in: editable } }],
   };
 
-  const apply = async (update: Record<string, unknown>) => {
-    const res = await ItemModel.updateMany(filter, update);
+  const apply = async (update: Record<string, unknown>, extra: QueryFilter<Item> = {}) => {
+    const res = await ItemModel.updateMany({ ...filter, ...extra }, update);
     emitLibraryChanged(userId, [...editable.map(String), ...(input.action === 'move' && input.collectionId ? [input.collectionId] : [])]);
     return { matched: res.matchedCount, modified: res.modifiedCount };
   };
@@ -297,7 +373,8 @@ export async function bulkUpdate(userId: string, input: BulkInput): Promise<{ ma
   switch (input.action) {
     case 'move':
       await assertCanFile(input.collectionId, userId);
-      return apply({ $set: { collectionId: input.collectionId ? toObjectId(input.collectionId) : null } });
+      // Private notes stay out of collections.
+      return apply({ $set: { collectionId: input.collectionId ? toObjectId(input.collectionId) : null } }, input.collectionId ? { isPrivate: { $ne: true } } : {});
     case 'addTags': {
       const tags = normalizeTags(input.tags);
       await ensureTags(userId, tags);
@@ -344,8 +421,8 @@ export async function getReader(userId: string, id: string) {
   const item = await loadItem(id, userId, 'viewer');
   const full = await ItemModel.findById(item._id, { content: 1, contentHtml: 1 }).select('+contentHtml').lean();
   return {
-    contentHtml: full?.contentHtml ?? null,
-    content: full?.content ?? '',
+    contentHtml: item.isPrivate ? null : (full?.contentHtml ?? null),
+    content: item.isPrivate ? readPrivate(item).content : (full?.content ?? ''),
     readingProgress: item.readingProgress ?? 0,
     timeSpentSec: item.timeSpentSec ?? 0,
   };

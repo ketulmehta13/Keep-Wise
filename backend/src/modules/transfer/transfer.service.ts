@@ -6,11 +6,13 @@ import { HighlightModel } from '../highlights/highlight.model';
 import { normalizeTags, MAX_TAGS_PER_ITEM } from '../tags/tag.model';
 import { ensureTags } from '../tags/tags.service';
 import { logActivity } from '../activity/activity.service';
-import { aiActive, enqueueItem } from '../../jobs';
+import { enqueueItem } from '../../jobs';
+import { aiEnabledForUser } from '../../services/ai/policy';
 import { emitLibraryChanged } from '../../realtime';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
 import { toObjectId } from '../../utils/objectId';
 import { ApiError } from '../../utils/ApiError';
+import { decryptJson } from '../../utils/crypto';
 import { parseImport, type ImportFormat } from './importers';
 
 export const MAX_IMPORT_ITEMS = 5000;
@@ -68,7 +70,7 @@ export async function importLibrary(userId: string, filename: string, raw: strin
   };
 
   const now = new Date();
-  const enrich = aiActive();
+  const enrich = await aiEnabledForUser(userId);
   const docs: Array<Record<string, unknown>> = [];
   const allTags = new Set<string>();
   let duplicates = 0;
@@ -161,10 +163,16 @@ function csvCell(v: unknown): string {
 async function loadExport(userId: string) {
   const uid = toObjectId(userId);
   const [items, collections] = await Promise.all([
-    ItemModel.find({ userId: uid }, { embedding: 0, embeddingModel: 0, contentHtml: 0 }).sort({ createdAt: -1 }).limit(MAX_EXPORT_ITEMS).lean(),
+    // embedding / contentHtml are hidden by default; only the encrypted body is added.
+    ItemModel.find({ userId: uid }).select('+secret').sort({ createdAt: -1 }).limit(MAX_EXPORT_ITEMS).lean(),
     CollectionModel.find({ 'members.userId': uid }, { name: 1, description: 1, emoji: 1, color: 1 }).lean(),
   ]);
   const collectionName = new Map(collections.map((c) => [String(c._id), c.name]));
+  // Your export is yours: private notes are decrypted into it.
+  for (const item of items) {
+    if (item.isPrivate && item.secret) Object.assign(item, decryptJson<{ content: string; note: string }>(item.secret, String(item._id)));
+    delete item.secret;
+  }
   return { items, collections, collectionName };
 }
 

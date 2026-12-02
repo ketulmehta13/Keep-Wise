@@ -9,6 +9,7 @@ import { ItemModel } from '../items/item.model';
 import { searchItems } from '../search/search.service';
 import type { SearchQuery } from '../search/search.schema';
 import { getLlm } from '../../services/ai';
+import { aiEnabledForUser } from '../../services/ai/policy';
 import { AiPermanentError, type ChatSource } from '../../services/ai/types';
 
 const MAX_SOURCES = 8;
@@ -34,6 +35,7 @@ chatRouter.post('/', requireAuth, chatLimiter, validate({ body: chatSchema }), a
   const llm = getLlm();
   if (!llm) throw new ApiError(503, 'Ask My Library needs Claude — add ANTHROPIC_API_KEY on the server.', 'AI_DISABLED');
   const userId = req.user!.id;
+  if (!(await aiEnabledForUser(userId))) throw new ApiError(403, 'AI is turned off for your account (Settings → AI).', 'AI_OPTED_OUT');
 
   const found = await searchItems(userId, { q: req.body.question, mode: 'hybrid' } as SearchQuery);
   const ranked = found.items.slice(0, MAX_SOURCES);

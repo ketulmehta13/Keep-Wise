@@ -7,6 +7,8 @@ export interface UserPreferences {
   digestEnabled: boolean;
   digestDay: number;
   resurfaceEnabled: boolean;
+  /** Off = nothing is sent to AI for this account. */
+  aiEnabled: boolean;
   timezone: string;
 }
 

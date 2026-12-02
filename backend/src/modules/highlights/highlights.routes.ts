@@ -36,6 +36,8 @@ itemHighlightsRouter.get('/', validate({ params: idParams }), async (req: Reques
 
 itemHighlightsRouter.post('/', validate({ params: idParams, body: createSchema }), async (req: Request<{ id: string }, unknown, z.infer<typeof createSchema>>, res: Response) => {
   const item = await loadItem(req.params.id, req.user!.id, 'viewer');
+  // Highlights store the selected text in plain form, which would defeat encryption.
+  if (item.isPrivate) throw ApiError.badRequest('Highlights aren’t available on private notes');
   const h = await HighlightModel.create({
     userId: toObjectId(req.user!.id),
     itemId: item._id,

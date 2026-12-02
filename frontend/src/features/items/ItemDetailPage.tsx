@@ -10,6 +10,7 @@ import {
   FileQuestion,
   FileText,
   Loader2,
+  Lock,
   RotateCw,
   Sparkles,
   Star,
@@ -263,13 +264,43 @@ function ItemDetail({ item }: { item: Item }) {
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start" aria-label="Item details">
           <Panel title="Organise">
             <div className="flex flex-col gap-4">
-              <CollectionSelect
-                value={item.collectionId}
-                onChange={(collectionId) => patch({ collectionId }, collectionId ? 'Moved' : 'Removed from collection')}
-              />
+              {item.isPrivate ? (
+                <p className="text-sm text-ink-muted">Private notes stay out of collections.</p>
+              ) : (
+                <CollectionSelect
+                  value={item.collectionId}
+                  onChange={(collectionId) => patch({ collectionId }, collectionId ? 'Moved' : 'Removed from collection')}
+                />
+              )}
               <TagInput value={item.tags} onChange={(tags) => patch({ tags })} />
             </div>
           </Panel>
+          {item.type === 'note' && (
+            <Panel title="Privacy">
+              <label className="flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--kw-accent)]"
+                  checked={item.isPrivate}
+                  disabled={update.isPending}
+                  onChange={(e) =>
+                    patch(
+                      e.target.checked ? { isPrivate: true, collectionId: null } : { isPrivate: false },
+                      e.target.checked ? 'Note is now private and encrypted' : 'Note is no longer private',
+                    )
+                  }
+                />
+                <span className="text-sm">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <Lock className="size-4" aria-hidden="true" /> Private note
+                  </span>
+                  <span className="mt-0.5 block text-ink-muted">
+                    Encrypted at rest, visible only to you, never sent to AI or added to collections. The title stays searchable.
+                  </span>
+                </span>
+              </label>
+            </Panel>
+          )}
           <Panel title="Your note">
             <PersonalNote item={item} onSave={(note) => patch({ note }, 'Note saved')} saving={update.isPending} />
           </Panel>

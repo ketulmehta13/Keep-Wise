@@ -18,7 +18,8 @@
     "seed": "tsx scripts/seed.ts",
     "dev:worker": "tsx watch src/worker.ts",
     "worker": "node dist/worker.js",
-    "reembed": "tsx scripts/reembed.ts"
+    "reembed": "tsx scripts/reembed.ts",
+    "make-admin": "tsx scripts/make-admin.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

@@ -2,8 +2,9 @@ import type { Request, Response } from 'express';
 import { toPublicUser, UserModel } from './user.model';
 import { ApiError } from '../../utils/ApiError';
 import { hashPassword, revokeAllSessions, verifyPassword, createSession } from '../auth/auth.service';
-import { setAuthCookies } from '../auth/tokens';
-import type { ChangePasswordInput, UpdateMeInput } from './users.schema';
+import { clearAuthCookies, setAuthCookies } from '../auth/tokens';
+import type { ChangePasswordInput, DeleteAccountInput, UpdateMeInput } from './users.schema';
+import { accessLog, deleteAccount, deleteAiData } from './account.service';
 
 export async function updateMe(req: Request<Record<string, string>, unknown, UpdateMeInput>, res: Response) {
   const { name, avatarUrl, preferences } = req.body;
@@ -36,4 +37,28 @@ export async function changePassword(req: Request<Record<string, string>, unknow
   const tokens = await createSession(user, { userAgent: req.get('user-agent'), ip: req.ip });
   setAuthCookies(res, tokens.accessToken, tokens.refreshToken);
   res.json({ user: toPublicUser(user) });
+}
+
+/** Permanently deletes the signed-in account and all of its data. Re-authentication required. */
+export async function deleteMe(req: Request<Record<string, string>, unknown, DeleteAccountInput>, res: Response) {
+  const user = await UserModel.findById(req.user!.id).select('+passwordHash');
+  if (!user) throw ApiError.notFound('User not found');
+  if (user.passwordHash) {
+    const ok = req.body.password && (await verifyPassword(req.body.password, user.passwordHash));
+    if (!ok) throw ApiError.badRequest('Password is incorrect');
+  } else if (req.body.confirm !== 'DELETE') {
+    throw ApiError.badRequest('Type DELETE to confirm');
+  }
+  const result = await deleteAccount(String(user._id));
+  clearAuthCookies(res);
+  res.json({ deleted: true, ...result });
+}
+
+/** Strips AI summaries, categories, suggestions and embeddings from all of the user's items. */
+export async function removeAiData(req: Request, res: Response) {
+  res.json({ items: await deleteAiData(req.user!.id) });
+}
+
+export async function myAccessLog(req: Request, res: Response) {
+  res.json({ entries: await accessLog(req.user!.id) });
 }

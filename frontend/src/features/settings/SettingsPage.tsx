@@ -1,13 +1,19 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Download, Moon, Smartphone, Sun } from 'lucide-react';
+import { Download, Moon, ShieldCheck, Smartphone, Sun, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
-import { ApiError } from '@/lib/api';
+import { ApiError, api } from '@/lib/api';
+import { Dialog } from '@/components/ui/Dialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { formatDate } from '@/lib/format';
+import { invalidateLibrary } from '@/features/items/hooks';
 import { useThemeStore } from '@/stores/theme.store';
 import { useAiStatus } from '@/features/search/hooks';
 import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel';
@@ -207,6 +213,7 @@ export default function SettingsPage() {
         <ThemePicker />
       </Section>
       <Section title="AI" description="What happens to your saves after they’re processed.">
+        <AiConsent user={user} />
         <AiPanel />
       </Section>
       <Section title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
@@ -217,6 +224,9 @@ export default function SettingsPage() {
       </Section>
       <Section title="Export" description="Your data is yours — download it any time.">
         <ExportPanel />
+      </Section>
+      <Section title="Privacy" description="Who has touched your account, and how to leave with everything.">
+        <PrivacyPanel />
       </Section>
       <Section title="Security" description="Change your password or sign out everywhere.">
         <PasswordForm />
@@ -255,5 +265,182 @@ function InstallPanel() {
         ? 'In Safari, tap Share → “Add to Home Screen”. (iOS doesn’t let web apps appear in the Share menu yet, so copy a link and paste it into KeepWise.)'
         : 'Use your browser’s menu → “Install app” (or “Add to Home screen” on Android). Once installed, KeepWise appears in the Share menu.'}
     </p>
+  );
+}
+
+/** Per-account AI consent: off = nothing is sent to Claude or embedded. */
+function AiConsent({ user }: { user: User }) {
+  const update = useUpdateMe();
+  const qc = useQueryClient();
+  const [confirmWipe, setConfirmWipe] = useState(false);
+  const wipe = useMutation({
+    mutationFn: () => api<{ items: number }>('/users/me/ai-data/delete', { method: 'POST' }),
+    onSuccess: (r) => {
+      toast.success(`Removed AI data from ${r.items} ${r.items === 1 ? 'item' : 'items'}`);
+      setConfirmWipe(false);
+      void invalidateLibrary(qc);
+    },
+    onError: (err) => toast.error(err.message),
+  });
+  const on = user.preferences.aiEnabled;
+
+  return (
+    <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line p-4">
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-5 shrink-0 accent-[var(--kw-accent)]"
+          checked={on}
+          disabled={update.isPending}
+          onChange={(e) =>
+            update.mutate(
+              { preferences: { aiEnabled: e.target.checked } },
+              {
+                onSuccess: () => toast.success(e.target.checked ? 'AI turned on for new saves' : 'AI turned off — nothing more will be sent to AI'),
+                onError: (err) => toast.error(err.message),
+              },
+            )
+          }
+        />
+        <span className="text-sm">
+          <span className="font-medium">Use AI on my library</span>
+          <span className="mt-0.5 block text-ink-muted">
+            Sends the text of your saves to Claude for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.
+          </span>
+        </span>
+      </label>
+      <Button variant="secondary" size="sm" className="h-10 self-start" onClick={() => setConfirmWipe(true)}>
+        <Trash2 className="size-4" aria-hidden="true" /> Delete AI summaries & embeddings
+      </Button>
+      <ConfirmDialog
+        open={confirmWipe}
+        onClose={() => setConfirmWipe(false)}
+        title="Delete AI data?"
+        message="Removes AI summaries, categories, suggestions and search vectors from all your items. Your items, notes and tags stay."
+        confirmLabel="Delete AI data"
+        danger
+        loading={wipe.isPending}
+        onConfirm={() => wipe.mutate()}
+      />
+    </div>
+  );
+}
+
+interface AccessEntry {
+  id: string;
+  action: string;
+  by: string;
+  reason: string | null;
+  createdAt: string;
+}
+
+const ACTION_LABELS: Record<string, string> = {
+  'admin.user.disable': 'Account suspended',
+  'admin.user.enable': 'Account restored',
+  'role.admin.granted': 'Given admin role',
+  'role.admin.revoked': 'Admin role removed',
+};
+
+function PrivacyPanel() {
+  const { data: entries, isPending } = useQuery({
+    queryKey: ['access-log'],
+    queryFn: () => api<{ entries: AccessEntry[] }>('/users/me/access-log').then((r) => r.entries),
+  });
+  const [deleting, setDeleting] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <ShieldCheck className="size-4 text-success" aria-hidden="true" /> Access to your account
+        </p>
+        {isPending ? (
+          <p className="mt-2 text-sm text-ink-muted">Loading…</p>
+        ) : entries?.length ? (
+          <ul className="mt-2 flex flex-col divide-y divide-line rounded-xl border border-line text-sm">
+            {entries.map((e) => (
+              <li key={e.id} className="p-3">
+                <p className="font-medium">{ACTION_LABELS[e.action] ?? e.action}</p>
+                <p className="text-ink-muted">
+                  {e.by} · {formatDate(e.createdAt)}
+                  {e.reason ? ` · “${e.reason}”` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-sm text-ink-muted">No administrator has accessed or changed your account.</p>
+        )}
+        <p className="mt-2 text-xs text-ink-faint">
+          Administrators only ever see totals across all users, never your saves. Read the{' '}
+          <Link to="/privacy" className="text-accent hover:underline">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-danger/40 p-4">
+        <p className="text-sm font-medium">Delete account</p>
+        <p className="mt-1 text-sm text-ink-muted">
+          Permanently deletes your items, notes, uploaded files, search vectors, highlights, collections you own, rules and tags. Export first if you want a
+          copy.
+        </p>
+        <Button variant="danger" size="sm" className="mt-3" onClick={() => setDeleting(true)}>
+          Delete my account…
+        </Button>
+      </div>
+      <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
+    </div>
+  );
+}
+
+function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [secret, setSecret] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const del = useMutation({
+    mutationFn: () =>
+      api<{ deleted: boolean }>('/users/me', {
+        method: 'DELETE',
+        body: secret === 'DELETE' ? { confirm: 'DELETE' } : { password: secret },
+      }),
+    onSuccess: () => {
+      qc.clear();
+      // Full reload so no cached data from the deleted account survives in memory.
+      window.location.replace('/?deleted=1');
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : 'Something went wrong'),
+  });
+
+  return (
+    <Dialog open={open} onClose={onClose} title="Delete your account?" description="This can’t be undone.">
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setError(null);
+          if (secret) del.mutate();
+        }}
+      >
+        <Input
+          label="Your password"
+          type="password"
+          autoComplete="current-password"
+          value={secret}
+          onChange={(e) => setSecret(e.target.value)}
+          hint="Signed up with Google and never set a password? Type DELETE instead."
+          error={error ?? undefined}
+        />
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="danger" loading={del.isPending} disabled={!secret}>
+            Delete everything
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

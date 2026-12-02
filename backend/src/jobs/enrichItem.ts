@@ -8,6 +8,7 @@ import { applyRules } from '../modules/rules/rules.engine';
 import { suggestCollection } from '../modules/discover/discover.service';
 import { UnrecoverableError, type JobContext } from './queue';
 import { emitItemChanged } from '../realtime';
+import { aiAllowedForItem } from '../services/ai/policy';
 
 const announce = (item: ItemDoc) =>
   emitItemChanged({ itemId: String(item._id), userId: String(item.userId), collectionIds: [item.collectionId ? String(item.collectionId) : null], action: 'updated' });
@@ -52,6 +53,15 @@ function hasSomethingToAnalyse(item: ItemDoc, image: unknown): boolean {
 export async function enrichItem(itemId: string, ctx: JobContext, opts: { embedOnly?: boolean } = {}): Promise<void> {
   const item = await ItemModel.findById(itemId);
   if (!item) return;
+  // Consent can change between queueing and running (AI turned off, note made private).
+  if (!(await aiAllowedForItem(item))) {
+    if (item.aiStatus === 'pending') {
+      item.aiStatus = 'skipped';
+      await item.save();
+      announce(item);
+    }
+    return;
+  }
   const userId = String(item.userId);
   const llm = getLlm();
   const embedder = getEmbedder();

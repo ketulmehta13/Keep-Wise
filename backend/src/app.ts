@@ -25,6 +25,7 @@ import { rulesRouter } from './modules/rules/rules.routes';
 import { discoverRouter } from './modules/discover/discover.routes';
 import { chatRouter } from './modules/chat/chat.routes';
 import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
+import { adminRouter } from './modules/admin/admin.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -92,6 +93,7 @@ export function createApp(): Express {
   app.use('/api/chat', chatRouter);
   app.use('/api/import', importRouter);
   app.use('/api/export', exportRouter);
+  app.use('/api/admin', adminRouter);
 
   app.use(notFound);
   app.use(errorHandler);

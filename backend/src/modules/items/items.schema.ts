@@ -15,6 +15,8 @@ export const createItemSchema = z
     collectionId: objectId.nullable().optional(),
     tags: tagList.optional(),
     source: clientSource.optional(),
+    /** Notes only: encrypt at rest and keep out of AI, search embeddings and collections. */
+    isPrivate: z.boolean().optional(),
   })
   .strict();
 
@@ -60,6 +62,7 @@ export const updateItemSchema = z
     isArchived: z.boolean().optional(),
     isRead: z.boolean().optional(),
     readingProgress: z.number().min(0).max(1).optional(),
+    isPrivate: z.boolean().optional(),
   })
   .strict();
 

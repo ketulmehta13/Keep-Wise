@@ -36,6 +36,8 @@ export interface Item {
   readingProgress: number;
   linkHealth: 'unknown' | 'ok' | 'dead';
   highlightCount: number;
+  /** Encrypted note: owner-only, never in collections, AI or search embeddings. */
+  isPrivate: boolean;
   /** Smart-collection suggestion for unfiled items. */
   aiSuggestion: { collectionId: string; confidence: number | null } | null;
   source: string;
@@ -69,7 +71,7 @@ export interface ItemCounts {
 }
 
 export type ItemPatch = Partial<
-  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isRead' | 'content'>
+  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isRead' | 'content' | 'isPrivate'>
 >;
 
 export type BulkRequest =
