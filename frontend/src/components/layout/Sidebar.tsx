@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router';
-import { Archive, Hash, Library, MessageCircleQuestion, Settings, Star, Workflow, type LucideIcon } from 'lucide-react';
+import { Archive, BarChart3, Hash, Library, MessageCircleQuestion, Settings, Shield, Star, Workflow, type LucideIcon } from 'lucide-react';
+import { useMe } from '@/features/auth/hooks';
 import { cn } from '@/lib/cn';
 import { useItemCounts } from '@/features/items/hooks';
 import type { ItemCounts } from '@/features/items/types';
@@ -21,6 +22,7 @@ const PRIMARY: NavItem[] = [
   { to: '/app/archive', label: 'Archive', icon: Archive, count: 'archived' },
   { to: '/app/tags', label: 'Tags', icon: Hash },
   { to: '/app/rules', label: 'Rules', icon: Workflow },
+  { to: '/app/insights', label: 'Insights', icon: BarChart3 },
 ];
 
 const SECONDARY: NavItem[] = [{ to: '/app/settings', label: 'Settings', icon: Settings }];
@@ -56,6 +58,8 @@ function NavList({ items, onNavigate, counts }: { items: NavItem[]; onNavigate?:
 /** Sidebar content, shared by the fixed desktop rail and the mobile/tablet drawer. */
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: counts } = useItemCounts();
+  const { data: me } = useMe();
+  const secondary = me?.role === 'admin' ? [{ to: '/app/admin', label: 'Admin', icon: Shield }, ...SECONDARY] : SECONDARY;
 
   return (
     <div className="flex h-full flex-col gap-4 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -67,7 +71,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <SidebarCollections onNavigate={onNavigate} />
       </nav>
       <nav aria-label="Account" className="border-t border-line pt-3">
-        <NavList items={SECONDARY} onNavigate={onNavigate} />
+        <NavList items={secondary} onNavigate={onNavigate} />
       </nav>
     </div>
   );

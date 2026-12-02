@@ -216,6 +216,9 @@ export default function SettingsPage() {
         <AiConsent user={user} />
         <AiPanel />
       </Section>
+      <Section title="Weekly digest" description="A short email on your chosen day: new saves, forgotten gems and broken links.">
+        <DigestPanel user={user} />
+      </Section>
       <Section title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
         <InstallPanel />
       </Section>
@@ -442,5 +445,56 @@ function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => 
         </div>
       </form>
     </Dialog>
+  );
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function DigestPanel({ user }: { user: User }) {
+  const update = useUpdateMe();
+  const send = useMutation({
+    mutationFn: () => api<{ sent: boolean }>('/insights/digest/send', { method: 'POST' }),
+    onSuccess: (r) => (r.sent ? toast.success(`Sent to ${user.email}`) : toast.message('Email isn’t configured on this server yet (SMTP).')),
+    onError: (err) => toast.error(err.message),
+  });
+  const save = (preferences: Partial<User['preferences']>) =>
+    update.mutate({ preferences }, { onSuccess: () => toast.success('Digest settings saved'), onError: (err) => toast.error(err.message) });
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="flex cursor-pointer items-center gap-3 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="size-5 accent-[var(--kw-accent)]"
+          checked={user.preferences.digestEnabled}
+          disabled={update.isPending}
+          onChange={(e) => save({ digestEnabled: e.target.checked, ...(tz && tz !== user.preferences.timezone ? { timezone: tz } : {}) })}
+        />
+        Email me a weekly digest
+      </label>
+      {user.preferences.digestEnabled && (
+        <>
+          <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium">Send it on</span>
+            <select
+              className="h-11 rounded-lg border border-line bg-surface px-3 sm:w-48"
+              value={user.preferences.digestDay}
+              onChange={(e) => save({ digestDay: Number(e.target.value), ...(tz ? { timezone: tz } : {}) })}
+            >
+              {DAYS.map((d, i) => (
+                <option key={d} value={i}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-ink-muted">Arrives after 8am ({user.preferences.timezone}).</span>
+          </label>
+          <Button variant="secondary" size="sm" className="h-10 self-start" loading={send.isPending} onClick={() => send.mutate()}>
+            Send me this week’s digest now
+          </Button>
+        </>
+      )}
+    </div>
   );
 }

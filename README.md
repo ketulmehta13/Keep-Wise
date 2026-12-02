@@ -160,7 +160,7 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
 - [x] **Phase 7** — Chrome extension, PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
-- [ ] Phase 9 — Admin (stats only) + insights dashboards, link health, weekly digest
+- [x] **Phase 9** — Admin (stats only) + insights dashboards, link health, weekly digest
 - [ ] Phase 10 — Tests, Docker, CI, deployment, full README with architecture diagram
 
 Database schema: [docs/schema.md](docs/schema.md)
