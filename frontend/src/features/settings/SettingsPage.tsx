@@ -15,7 +15,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatDate } from '@/lib/format';
 import { invalidateLibrary } from '@/features/items/hooks';
 import { useThemeStore } from '@/stores/theme.store';
-import { useAiStatus } from '@/features/search/hooks';
+import { useAiStatus, useClaudeEnabled } from '@/features/search/hooks';
 import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel';
 import { promptInstall, usePwaStore } from '@/lib/pwa';
 import { useChangePassword, useLogoutAll, useMe, useUpdateMe } from '@/features/auth/hooks';
@@ -200,6 +200,7 @@ function PasswordForm() {
 
 export default function SettingsPage() {
   const { data: user } = useMe();
+  const claude = useClaudeEnabled();
   const logoutAll = useLogoutAll();
   if (!user) return null;
 
@@ -212,10 +213,12 @@ export default function SettingsPage() {
       <Section title="Appearance" description="Paper by day, ink by night.">
         <ThemePicker />
       </Section>
-      <Section title="AI" description="What happens to your saves after they’re processed.">
-        <AiConsent user={user} />
-        <AiPanel />
-      </Section>
+      {claude && (
+        <Section title="AI" description="What happens to your saves after they’re processed.">
+          <AiConsent user={user} />
+          <AiPanel />
+        </Section>
+      )}
       <Section title="Weekly digest" description="A short email on your chosen day: new saves, forgotten gems and broken links.">
         <DigestPanel user={user} />
       </Section>

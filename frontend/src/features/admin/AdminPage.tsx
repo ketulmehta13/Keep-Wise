@@ -8,6 +8,7 @@ import { formatBytes, timeAgo } from '@/lib/format';
 import { useMe } from '@/features/auth/hooks';
 import { TYPE_LABELS, type ItemType } from '@/features/items/types';
 import { ChartCard, RankedBars, StatTile } from '@/features/insights/charts';
+import { useClaudeEnabled } from '@/features/search/hooks';
 
 interface AdminStats {
   generatedAt: string;
@@ -37,6 +38,7 @@ const short = (id: string | null) => (id ? `…${id.slice(-6)}` : '—');
 export default function AdminPage() {
   const { data: me } = useMe();
   const isAdmin = me?.role === 'admin';
+  const claude = useClaudeEnabled();
   const stats = useQuery({ queryKey: ['admin', 'stats'], queryFn: () => api<AdminStats>('/admin/stats'), enabled: isAdmin, staleTime: 60_000 });
   const audit = useQuery({
     queryKey: ['admin', 'audit'],
@@ -71,7 +73,9 @@ export default function AdminPage() {
         <StatTile label="Users" value={s.users.total} hint={`+${s.users.new7d} this week · +${s.users.new30d} in 30 days`} />
         <StatTile label="Active (7 days)" value={s.users.active7d} hint={`${s.users.disabled} suspended`} />
         <StatTile label="Items" value={s.items.total} hint={`+${s.items.new7d} this week · ${s.items.failedProcessing} failed`} />
-        <StatTile label="AI cost (30 days)" value={`$${s.ai30d.costUsd.toFixed(2)}`} hint={`${s.ai30d.calls} calls · ${s.ai30d.failures} failed`} />
+        {claude && (
+          <StatTile label="AI cost (30 days)" value={`$${s.ai30d.costUsd.toFixed(2)}`} hint={`${s.ai30d.calls} calls · ${s.ai30d.failures} failed`} />
+        )}
         <StatTile label="Storage" value={formatBytes(s.storage.bytes)} hint={`${s.storage.files} uploaded files`} />
         <StatTile label="Collections" value={s.collections.total} hint={`${s.collections.shared} shared · ${s.collections.public} public`} />
         <StatTile label="Private notes" value={s.items.privateNotes} hint="Encrypted; contents never visible" />
@@ -86,6 +90,7 @@ export default function AdminPage() {
               .map(([type, count]) => ({ name: TYPE_LABELS[type as ItemType], count }))}
           />
         </ChartCard>
+        {claude && (
         <ChartCard title="AI calls by feature" subtitle="Last 30 days">
           <RankedBars
             rows={Object.entries(s.ai30d.byFeature)
@@ -94,6 +99,7 @@ export default function AdminPage() {
             empty="No AI calls in the last 30 days"
           />
         </ChartCard>
+        )}
       </div>
 
       <section aria-labelledby="audit-heading" className="mt-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">

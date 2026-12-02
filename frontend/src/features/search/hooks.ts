@@ -15,3 +15,11 @@ export function useSearch(filters: ItemFilters & { q: string; mode: SearchMode }
 export function useAiStatus() {
   return useQuery({ queryKey: ['ai-status'], queryFn: getAiStatus, staleTime: 5 * 60_000 });
 }
+
+/**
+ * Whether Claude is configured on the server. AI-branded UI (Ask, AI costs, summaries,
+ * AI settings) is hidden while it isn't, and reappears automatically once it is.
+ */
+export function useClaudeEnabled(): boolean {
+  return useAiStatus().data?.llm.enabled ?? false;
+}

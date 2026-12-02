@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { assetUrl, hostname, timeAgo } from '@/lib/format';
 import { TagChip } from '@/components/ui/TagChip';
 import { useUpdateItem } from '../hooks';
+import { useClaudeEnabled } from '@/features/search/hooks';
 import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../types';
 import { TypeIcon } from './TypeIcon';
 
@@ -66,6 +67,7 @@ interface ItemCardProps {
 
 export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect }: ItemCardProps) {
   const update = useUpdateItem();
+  const claude = useClaudeEnabled();
   const [coverFailed, setCoverFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
 
@@ -147,7 +149,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           <time dateTime={item.createdAt} className="shrink-0">
             {timeAgo(item.createdAt)}
           </time>
-          <StatusBadge status={item.status} aiPending={item.aiStatus === 'pending'} />
+          <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} />
           {item.linkHealth === 'dead' && (
             <span className="inline-flex shrink-0 items-center rounded-full bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger" title="This link no longer works">
               Broken link

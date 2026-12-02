@@ -11,6 +11,7 @@ import { formatDuration, hostname, timeAgo } from '@/lib/format';
 import { useDeleteItem } from '@/features/items/hooks';
 import { TYPE_LABELS, type ItemType } from '@/features/items/types';
 import { ChartCard, RankedBars, StatTile, WeeklyBars } from './charts';
+import { useClaudeEnabled } from '@/features/search/hooks';
 
 interface Insights {
   totals: { all: number; unread: number; favourites: number; archived: number; privateNotes: number; timeSpentSec: number; highlights: number; readLast30d: number };
@@ -27,6 +28,7 @@ const KEY = ['insights'] as const;
 /** Your library at a glance: what you save, what you read, and links that broke. */
 export default function InsightsPage() {
   const { data, isPending } = useQuery({ queryKey: KEY, queryFn: () => api<Insights>('/insights'), staleTime: 60_000 });
+  const claude = useClaudeEnabled();
 
   if (isPending) {
     return (
@@ -75,9 +77,11 @@ export default function InsightsPage() {
         <ChartCard title="Top sources">
           <RankedBars rows={data.topSites} empty="No links yet" />
         </ChartCard>
-        <ChartCard title="Categories" subtitle="From AI enrichment">
-          <RankedBars rows={data.categories} empty="No categories yet" />
-        </ChartCard>
+        {claude && (
+          <ChartCard title="Categories" subtitle="From AI enrichment">
+            <RankedBars rows={data.categories} empty="No categories yet" />
+          </ChartCard>
+        )}
       </div>
 
       <DeadLinks links={data.deadLinks} />
