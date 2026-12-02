@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router';
 import { Archive, BarChart3, Hash, Library, MessageCircleQuestion, Settings, Shield, Star, Workflow, type LucideIcon } from 'lucide-react';
 import { useMe } from '@/features/auth/hooks';
+import { useAiStatus } from '@/features/search/hooks';
 import { cn } from '@/lib/cn';
 import { useItemCounts } from '@/features/items/hooks';
 import type { ItemCounts } from '@/features/items/types';
@@ -59,6 +60,9 @@ function NavList({ items, onNavigate, counts }: { items: NavItem[]; onNavigate?:
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: counts } = useItemCounts();
   const { data: me } = useMe();
+  const { data: ai } = useAiStatus();
+  // Ask needs Claude on the server; hide it until it's configured.
+  const primary = ai?.llm.enabled ? PRIMARY : PRIMARY.filter((i) => i.to !== '/app/ask');
   const secondary = me?.role === 'admin' ? [{ to: '/app/admin', label: 'Admin', icon: Shield }, ...SECONDARY] : SECONDARY;
 
   return (
@@ -67,7 +71,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Logo />
       </div>
       <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3">
-        <NavList items={PRIMARY} onNavigate={onNavigate} counts={counts} />
+        <NavList items={primary} onNavigate={onNavigate} counts={counts} />
         <SidebarCollections onNavigate={onNavigate} />
       </nav>
       <nav aria-label="Account" className="border-t border-line pt-3">

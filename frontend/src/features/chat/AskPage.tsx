@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { motion } from 'framer-motion';
 import { ArrowUp, MessageCircleQuestion, RotateCcw, Sparkles } from 'lucide-react';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -73,6 +73,9 @@ export default function AskPage() {
     e.preventDefault();
     void ask(question);
   };
+
+  // Opened directly while Claude isn't configured on the server: go back to the library.
+  if (disabled) return <Navigate to="/app" replace />;
 
   return (
     <PageTransition>

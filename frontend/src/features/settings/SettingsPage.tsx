@@ -113,7 +113,7 @@ function AiPanel() {
     [
       'Summaries, tags & categories',
       data.llm.enabled,
-      data.llm.enabled ? `Claude (${data.llm.model})` : 'Off — add ANTHROPIC_API_KEY on the server to enable',
+      data.llm.enabled ? `Claude (${data.llm.model})` : 'Not set up on this server',
     ],
     [
       'Search by meaning',
@@ -274,6 +274,8 @@ function InstallPanel() {
 /** Per-account AI consent: off = nothing is sent to Claude or embedded. */
 function AiConsent({ user }: { user: User }) {
   const update = useUpdateMe();
+  const { data: ai } = useAiStatus();
+  const claude = ai?.llm.enabled ?? false;
   const qc = useQueryClient();
   const [confirmWipe, setConfirmWipe] = useState(false);
   const wipe = useMutation({
@@ -308,7 +310,9 @@ function AiConsent({ user }: { user: User }) {
         <span className="text-sm">
           <span className="font-medium">Use AI on my library</span>
           <span className="mt-0.5 block text-ink-muted">
-            Sends the text of your saves to Claude for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.
+            {claude
+              ? 'Sends the text of your saves to Claude for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.'
+              : 'Claude isn’t set up on this server, so nothing is sent to any AI provider. This only controls search by meaning, which runs on the KeepWise server itself.'}
           </span>
         </span>
       </label>

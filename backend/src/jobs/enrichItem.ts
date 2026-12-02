@@ -114,6 +114,14 @@ export async function enrichItem(itemId: string, ctx: JobContext, opts: { embedO
     announce(item);
   } catch (err) {
     const permanent = err instanceof AiPermanentError;
+    if (!llm && (permanent || ctx.isFinalAttempt)) {
+      // Only the (on-server) embedding step was running: don't show users an AI error —
+      // the item simply stays keyword-searchable.
+      await ItemModel.updateOne({ _id: item._id }, { $set: { aiStatus: 'skipped' }, $unset: { aiError: 1 } });
+      announce(item);
+      logger.warn({ itemId, err: (err as Error).message }, 'Embedding failed; item kept without a search vector');
+      return;
+    }
     if (permanent || ctx.isFinalAttempt) {
       await ItemModel.updateOne(
         { _id: item._id },
