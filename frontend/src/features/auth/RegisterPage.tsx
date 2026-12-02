@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Input';
@@ -12,6 +12,7 @@ import { registerSchema, type RegisterValues } from './schemas';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const registerUser = useRegister();
   const {
     register,
@@ -24,7 +25,7 @@ export default function RegisterPage() {
     registerUser.mutate(values, {
       onSuccess: () => {
         toast.success('Your library is ready');
-        navigate('/app', { replace: true });
+        navigate((location.state as { from?: string } | null)?.from ?? '/app', { replace: true });
       },
       onError: (err) => {
         if (err instanceof ApiError) {

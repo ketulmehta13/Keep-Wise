@@ -8,6 +8,17 @@ import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
 import { aiActive, enqueueItem } from '../../jobs';
 import { getEmbedder } from '../../services/ai';
+import { emitItemChanged, emitLibraryChanged, type ItemAction } from '../../realtime';
+
+/** Tell the owner's other tabs/devices and collection collaborators that an item changed. */
+function announce(item: ItemDoc, action: ItemAction, alsoCollectionIds: Array<string | null> = []) {
+  emitItemChanged({
+    itemId: String(item._id),
+    userId: String(item.userId),
+    collectionIds: [item.collectionId ? String(item.collectionId) : null, ...alsoCollectionIds],
+    action,
+  });
+}
 import { removeFile, saveFile } from '../../services/storage';
 import { ALLOWED_UPLOADS, sniffMime } from '../../utils/fileType';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
@@ -37,7 +48,7 @@ async function assertCanFile(collectionId: string | null | undefined, userId: st
  * Loads an item the user may access: their own items, or items in a collection
  * where they hold at least `need`. Others get 404 so existence isn't leaked.
  */
-async function loadItem(id: string, userId: string, need: CollectionRole): Promise<ItemDoc> {
+export async function loadItem(id: string, userId: string, need: CollectionRole): Promise<ItemDoc> {
   const item = await ItemModel.findById(id);
   if (!item) throw ApiError.notFound('Item not found');
   if (String(item.userId) === userId) return item;
@@ -96,6 +107,7 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   if (item.status === 'pending') enqueueItem(String(item._id));
   else if (item.aiStatus === 'pending') enqueueItem(String(item._id), 'enrich');
   logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: item.type } });
+  announce(item, 'created');
   return dto(item, true);
 }
 
@@ -134,6 +146,7 @@ export async function createFromUpload(userId: string, file: UploadedFile, field
     await ensureTags(userId, tags);
     enqueueItem(String(item._id));
     logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: kind } });
+    announce(item, 'created');
     return dto(item, true);
   } catch (err) {
     await removeFile(stored);
@@ -198,6 +211,7 @@ export async function getItem(userId: string, id: string): Promise<ItemDTO> {
 
 export async function updateItem(userId: string, id: string, patch: UpdateItemInput): Promise<ItemDTO> {
   const item = await loadItem(id, userId, 'editor');
+  const previousCollection = item.collectionId ? String(item.collectionId) : null;
 
   if (patch.collectionId !== undefined) {
     const current = item.collectionId ? String(item.collectionId) : null;
@@ -227,6 +241,7 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
   if (patch.readingProgress !== undefined) item.readingProgress = patch.readingProgress;
 
   await item.save();
+  announce(item, 'updated', [previousCollection]);
   // Keep semantic search in sync with what the user wrote.
   if ((patch.content !== undefined || patch.title !== undefined || patch.note !== undefined) && getEmbedder()) {
     enqueueItem(String(item._id), 'embed');
@@ -244,6 +259,7 @@ export async function reprocessItem(userId: string, id: string): Promise<ItemDTO
     item.aiError = undefined;
     await item.save();
     enqueueItem(String(item._id), 'enrich');
+    announce(item, 'updated');
     return dto(item, true);
   }
   item.status = 'pending';
@@ -258,6 +274,7 @@ export async function deleteItem(userId: string, id: string): Promise<void> {
   await item.deleteOne();
   if (item.file) await removeFile(item.file);
   logActivity({ userId, action: 'item.deleted', entityType: 'item', entityId: item._id, collectionId: item.collectionId });
+  announce(item, 'deleted');
 }
 
 /** Applies one action to many items. Only items the user owns or can edit are touched. */
@@ -270,6 +287,7 @@ export async function bulkUpdate(userId: string, input: BulkInput): Promise<{ ma
 
   const apply = async (update: Record<string, unknown>) => {
     const res = await ItemModel.updateMany(filter, update);
+    emitLibraryChanged(userId, [...editable.map(String), ...(input.action === 'move' && input.collectionId ? [input.collectionId] : [])]);
     return { matched: res.matchedCount, modified: res.modifiedCount };
   };
 
@@ -301,6 +319,7 @@ export async function bulkUpdate(userId: string, input: BulkInput): Promise<{ ma
       const res = await ItemModel.deleteMany({ _id: { $in: doomed.map((d) => d._id) } });
       await Promise.all(doomed.filter((d) => d.file).map((d) => removeFile(d.file!)));
       logActivity({ userId, action: 'item.bulkDeleted', entityType: 'item', meta: { count: res.deletedCount } });
+      emitLibraryChanged(userId, editable.map(String));
       return { matched: doomed.length, modified: res.deletedCount };
     }
   }
@@ -315,4 +334,32 @@ export async function itemCounts(userId: string) {
     ItemModel.countDocuments({ userId: uid, isArchived: false, isRead: false }),
   ]);
   return { all, favourites, archived, unread };
+}
+
+/** Reader view: sanitised article HTML (stored at processing time) plus plain text fallback. */
+export async function getReader(userId: string, id: string) {
+  const item = await loadItem(id, userId, 'viewer');
+  const full = await ItemModel.findById(item._id, { content: 1, contentHtml: 1 }).select('+contentHtml').lean();
+  return {
+    contentHtml: full?.contentHtml ?? null,
+    content: full?.content ?? '',
+    readingProgress: item.readingProgress ?? 0,
+    timeSpentSec: item.timeSpentSec ?? 0,
+  };
+}
+
+const FINISHED_AT = 0.95;
+
+/** Saves scroll position + reading time; reaching the end marks the item read. Viewers' progress isn't stored. */
+export async function recordProgress(userId: string, id: string, progress: number, seconds: number) {
+  const item = await loadItem(id, userId, 'viewer');
+  const canWrite = String(item.userId) === userId || (await loadItem(id, userId, 'editor').then(() => true, () => false));
+  if (!canWrite) return { readingProgress: item.readingProgress ?? 0, isRead: item.isRead };
+
+  const $set: Record<string, unknown> = { readingProgress: progress };
+  const finished = progress >= FINISHED_AT && !item.isRead;
+  if (finished) Object.assign($set, { isRead: true, readAt: new Date() });
+  await ItemModel.updateOne({ _id: item._id }, { $set, $inc: { timeSpentSec: seconds } });
+  if (finished) announce(item, 'updated');
+  return { readingProgress: progress, isRead: item.isRead || finished };
 }

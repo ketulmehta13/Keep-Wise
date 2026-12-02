@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useUiStore } from '@/stores/ui.store';
 import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
+import { useRealtime } from '@/lib/realtime';
 
 const modalOpen = () => Boolean(document.querySelector('dialog[open]'));
 
@@ -93,6 +94,8 @@ function MobileDrawer() {
  * Content widens on large monitors (up to 96rem) and respects iOS safe areas.
  */
 export function AppShell() {
+  // AppShell only renders for signed-in users (inside RequireAuth).
+  useRealtime(true);
   return (
     <div className="min-h-dvh bg-paper">
       <a href="#main" className="skip-link">

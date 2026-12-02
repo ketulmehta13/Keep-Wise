@@ -18,6 +18,8 @@ import { collectionsRouter } from './modules/collections/collections.routes';
 import { tagsRouter } from './modules/tags/tags.routes';
 import { searchRouter } from './modules/search/search.routes';
 import { aiRouter } from './modules/ai/ai.routes';
+import { highlightsRouter } from './modules/highlights/highlights.routes';
+import { collectionSharingRouter, invitesRouter, publicRouter } from './modules/collections/sharing.routes';
 import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
 
 export function createApp(): Express {
@@ -77,6 +79,10 @@ export function createApp(): Express {
   app.use('/api/tags', tagsRouter);
   app.use('/api/search', searchRouter);
   app.use('/api/ai', aiRouter);
+  app.use('/api/collections/:id', collectionSharingRouter);
+  app.use('/api/highlights', highlightsRouter);
+  app.use('/api/invites', invitesRouter);
+  app.use('/api/public', publicRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -4,6 +4,7 @@ import { requireCollectionRole, roleOf } from './access';
 import { ItemModel } from '../items/item.model';
 import { logActivity } from '../activity/activity.service';
 import { toObjectId } from '../../utils/objectId';
+import { emitCollectionChanged } from '../../realtime';
 import type { CreateCollectionInput, UpdateCollectionInput } from './collections.schema';
 
 type CollectionLike = Collection & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
@@ -69,6 +70,7 @@ export async function updateCollection(userId: string, id: string, input: Update
   if (emoji !== undefined) collection.set('emoji', emoji || undefined);
   if (color !== undefined) collection.set('color', color || undefined);
   await collection.save();
+  emitCollectionChanged(String(collection._id));
   const counts = await countItems([collection._id]);
   return toCollectionDTO(collection.toObject(), userId, counts.get(String(collection._id)) ?? 0);
 }
@@ -78,5 +80,6 @@ export async function deleteCollection(userId: string, id: string): Promise<void
   const { collection } = await requireCollectionRole(id, userId, 'owner');
   await ItemModel.updateMany({ collectionId: collection._id }, { $set: { collectionId: null } });
   await collection.deleteOne();
+  emitCollectionChanged(String(collection._id), collection.members.map((m) => String(m.userId)));
   logActivity({ userId, action: 'collection.deleted', entityType: 'collection', entityId: collection._id });
 }

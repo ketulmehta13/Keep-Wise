@@ -11,6 +11,10 @@ import { fetchYouTube } from '../services/youtube';
 import { readStoredFile } from '../services/storage';
 import { getEmbedder, getLlm } from '../services/ai';
 import { UnrecoverableError, getQueue, type JobContext, type ProcessItemData } from './queue';
+import { emitItemChanged } from '../realtime';
+
+const announce = (item: ItemDoc) =>
+  emitItemChanged({ itemId: String(item._id), userId: String(item.userId), collectionIds: [item.collectionId ? String(item.collectionId) : null], action: 'updated' });
 
 /** Below this OCR confidence the "text" is usually noise from photos/illustrations. */
 const MIN_OCR_CONFIDENCE = 45;
@@ -139,6 +143,7 @@ export async function processItem({ itemId }: ProcessItemData, { attempt, isFina
     item.aiStatus = enrich ? 'pending' : 'skipped';
     await item.save();
     logger.info({ itemId, type: item.type, attempt }, 'Item processed');
+    announce(item);
     // AI enrichment runs as its own job so AI outages never block a save.
     if (enrich) await getQueue().enqueue({ itemId, kind: 'enrich' });
   } catch (err) {
@@ -157,6 +162,7 @@ export async function processItem({ itemId }: ProcessItemData, { attempt, isFina
       fresh.status = 'pending'; // will be retried
     }
     await fresh.save();
+    announce(fresh);
 
     if (!(err instanceof ScrapeError)) logger.error({ err, itemId, attempt }, 'Unexpected processing error');
     throw permanent ? new UnrecoverableError(message) : err;

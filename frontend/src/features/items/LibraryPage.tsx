@@ -7,6 +7,7 @@ import {
   CheckSquare,
   FolderSearch,
   Pencil,
+  Share2,
   SearchX,
   Star,
   Trash2,
@@ -32,6 +33,7 @@ import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
 import type { Item, ItemFilters, ItemType } from './types';
 import { SearchResults } from '@/features/search/SearchResults';
+import { ShareDialog } from '@/features/sharing/ShareDialog';
 import type { SearchMode } from '@/features/search/api';
 
 type View = 'all' | 'favourites' | 'archive' | 'collection';
@@ -177,6 +179,7 @@ function ViewHeader({ view }: { view: Exclude<View, 'collection'> }) {
 function CollectionHeader({ collection }: { collection: Collection | undefined }) {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const del = useDeleteCollection();
   const navigate = useNavigate();
 
@@ -214,6 +217,9 @@ function CollectionHeader({ collection }: { collection: Collection | undefined }
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
+        <Button size="sm" onClick={() => setSharing(true)} className="h-10">
+          <Share2 className="size-4" aria-hidden="true" /> Share
+        </Button>
         {canEdit(collection) && (
           <Button variant="secondary" size="sm" onClick={() => setEditing(true)} className="h-10">
             <Pencil className="size-4" aria-hidden="true" /> Edit
@@ -227,6 +233,7 @@ function CollectionHeader({ collection }: { collection: Collection | undefined }
       </div>
 
       <CollectionDialog open={editing} onClose={() => setEditing(false)} collection={collection} />
+      <ShareDialog open={sharing} onClose={() => setSharing(false)} collectionId={collection.id} name={collection.name} />
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}

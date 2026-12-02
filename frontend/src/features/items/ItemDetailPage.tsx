@@ -138,6 +138,11 @@ function ItemDetail({ item }: { item: Item }) {
                 {item.type === 'pdf' ? 'Open PDF' : item.type === 'image' ? 'Full size' : 'Open original'}
               </a>
             )}
+            {item.type !== 'youtube' && item.status === 'ready' && (
+              <Link to={`/app/items/${item.id}/read`} className={buttonClasses('secondary', 'md', 'h-11')}>
+                <BookOpen className="size-4" aria-hidden="true" /> Read
+              </Link>
+            )}
             <ToggleButton
               pressed={item.isFavourite}
               onClick={() => patch({ isFavourite: !item.isFavourite })}

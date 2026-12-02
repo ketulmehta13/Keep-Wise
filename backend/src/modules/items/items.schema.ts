@@ -82,3 +82,12 @@ export type UploadFields = z.infer<typeof uploadFieldsSchema>;
 export type ListItemsQuery = z.infer<typeof listItemsQuery>;
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 export type BulkInput = z.infer<typeof bulkSchema>;
+
+export const progressSchema = z
+  .object({
+    progress: z.number().min(0).max(1),
+    /** Reading time since the last report (capped so a forgotten tab can't inflate stats). */
+    seconds: z.number().int().min(0).max(600).default(0),
+  })
+  .strict();
+export type ProgressInput = z.infer<typeof progressSchema>;

@@ -96,3 +96,43 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Reader typography ---------- */
+@layer components {
+  .kw-prose {
+    font-family: 'Fraunces', ui-serif, Georgia, serif;
+    font-optical-sizing: auto;
+    line-height: 1.75;
+    color: var(--kw-ink);
+    overflow-wrap: anywhere;
+  }
+  .kw-prose > * + * { margin-top: 1.1em; }
+  .kw-prose h1, .kw-prose h2, .kw-prose h3, .kw-prose h4 { font-weight: 600; line-height: 1.3; margin-top: 1.8em; }
+  .kw-prose h2 { font-size: 1.45em; }
+  .kw-prose h3 { font-size: 1.2em; }
+  .kw-prose a { color: var(--kw-accent); text-decoration: underline; text-underline-offset: 3px; }
+  .kw-prose img, .kw-prose video { max-width: 100%; height: auto; border-radius: 12px; margin-inline: auto; }
+  .kw-prose figure { margin-inline: 0; }
+  .kw-prose figcaption { font-family: var(--font-sans); font-size: 0.8em; color: var(--kw-ink-muted); margin-top: 0.5em; text-align: center; }
+  .kw-prose blockquote { border-left: 3px solid var(--kw-accent); padding-left: 1em; color: var(--kw-ink-muted); font-style: italic; }
+  .kw-prose ul, .kw-prose ol { padding-left: 1.4em; }
+  .kw-prose ul { list-style: disc; }
+  .kw-prose ol { list-style: decimal; }
+  .kw-prose li + li { margin-top: 0.35em; }
+  .kw-prose pre { background: var(--kw-sunken); padding: 1em; border-radius: 12px; overflow-x: auto; font-size: 0.85em; line-height: 1.5; }
+  .kw-prose code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em; background: var(--kw-sunken); padding: 0.1em 0.35em; border-radius: 6px; }
+  .kw-prose pre code { background: none; padding: 0; }
+  .kw-prose table { display: block; overflow-x: auto; border-collapse: collapse; font-size: 0.9em; }
+  .kw-prose th, .kw-prose td { border: 1px solid var(--kw-line); padding: 0.4em 0.7em; }
+  .kw-prose hr { border-color: var(--kw-line); }
+
+  .kw-hl { border-radius: 3px; padding: 0.05em 0; cursor: pointer; color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  .kw-hl:focus-visible { outline: 2px solid var(--kw-accent); }
+  .kw-hl-yellow { background: #fde68a; }
+  .kw-hl-green { background: #bbf7d0; }
+  .kw-hl-blue { background: #bfdbfe; }
+  .kw-hl-pink { background: #fbcfe8; }
+  .kw-hl-orange { background: #fed7aa; }
+  .dark .kw-hl { color: #1f1d1a; }
+  .kw-hl-note { text-decoration: underline dotted var(--kw-accent); text-underline-offset: 4px; }
+}
