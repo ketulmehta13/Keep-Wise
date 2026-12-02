@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { Link, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import DOMPurify from 'dompurify';
 import { ArrowLeft, BookOpenCheck, ExternalLink, Highlighter, MessageSquarePlus, Minus, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,6 +56,11 @@ export default function ReaderPage() {
 function ReaderView({ item, content, highlights }: { item: Item; content: ReaderContent; highlights: Highlight[] }) {
   const articleRef = useRef<HTMLDivElement>(null);
   const { size, setSize } = useReaderPrefs();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Opened from the item page → go back to it (no Back/Details loop); otherwise swap the reader for it.
+  const toDetails = () =>
+    (location.state as { fromDetail?: boolean } | null)?.fromDetail ? navigate(-1) : navigate(`/app/items/${item.id}`, { replace: true });
   const { create: createHl, update: updateHl, remove: removeHl } = useHighlightMutations(item.id);
   const updateItem = useUpdateItem();
   const [selection, setSelection] = useState<ReturnType<typeof selectionToSelector>>(null);
@@ -183,9 +188,9 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
       />
 
       <div className="mx-auto mb-6 flex max-w-6xl flex-wrap items-center gap-2">
-        <Link to={`/app/items/${item.id}`} className={buttonClasses('ghost', 'sm', 'h-10 -ml-2')}>
+        <button type="button" onClick={toDetails} className={buttonClasses('ghost', 'sm', 'h-10 -ml-2')}>
           <ArrowLeft className="size-4" aria-hidden="true" /> Details
-        </Link>
+        </button>
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Text size">
           <Button variant="ghost" size="icon" className="size-10" onClick={() => setSize(Math.max(0, size - 1))} disabled={size === 0} aria-label="Smaller text">
             <Minus className="size-4" aria-hidden="true" />
