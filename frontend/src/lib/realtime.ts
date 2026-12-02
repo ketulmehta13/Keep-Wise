@@ -18,7 +18,8 @@ export function useRealtime(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     // Auth rides on the httpOnly session cookie; after a token refresh the next reconnect succeeds.
-    const socket = io(API_BASE || undefined, { withCredentials: true, transports: ['websocket', 'polling'] });
+    // Long-polling first, then upgrade: works behind proxies without WebSocket support (e.g. Vercel rewrites).
+    const socket = io(API_BASE || undefined, { withCredentials: true, transports: ['polling', 'websocket'] });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refresh = () => {
       clearTimeout(timer);

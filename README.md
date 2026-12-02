@@ -4,7 +4,46 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 8 complete** — privacy & security: encrypted private notes, AI opt-out, full account deletion, stats-only audited admin access, and a Privacy Policy. See [Roadmap](#roadmap).
+> Status: **All 10 phases complete.** Deploy guide: [docs/deploy.md](docs/deploy.md) (Vercel + Render).
+
+[![CI](https://github.com/ketulmehta13/Keep-Wise/actions/workflows/ci.yml/badge.svg)](https://github.com/ketulmehta13/Keep-Wise/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    W["Web app / PWA<br/>React · Vite · TanStack Query"]
+    X["Chrome extension<br/>MV3"]
+  end
+  subgraph Vercel
+    S["Static app + rewrites<br/>/api · /socket.io"]
+  end
+  subgraph Render["Render (Node 22)"]
+    A["Express API<br/>auth · items · search · chat · admin"]
+    Q["Job queue<br/>BullMQ or in-process"]
+    J["Workers<br/>fetch · OCR · PDF · AI · embed"]
+    C["Scheduler<br/>link health · weekly digest"]
+    R["Socket.io<br/>live updates"]
+  end
+  DB[("MongoDB Atlas<br/>+ Vector Search")]
+  CL[("Cloudinary<br/>uploads")]
+  AI["Anthropic Claude"]
+  M["SMTP"]
+  W --> S --> A
+  X --> S
+  A --> Q --> J
+  A --- R
+  J --> DB
+  A --> DB
+  C --> DB
+  A --> CL
+  J --> AI
+  A -->|Ask My Library| AI
+  C --> M
+```
+
+**Save flow:** quick-add / extension / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, rules, smart-collection suggestion) → Socket.io tells every open tab.
 
 ## Repository layout
 
@@ -141,10 +180,27 @@ Full details and the production checklist (including restricting the **MongoDB A
 - Optional **Google OAuth** (enable by setting `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`).
 - Helmet, CORS allow-list, rate limiting, NoSQL-injection sanitising, Zod validation on every input.
 
-### Cross-domain deployment note
+## Deploy
 
-When the frontend (Vercel) and API (Render/Railway) are on different sites, set on the backend:
-`COOKIE_SAMESITE=none`, `COOKIE_SECURE=true`, `TRUST_PROXY=1`, and `CLIENT_URL=<your vercel URL>`; set `VITE_API_URL` on the frontend.
+**Vercel (web) + Render (API) in ~20 minutes:** follow [docs/deploy.md](docs/deploy.md). In short:
+
+1. MongoDB Atlas M0 cluster → connection string. Cloudinary account → keys.
+2. Render → **New → Blueprint** → this repo (`render.yaml`) → fill in `MONGODB_URI`, Cloudinary keys, `ANTHROPIC_API_KEY`, and your Vercel URL as `CLIENT_URL` + `SERVER_URL`.
+3. Vercel → import repo → **Root Directory `frontend`** → deploy (`frontend/vercel.json` proxies `/api` to Render, so cookies stay first-party).
+4. Put the final Vercel URL into Render's `CLIENT_URL` / `SERVER_URL`.
+
+## Docker
+
+```bash
+docker compose up -d                                # just MongoDB (Atlas Local) + Redis for development
+docker compose --profile full up -d --build         # whole stack → http://localhost:8080
+```
+
+The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Dockerfile` (nginx serving the app and proxying `/api`), reading secrets from `backend/.env`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push / PR: backend lint, type check, **Jest + Supertest suite** (in-memory MongoDB) and build; frontend lint + build; extension lint + build (uploaded as an artifact).
 
 ## Design
 
@@ -161,6 +217,6 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 7** — Chrome extension, PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
 - [x] **Phase 9** — Admin (stats only) + insights dashboards, link health, weekly digest
-- [ ] Phase 10 — Tests, Docker, CI, deployment, full README with architecture diagram
+- [x] **Phase 10** — Tests, Docker, CI, deployment, full README with architecture diagram
 
 Database schema: [docs/schema.md](docs/schema.md)

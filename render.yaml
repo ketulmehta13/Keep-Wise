@@ -1,0 +1,80 @@
+# Render Blueprint for the KeepWise API (Dashboard → New → Blueprint → pick this repo).
+# The frontend is deployed on Vercel and proxies /api + /socket.io here (frontend/vercel.json),
+# so the browser sees one origin and auth cookies stay first-party.
+# Values marked `sync: false` are asked for when the Blueprint is created.
+services:
+  - type: web
+    name: keepwise-api
+    runtime: node
+    plan: free # upgrade to starter for no cold starts and more memory
+    region: oregon
+    rootDir: backend
+    # NODE_ENV=production would make npm skip devDependencies (TypeScript), so include them for the build.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      # Client → Vercel → Render: trust both proxy hops so rate limits see the real client IP.
+      - key: TRUST_PROXY
+        value: 2
+      # Your Vercel URL, e.g. https://keepwise.vercel.app (no trailing slash). Set both to it.
+      - key: CLIENT_URL
+        sync: false
+      - key: SERVER_URL
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      # 32 random bytes, base64. Back it up: losing it makes private notes unreadable.
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: COOKIE_SAMESITE
+        value: lax
+      # Render's disk is temporary: uploads must go to Cloudinary.
+      - key: STORAGE_DRIVER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      # Headless Chrome needs more memory than the free plan has; static extraction still works.
+      - key: SCRAPER_BROWSER
+        value: 'off'
+      - key: PUPPETEER_SKIP_DOWNLOAD
+        value: 'true'
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: EMBEDDINGS_PROVIDER
+        value: local
+      - key: EMBEDDINGS_CACHE_DIR
+        value: /tmp/keepwise-models
+      - key: OCR_CACHE_DIR
+        value: /tmp/keepwise-tesseract
+      - key: VECTOR_SEARCH
+        value: auto
+      # Optional: Google sign-in (callback goes through Vercel: <CLIENT_URL>/api/auth/google/callback)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      # Optional: email for invites + weekly digest
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
