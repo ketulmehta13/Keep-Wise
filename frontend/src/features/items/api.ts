@@ -23,7 +23,11 @@ export interface CreateItemBody {
   note?: string;
   collectionId?: string | null;
   tags?: string[];
+  source?: ItemSource;
 }
+
+/** Where a save came from (shown in activity, used for stats). */
+export type ItemSource = 'web' | 'extension' | 'share' | 'api';
 
 export interface CreateItemResult {
   item: Item;
@@ -37,13 +41,15 @@ export interface UploadItemBody {
   file: File;
   title?: string;
   collectionId?: string | null;
+  source?: ItemSource;
 }
 
-export function uploadItem({ file, title, collectionId }: UploadItemBody) {
+export function uploadItem({ file, title, collectionId, source }: UploadItemBody) {
   const form = new FormData();
   form.set('file', file);
   if (title) form.set('title', title);
   if (collectionId) form.set('collectionId', collectionId);
+  if (source) form.set('source', source);
   return api<{ item: Item }>('/items/upload', { method: 'POST', body: form }).then((r) => r.item);
 }
 

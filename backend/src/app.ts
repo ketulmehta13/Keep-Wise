@@ -24,6 +24,7 @@ import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
 import { rulesRouter } from './modules/rules/rules.routes';
 import { discoverRouter } from './modules/discover/discover.routes';
 import { chatRouter } from './modules/chat/chat.routes';
+import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -89,6 +90,8 @@ export function createApp(): Express {
   app.use('/api/rules', rulesRouter);
   app.use('/api/discover', discoverRouter);
   app.use('/api/chat', chatRouter);
+  app.use('/api/import', importRouter);
+  app.use('/api/export', exportRouter);
 
   app.use(notFound);
   app.use(errorHandler);

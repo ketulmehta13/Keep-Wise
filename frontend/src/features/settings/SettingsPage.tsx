@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Moon, Sun } from 'lucide-react';
+import { Download, Moon, Smartphone, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Input } from '@/components/ui/Input';
@@ -10,6 +10,8 @@ import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
 import { useThemeStore } from '@/stores/theme.store';
 import { useAiStatus } from '@/features/search/hooks';
+import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel';
+import { promptInstall, usePwaStore } from '@/lib/pwa';
 import { useChangePassword, useLogoutAll, useMe, useUpdateMe } from '@/features/auth/hooks';
 import {
   changePasswordSchema,
@@ -207,6 +209,15 @@ export default function SettingsPage() {
       <Section title="AI" description="What happens to your saves after they’re processed.">
         <AiPanel />
       </Section>
+      <Section title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
+        <InstallPanel />
+      </Section>
+      <Section title="Import" description="Bring in bookmarks and saves from other apps.">
+        <ImportPanel />
+      </Section>
+      <Section title="Export" description="Your data is yours — download it any time.">
+        <ExportPanel />
+      </Section>
       <Section title="Security" description="Change your password or sign out everywhere.">
         <PasswordForm />
         <div className="mt-8 rounded-xl border border-line p-4">
@@ -218,5 +229,31 @@ export default function SettingsPage() {
         </div>
       </Section>
     </PageTransition>
+  );
+}
+
+function InstallPanel() {
+  const { installEvent, installed } = usePwaStore();
+  if (installed) {
+    return (
+      <p className="flex items-center gap-2 text-sm text-ink-muted">
+        <Smartphone className="size-4" aria-hidden="true" /> KeepWise is installed on this device.
+      </p>
+    );
+  }
+  if (installEvent) {
+    return (
+      <Button onClick={() => void promptInstall()}>
+        <Download className="size-4" aria-hidden="true" /> Install app
+      </Button>
+    );
+  }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return (
+    <p className="text-sm text-ink-muted">
+      {ios
+        ? 'In Safari, tap Share → “Add to Home Screen”. (iOS doesn’t let web apps appear in the Share menu yet, so copy a link and paste it into KeepWise.)'
+        : 'Use your browser’s menu → “Install app” (or “Add to Home screen” on Android). Once installed, KeepWise appears in the Share menu.'}
+    </p>
   );
 }
