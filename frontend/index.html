@@ -4,8 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="KeepWise — Save anything. Find it by meaning. Links, notes, screenshots, PDFs and videos, organised by AI." />
-    <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FAF7F2" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
@@ -26,7 +25,8 @@
         try {
           var saved = JSON.parse(localStorage.getItem('kw-theme') || '{}');
           var mode = saved.state && saved.state.mode;
-          var dark = mode === 'dark' || (mode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          // Light by default; dark only when chosen (and not a pre-v2 automatic value).
+          var dark = mode === 'dark' && saved.version === 2;
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
