@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 5 complete** — reader view, highlights, sharing with roles, public collections and live updates. See [Roadmap](#roadmap).
+> Status: **Phase 6 complete** — Ask My Library (RAG with citations), smart collections, related items, duplicates, resurface and a rules engine. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -87,6 +87,15 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Public collections:** owners can publish a read-only page at `/c/<slug>` — titles, links and summaries only, never notes or full text. Signed-in visitors can report a page (reviewed in the admin dashboard).
 - **Live updates:** Socket.io pushes "item/collection changed" signals to your other tabs and to collaborators; clients refetch through the normal permission-checked API (no data is sent over the socket). Authenticated by the session cookie; with Redis, a Redis adapter/emitter lets several API instances and the standalone worker share sockets. Polling is only a fallback when disconnected.
 
+## Ask, discover & automate
+
+- **Ask My Library** (`/app/ask`, `POST /api/chat`): hybrid search picks your most relevant saves, then Claude answers using *only* those items, passed as documents with the Citations API enabled. Every claim links back to the item (and exact passage) it came from; if your library doesn’t cover the question, it says so instead of guessing. Needs `ANTHROPIC_API_KEY`.
+- **Related items:** the item page lists the nearest saves by meaning (falls back to shared tags without embeddings).
+- **Smart collections:** an unfiled item whose closest neighbours mostly live in one collection gets a “Move it to …” suggestion; clusters of related unfiled items are offered as new collections on the Library page. Both are plain vector maths, no extra Claude calls.
+- **Duplicates:** saving a URL you already have still saves it, but warns you and links to the earlier copy (`GET /api/discover/duplicates`).
+- **Resurface:** up to three unread items older than two weeks appear on the Library page each day. *Later* backs off with spaced repetition (3 → 7 → 21 → 60 → 120 days); *Read* and *Don’t show again* retire them.
+- **Rules engine** (`/app/rules`): “when domain contains github.com → tag *code*, move to *Dev*”. Conditions on URL, domain, title, text, type, category or tag (contains / is / starts / ends / regex; all or any); actions add a tag, move, favourite or archive. Rules run after AI enrichment, so they can use Claude’s category and tags, and *Test on my library* previews matches before saving.
+
 ## Authentication design
 
 - Access token (JWT, 15 min) and refresh token (JWT, 30 days) in **httpOnly cookies**; the refresh cookie is scoped to `/api/auth`.
@@ -112,7 +121,7 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
-- [ ] Phase 6 — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
+- [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
 - [ ] Phase 7 — Chrome extension, PWA share target, import/export
 - [ ] Phase 8 — Admin + insights dashboards, link health, weekly digest
 - [ ] Phase 9 — Tests, security pass, Docker, CI, deployment, full README with architecture diagram

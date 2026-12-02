@@ -8,12 +8,16 @@ import {
   type UpdateItemInput,
 } from './items.schema';
 import { ApiError } from '../../utils/ApiError';
+import { findDuplicates } from '../discover/discover.service';
 
 type IdParams = { id: string };
 type NoParams = Record<string, string>;
 
 export async function create(req: Request<NoParams, unknown, CreateItemInput>, res: Response) {
-  res.status(201).json({ item: await service.createItem(req.user!.id, req.body) });
+  const item = await service.createItem(req.user!.id, req.body);
+  // Warn (don't block) when the same URL was saved before.
+  const duplicates = item.url ? await findDuplicates(req.user!.id, item.url, item.id) : [];
+  res.status(201).json({ item, duplicateOf: duplicates[0] ? { id: duplicates[0].id, title: duplicates[0].title } : null });
 }
 
 export async function upload(req: Request, res: Response) {

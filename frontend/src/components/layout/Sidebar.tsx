@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { Archive, Hash, Library, Settings, Star, type LucideIcon } from 'lucide-react';
+import { Archive, Hash, Library, MessageCircleQuestion, Settings, Star, Workflow, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { useItemCounts } from '@/features/items/hooks';
 import type { ItemCounts } from '@/features/items/types';
@@ -16,9 +16,11 @@ interface NavItem {
 
 const PRIMARY: NavItem[] = [
   { to: '/app', label: 'Library', icon: Library, end: true, count: 'all' },
+  { to: '/app/ask', label: 'Ask', icon: MessageCircleQuestion },
   { to: '/app/favourites', label: 'Favourites', icon: Star, count: 'favourites' },
   { to: '/app/archive', label: 'Archive', icon: Archive, count: 'archived' },
   { to: '/app/tags', label: 'Tags', icon: Hash },
+  { to: '/app/rules', label: 'Rules', icon: Workflow },
 ];
 
 const SECONDARY: NavItem[] = [{ to: '/app/settings', label: 'Settings', icon: Settings }];
