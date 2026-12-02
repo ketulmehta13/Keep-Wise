@@ -70,6 +70,14 @@ const envSchema = z.object({
   VOYAGE_API_KEY: optionalString,
   EMBEDDINGS_CACHE_DIR: optionalString,
   VECTOR_SEARCH: z.enum(['auto', 'atlas', 'memory']).default('auto'),
+
+  // Email (invites, weekly digest). Without SMTP, emails are logged instead of sent.
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: boolString,
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  EMAIL_FROM: z.string().default('KeepWise <no-reply@keepwise.app>'),
 });
 
 const parsed = envSchema.safeParse(process.env);

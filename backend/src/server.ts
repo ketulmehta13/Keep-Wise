@@ -4,12 +4,14 @@ import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
 import { createApp } from './app';
 import { startWorkers, stopWorkers } from './jobs';
+import { closeRealtime, initRealtime } from './realtime';
 
 async function main() {
   await connectDb();
   if (env.runWorkerInProcess) await startWorkers();
   const app = createApp();
   const server = http.createServer(app);
+  initRealtime(server);
 
   server.listen(env.PORT, () => {
     logger.info(`KeepWise API listening on ${env.SERVER_URL} (port ${env.PORT}, ${env.NODE_ENV})`);
@@ -18,6 +20,7 @@ async function main() {
   const shutdown = (signal: string) => {
     logger.info(`${signal} received, shutting down`);
     server.close(async () => {
+      await closeRealtime();
       if (env.runWorkerInProcess) await stopWorkers();
       await disconnectDb();
       process.exit(0);

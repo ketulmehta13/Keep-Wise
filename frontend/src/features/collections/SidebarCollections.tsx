@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
-import { Plus } from 'lucide-react';
+import { Plus, Users } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCollections } from './hooks';
@@ -60,6 +60,7 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
                   {c.emoji || <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color ?? 'currentColor' }} />}
                 </span>
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                {c.memberCount > 1 && <Users className="size-3.5 shrink-0 text-ink-faint" aria-label="Shared" />}
                 <span className="text-xs tabular-nums text-ink-faint">{c.itemCount}</span>
               </NavLink>
             </li>

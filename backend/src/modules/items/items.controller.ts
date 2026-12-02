@@ -50,3 +50,11 @@ export async function bulk(req: Request<NoParams, unknown, BulkInput>, res: Resp
 export async function reprocess(req: Request<IdParams>, res: Response) {
   res.json({ item: await service.reprocessItem(req.user!.id, req.params.id) });
 }
+
+export async function reader(req: Request<IdParams>, res: Response) {
+  res.json(await service.getReader(req.user!.id, req.params.id));
+}
+
+export async function progress(req: Request<IdParams, unknown, { progress: number; seconds: number }>, res: Response) {
+  res.json(await service.recordProgress(req.user!.id, req.params.id, req.body.progress, req.body.seconds));
+}

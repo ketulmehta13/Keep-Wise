@@ -5,6 +5,10 @@ import { logger } from '../config/logger';
 import { AiPermanentError, getEmbedder, getLlm, type ItemForAnalysis } from '../services/ai';
 import { readStoredFile } from '../services/storage';
 import { UnrecoverableError, type JobContext } from './queue';
+import { emitItemChanged } from '../realtime';
+
+const announce = (item: ItemDoc) =>
+  emitItemChanged({ itemId: String(item._id), userId: String(item.userId), collectionIds: [item.collectionId ? String(item.collectionId) : null], action: 'updated' });
 
 const MAX_AI_TAGS = 6;
 const VISION_MAX_BYTES = 4.5 * 1024 * 1024;
@@ -88,6 +92,7 @@ export async function enrichItem(itemId: string, ctx: JobContext, opts: { embedO
     item.aiStatus = llm || embedder ? 'done' : 'skipped';
     item.aiError = undefined;
     await item.save();
+    announce(item);
   } catch (err) {
     const permanent = err instanceof AiPermanentError;
     if (permanent || ctx.isFinalAttempt) {
@@ -95,6 +100,7 @@ export async function enrichItem(itemId: string, ctx: JobContext, opts: { embedO
         { _id: item._id },
         { $set: { aiStatus: 'failed', aiError: (permanent ? (err as Error).message : 'AI is unavailable right now. Try again later.').slice(0, 300) } },
       );
+      announce(item);
     }
     logger.warn({ itemId, attempt: ctx.attempt, err: (err as Error).message }, 'AI enrichment failed');
     throw permanent ? new UnrecoverableError((err as Error).message) : err;

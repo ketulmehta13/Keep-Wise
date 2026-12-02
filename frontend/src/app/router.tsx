@@ -14,6 +14,9 @@ const LibraryPage = lazy(() => import('@/features/items/LibraryPage'));
 const ItemDetailPage = lazy(() => import('@/features/items/ItemDetailPage'));
 const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
+const InvitePage = lazy(() => import('@/pages/InvitePage'));
+const PublicCollectionPage = lazy(() => import('@/pages/PublicCollectionPage'));
 
 const page = (node: ReactNode) => <Suspense fallback={<FullPageLoader />}>{node}</Suspense>;
 
@@ -33,6 +36,8 @@ const inShell = (node: ReactNode) => (
 
 export const router = createBrowserRouter([
   { path: '/', element: page(<LandingPage />) },
+  { path: '/invite/:token', element: page(<InvitePage />) },
+  { path: '/c/:slug', element: page(<PublicCollectionPage />) },
   {
     element: <GuestOnly />,
     children: [
@@ -52,6 +57,7 @@ export const router = createBrowserRouter([
           { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
           { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
           { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
+          { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },
           { path: 'tags', element: inShell(<TagsPage />) },
           { path: 'settings', element: inShell(<SettingsPage />) },
         ],

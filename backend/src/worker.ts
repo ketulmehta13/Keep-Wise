@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
 import { startWorkers, stopWorkers } from './jobs';
+import { closeRealtime, initRealtimeEmitter } from './realtime';
 
 async function main() {
   if (env.queueDriver !== 'bullmq') {
@@ -13,12 +14,14 @@ async function main() {
     process.exit(1);
   }
   await connectDb();
+  initRealtimeEmitter(); // push live updates to API instances via Redis
   await startWorkers();
 
   const shutdown = async (signal: string) => {
     logger.info(`${signal} received, stopping worker`);
     setTimeout(() => process.exit(1), 15_000).unref();
     await stopWorkers();
+    await closeRealtime();
     await disconnectDb();
     process.exit(0);
   };

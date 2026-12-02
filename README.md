@@ -4,7 +4,7 @@
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
-> Status: **Phase 4 complete** — AI with Claude: summaries, tags, categories, and search by meaning. See [Roadmap](#roadmap).
+> Status: **Phase 5 complete** — reader view, highlights, sharing with roles, public collections and live updates. See [Roadmap](#roadmap).
 
 ## Repository layout
 
@@ -79,6 +79,14 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Search:** the top-bar search combines keyword matching (MongoDB text index) and meaning (vectors) with reciprocal-rank fusion. Phrases like *"from last week"* or *"past 3 days"* become date filters. Uses **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
 - **Cost tracking:** every Claude/Voyage call is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
 
+## Reading, sharing & live updates
+
+- **Reader view** (`/app/items/:id/read`): distraction-free article text (sanitised on the server and again in the browser), adjustable text size, resumes where you stopped, tracks reading time, and marks items read at the end.
+- **Highlights:** select text → pick a colour or add a note. Stored as text-quote selectors (exact text + surrounding context) so they re-attach after small changes. Highlights are personal, even on shared items.
+- **Sharing:** invite by email or link as **editor** or **viewer**; owners change roles and remove members; members can leave. Email invites can only be accepted by that address; re-creating a link revokes the old one. Without SMTP, invite links are shown in the app to copy.
+- **Public collections:** owners can publish a read-only page at `/c/<slug>` — titles, links and summaries only, never notes or full text. Signed-in visitors can report a page (reviewed in the admin dashboard).
+- **Live updates:** Socket.io pushes "item/collection changed" signals to your other tabs and to collaborators; clients refetch through the normal permission-checked API (no data is sent over the socket). Authenticated by the session cookie; with Redis, a Redis adapter/emitter lets several API instances and the standalone worker share sockets. Polling is only a fallback when disconnected.
+
 ## Authentication design
 
 - Access token (JWT, 15 min) and refresh token (JWT, 30 days) in **httpOnly cookies**; the refresh cookie is scoped to `/api/auth`.
@@ -103,7 +111,7 @@ When the frontend (Vercel) and API (Render/Railway) are on different sites, set 
 - [x] **Phase 2** — Items CRUD, collections, tags, quick-add, item list + detail
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
-- [ ] Phase 5 — Reader view, highlights, sharing + roles, public collections, live updates
+- [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
 - [ ] Phase 6 — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
 - [ ] Phase 7 — Chrome extension, PWA share target, import/export
 - [ ] Phase 8 — Admin + insights dashboards, link health, weekly digest
