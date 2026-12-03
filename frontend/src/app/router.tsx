@@ -18,6 +18,7 @@ const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const AskPage = lazy(() => import('@/features/chat/AskPage'));
 const RulesPage = lazy(() => import('@/features/rules/RulesPage'));
 const InsightsPage = lazy(() => import('@/features/insights/InsightsPage'));
+const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'));
 const SharePage = lazy(() => import('@/pages/SharePage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
           { path: 'rules', element: inShell(<RulesPage />) },
           { path: 'share', element: inShell(<SharePage />) },
           { path: 'insights', element: inShell(<InsightsPage />) },
+          { path: 'review', element: inShell(<ReviewPage />) },
           { path: 'admin', element: inShell(<AdminPage />) },
           { path: 'settings', element: inShell(<SettingsPage />) },
         ],

@@ -1,6 +1,7 @@
 import { ItemModel } from '../items/item.model';
 import { UserModel } from '../users/user.model';
 import { resurfaceToday } from '../discover/discover.service';
+import { pickDue } from '../review/review.service';
 import { escapeHtml, sendEmail, type EmailMessage } from '../../services/email';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
@@ -14,6 +15,8 @@ export interface Digest {
   recent: Array<{ id: string; title: string; url: string | null; summary: string | null }>;
   topTags: string[];
   resurface: Array<{ id: string; title: string; url: string | null }>;
+  /** A few highlights due for review: read-only here, answering happens in the app. */
+  highlights: Array<{ id: string; text: string; itemId: string; itemTitle: string }>;
   unread: number;
   deadLinks: number;
 }
@@ -22,7 +25,8 @@ export interface Digest {
 export async function buildDigest(userId: string, now = Date.now()): Promise<Digest> {
   const uid = toObjectId(userId);
   const since = new Date(now - 7 * DAY);
-  const [recent, savedCount, tags, unread, deadLinks, resurface] = await Promise.all([
+  const tz = (await UserModel.findById(userId, { 'preferences.timezone': 1 }).lean())?.preferences?.timezone || 'UTC';
+  const [recent, savedCount, tags, unread, deadLinks, resurface, highlights] = await Promise.all([
     ItemModel.find({ userId: uid, createdAt: { $gte: since }, isArchived: false }, { title: 1, url: 1, summary: 1, isPrivate: 1 })
       .sort({ createdAt: -1 })
       .limit(5)
@@ -38,6 +42,7 @@ export async function buildDigest(userId: string, now = Date.now()): Promise<Dig
     ItemModel.countDocuments({ userId: uid, isRead: false, isArchived: false }),
     ItemModel.countDocuments({ userId: uid, 'linkHealth.status': 'dead' }),
     resurfaceToday(userId, now),
+    pickDue(userId, 3, now, tz),
   ]);
   return {
     savedCount,
@@ -45,6 +50,7 @@ export async function buildDigest(userId: string, now = Date.now()): Promise<Dig
     recent: recent.map((i) => ({ id: String(i._id), title: i.title || 'Untitled', url: i.url ?? null, summary: i.isPrivate ? null : (i.summary ?? null) })),
     topTags: tags.map((t) => t._id),
     resurface: resurface.map((i) => ({ id: i.id, title: i.title || 'Untitled', url: i.url })),
+    highlights: highlights.map((h) => ({ id: h.id, text: h.text, itemId: h.item.id, itemTitle: h.item.title })),
     unread,
     deadLinks,
   };
@@ -72,6 +78,16 @@ export function digestEmail(name: string, d: Digest): Omit<EmailMessage, 'to'> {
     d.resurface.length
       ? `${h2('From your library')}<p style="margin:0 0 10px;color:#5C564E">Saved a while ago and still unread:</p><ul style="padding-left:18px;margin:0">${d.resurface.map(li).join('')}</ul>`
       : '',
+    d.highlights.length
+      ? `${h2('Worth remembering')}${d.highlights
+          .map(
+            (h) =>
+              `<blockquote style="margin:0 0 12px;padding:8px 14px;border-left:3px solid #C2410C;background:#F3EEE6;border-radius:4px">${escapeHtml(
+                h.text.length > 400 ? `${h.text.slice(0, 400)}…` : h.text,
+              )}<br><a href="${link(h.itemId)}" style="color:#5C564E;font-size:13px;text-decoration:none">— ${escapeHtml(h.itemTitle)}</a></blockquote>`,
+          )
+          .join('')}${p(`<a href="${app}/app/review" style="color:#C2410C">Review today’s highlights</a>`)}`
+      : '',
     d.deadLinks
       ? p(`${d.deadLinks} saved ${d.deadLinks === 1 ? 'link no longer works' : 'links no longer work'} — <a href="${app}/app/insights" style="color:#C2410C">review them</a>.`)
       : '',
@@ -83,6 +99,9 @@ export function digestEmail(name: string, d: Digest): Omit<EmailMessage, 'to'> {
     ...d.recent.map((i) => `- ${i.title}: ${link(i.id)}`),
     d.resurface.length ? '\nFrom your library:' : '',
     ...d.resurface.map((i) => `- ${i.title}: ${link(i.id)}`),
+    d.highlights.length ? '\nWorth remembering:' : '',
+    ...d.highlights.map((h) => `> ${h.text.length > 400 ? `${h.text.slice(0, 400)}…` : h.text}\n  — ${h.itemTitle}`),
+    d.highlights.length ? `Review today’s highlights: ${app}/app/review` : '',
     `\nTurn this email off: ${app}/app/settings`,
   ]
     .filter(Boolean)
@@ -139,7 +158,7 @@ export async function sendDueDigests(now = Date.now()): Promise<number> {
     if (!claimed.modifiedCount) continue;
     try {
       const digest = await buildDigest(String(u._id), now);
-      if (!digest.savedCount && !digest.resurface.length) continue;
+      if (!digest.savedCount && !digest.resurface.length && !digest.highlights.length) continue;
       const result = await sendEmail({ to: u.email, ...digestEmail(u.name, digest) });
       if (result.sent) sent += 1;
     } catch (err) {
