@@ -81,6 +81,18 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
     applyHighlights(el, highlights);
   }, [html, highlights]);
 
+  // Deep link to one highlight: scroll once its <mark> exists (highlights may arrive after the text).
+  const jumpTo = new URLSearchParams(location.search).get('h');
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (!jumpTo || jumped.current) return;
+    const mark = articleRef.current?.querySelector<HTMLElement>(`mark[data-hid="${CSS.escape(jumpTo)}"]`);
+    if (!mark) return;
+    jumped.current = true;
+    mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    mark.focus({ preventScroll: true });
+  }, [jumpTo, highlights]);
+
   // Text selection → floating highlight toolbar.
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
@@ -112,7 +124,8 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
       lastActivity = Date.now();
     };
 
-    if (current > 0.02 && current < 0.95) {
+    // Opened from Daily review (?h=…): jump to that highlight instead of the saved position.
+    if (!new URLSearchParams(window.location.search).has('h') && current > 0.02 && current < 0.95) {
       const rect = el.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + rect.top + current * (rect.height - window.innerHeight * 0.6) - window.innerHeight * 0.4 });
       toast('Picked up where you left off', { duration: 2500 });

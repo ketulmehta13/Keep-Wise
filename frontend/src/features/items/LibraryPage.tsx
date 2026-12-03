@@ -35,6 +35,7 @@ import type { Item, ItemFilters, ItemType } from './types';
 import { SearchResults } from '@/features/search/SearchResults';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
+import { DailyReviewCard } from '@/features/review/DailyReviewCard';
 import { CollectionSuggestions } from '@/features/discover/CollectionSuggestions';
 import type { SearchMode } from '@/features/search/api';
 
@@ -140,6 +141,7 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
 
       {view === 'all' && !params.toString() && (
         <>
+          <DailyReviewCard />
           <ResurfaceCard />
           <CollectionSuggestions />
         </>
