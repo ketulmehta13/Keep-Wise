@@ -7,6 +7,8 @@ import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
 import { MobileTabBar } from './MobileTabBar';
 import { useRealtime } from '@/lib/realtime';
+import { useOfflineSync } from '@/lib/offline/sync';
+import { OfflineBanner } from './OfflineBanner';
 
 const modalOpen = () => Boolean(document.querySelector('dialog[open]'));
 
@@ -97,6 +99,7 @@ function MobileDrawer() {
 export function AppShell() {
   // AppShell only renders for signed-in users (inside RequireAuth).
   useRealtime(true);
+  useOfflineSync();
   return (
     <div className="min-h-dvh bg-paper">
       <a href="#main" className="skip-link">
@@ -113,6 +116,7 @@ export function AppShell() {
           tabIndex={-1}
           className="mx-auto w-full max-w-[96rem] px-[max(1rem,env(safe-area-inset-left))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 lg:pb-8 focus:outline-none sm:px-6 lg:px-8 lg:pt-8 2xl:px-12"
         >
+          <OfflineBanner />
           <Outlet />
         </main>
       </div>

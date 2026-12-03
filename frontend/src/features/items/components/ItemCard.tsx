@@ -1,6 +1,7 @@
 import { memo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, Lock, Play, Sparkles, Star } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, HardDriveDownload, Lock, Play, Sparkles, Star } from 'lucide-react';
+import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { assetUrl, hostname, timeAgo } from '@/lib/format';
@@ -68,6 +69,7 @@ interface ItemCardProps {
 export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect }: ItemCardProps) {
   const update = useUpdateItem();
   const claude = useClaudeEnabled();
+  const offline = useOfflineState((s) => s.ids.has(item.id));
   const [coverFailed, setCoverFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
 
@@ -149,6 +151,12 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           <time dateTime={item.createdAt} className="shrink-0">
             {timeAgo(item.createdAt)}
           </time>
+          {offline && (
+            <span title="Available offline on this device" className="shrink-0 text-ink-muted">
+              <HardDriveDownload className="size-3.5" aria-hidden="true" />
+              <span className="sr-only">Available offline</span>
+            </span>
+          )}
           <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} />
           {item.linkHealth === 'dead' && (
             <span className="inline-flex shrink-0 items-center rounded-full bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger" title="This link no longer works">

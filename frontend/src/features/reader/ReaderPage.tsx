@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import DOMPurify from 'dompurify';
-import { ArrowLeft, BookOpenCheck, ExternalLink, Highlighter, MessageSquarePlus, Minus, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, ExternalLink, Highlighter, MessageSquarePlus, Minus, Plus, Trash2, WifiOff } from 'lucide-react';
 import { toast } from 'sonner';
 import { persist } from 'zustand/middleware';
 import { create } from 'zustand';
@@ -12,7 +12,10 @@ import { Dialog } from '@/components/ui/Dialog';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useItem, useUpdateItem } from '@/features/items/hooks';
+import { itemKeys, useItem, useUpdateItem } from '@/features/items/hooks';
+import { useQueryClient } from '@tanstack/react-query';
+import { isNetworkError, queueChange } from '@/lib/offline';
+import { useOnline } from '@/lib/offline/sync';
 import type { Item } from '@/features/items/types';
 import { useHighlightMutations, useHighlights, useReader } from './hooks';
 import { saveProgress, saveProgressOnExit, type Highlight, type HighlightColor, type ReaderContent } from './api';
@@ -48,6 +51,15 @@ export default function ReaderPage() {
     );
   }
   if (item.isError || reader.isError) {
+    if (isNetworkError(item.error ?? reader.error)) {
+      return (
+        <EmptyState
+          icon={WifiOff}
+          title="This article isn’t on this device"
+          description="Your newest unread articles are kept for offline reading. This one will open when you’re back online."
+        />
+      );
+    }
     return <EmptyState icon={BookOpenCheck} title="Can’t open this in the reader" description={(item.error ?? reader.error)?.message} />;
   }
   return <ReaderView key={itemId} item={item.data} content={reader.data} highlights={highlights.data ?? []} />;
@@ -63,6 +75,8 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
     (location.state as { fromDetail?: boolean } | null)?.fromDetail ? navigate(-1) : navigate(`/app/items/${item.id}`, { replace: true });
   const { create: createHl, update: updateHl, remove: removeHl } = useHighlightMutations(item.id);
   const updateItem = useUpdateItem();
+  const qc = useQueryClient();
+  const online = useOnline();
   const [selection, setSelection] = useState<ReturnType<typeof selectionToSelector>>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
@@ -185,6 +199,21 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
     if (mark?.dataset.hid) setActiveId(mark.dataset.hid);
   };
 
+  const markRead = () =>
+    updateItem.mutate(
+      { id: item.id, patch: { isRead: true } },
+      {
+        onSuccess: () => toast.success('Marked as read'),
+        onError: async (err) => {
+          // Offline: queue it, and show it as read now (the hook has already rolled back its optimistic copy).
+          if (isNetworkError(err) && (await queueChange({ kind: 'read', itemId: item.id }))) {
+            qc.setQueryData<Item>(itemKeys.detail(item.id), (d) => (d ? { ...d, isRead: true } : d));
+            toast.success('Marked as read. It’ll sync when you’re back online.');
+          } else toast.error(err.message);
+        },
+      },
+    );
+
   const active = highlights.find((h) => h.id === activeId);
   const source = item.meta.siteName ?? hostname(item.url);
 
@@ -204,6 +233,11 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
         <button type="button" onClick={toDetails} className={buttonClasses('ghost', 'sm', 'h-10 -ml-2')}>
           <ArrowLeft className="size-4" aria-hidden="true" /> Details
         </button>
+        {!online && (
+          <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-xs text-ink-muted">
+            <WifiOff className="size-3.5" aria-hidden="true" /> Offline copy · changes sync later
+          </span>
+        )}
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Text size">
           <Button variant="ghost" size="icon" className="size-10" onClick={() => setSize(Math.max(0, size - 1))} disabled={size === 0} aria-label="Smaller text">
             <Minus className="size-4" aria-hidden="true" />
@@ -253,7 +287,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
                 <BookOpenCheck className="size-4" aria-hidden="true" /> Marked as read
               </p>
             ) : (
-              <Button onClick={() => updateItem.mutate({ id: item.id, patch: { isRead: true } }, { onSuccess: () => toast.success('Marked as read') })}>
+              <Button onClick={markRead}>
                 <BookOpenCheck className="size-4" aria-hidden="true" /> Mark as read
               </Button>
             )}

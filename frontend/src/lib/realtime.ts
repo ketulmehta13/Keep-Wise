@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { create } from 'zustand';
+import { requestOfflineSync } from './offline/sync';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
 
@@ -27,6 +28,7 @@ export function useRealtime(enabled: boolean) {
         void qc.invalidateQueries({ queryKey: ['items'] });
         void qc.invalidateQueries({ queryKey: ['tags'] });
         void qc.invalidateQueries({ queryKey: ['collections'] });
+        requestOfflineSync(); // e.g. a new save finished processing: download it for offline reading
       }, 250);
     };
 
