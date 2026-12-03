@@ -6,8 +6,6 @@ Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
 > Status: **All 10 phases complete.** Deploy guide: [docs/deploy.md](docs/deploy.md) (Vercel + Render).
 
-[![CI](https://github.com/ketulmehta13/Keep-Wise/actions/workflows/ci.yml/badge.svg)](https://github.com/ketulmehta13/Keep-Wise/actions/workflows/ci.yml)
-
 ## Architecture
 
 ```mermaid
