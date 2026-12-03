@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { AuthError, findDuplicates, listCollections, wakeServer, type Collection, type SaveBody, type SavedItem } from '../lib/api';
+import { AuthError, findDuplicates, listCollections, saveItem, wakeServer, type Collection, type SaveBody, type SavedItem } from '../lib/api';
 import type { SaveRequest, SaveResult } from '../background';
 import { appLink, getSettings, isSavableUrl, type Settings } from '../lib/settings';
 
@@ -127,7 +127,21 @@ export function Popup() {
       : { ...common, input: page.url, title: title.trim() || undefined, note: note.trim() || undefined };
     void chrome.storage.local.set({ [LAST_COLLECTION]: collectionId });
     // The background worker does the save, so closing the popup now doesn't lose it.
-    const result = (await chrome.runtime.sendMessage({ type: 'kw-save', body, tabId } satisfies SaveRequest)) as SaveResult | undefined;
+    // If the worker isn't reachable (e.g. just after the extension was reloaded), save from here.
+    let result: SaveResult | undefined;
+    try {
+      result = (await chrome.runtime.sendMessage({ type: 'kw-save', body, tabId } satisfies SaveRequest)) as SaveResult | undefined;
+    } catch {
+      result = undefined;
+    }
+    if (!result) {
+      try {
+        const r = await saveItem(body);
+        result = { ok: true, item: r.item, duplicate: Boolean(r.duplicateOf) };
+      } catch (err) {
+        result = { ok: false, auth: err instanceof AuthError, error: (err as Error).message };
+      }
+    }
     clearTimeout(slowTimer);
     setSaving(false);
     if (result?.ok) {
