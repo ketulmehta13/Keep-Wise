@@ -1,4 +1,4 @@
-import { AuthError, saveItem, uploadFile } from './lib/api';
+import { AuthError, saveItem, uploadFile, type SaveBody, type SavedItem } from './lib/api';
 import { appLink, getSettings, isSavableUrl } from './lib/settings';
 
 /**
@@ -39,6 +39,30 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         return false;
     }
   });
+});
+
+/**
+ * Saves requested by the popup run here, so they finish even if the popup is closed
+ * straight away. The popup gets the result if it's still open; the badge shows it anyway.
+ */
+export type SaveRequest = { type: 'kw-save'; body: SaveBody; tabId?: number };
+export type SaveResult = { ok: true; item: SavedItem; duplicate: boolean } | { ok: false; auth: boolean; error: string };
+
+chrome.runtime.onMessage.addListener((msg: SaveRequest, _sender, sendResponse: (r: SaveResult) => void) => {
+  if (msg?.type !== 'kw-save') return false;
+  void (async () => {
+    await badge(msg.tabId, '…', '#5c564e');
+    try {
+      const r = await saveItem(msg.body);
+      await badge(msg.tabId, r.duplicateOf ? '2×' : '✓', '#15803d');
+      sendResponse({ ok: true, item: r.item, duplicate: Boolean(r.duplicateOf) });
+    } catch (err) {
+      await badge(msg.tabId, '!', '#b91c1c');
+      sendResponse({ ok: false, auth: err instanceof AuthError, error: (err as Error).message });
+    }
+    setTimeout(() => void badge(msg.tabId, '', '#5c564e'), 2500);
+  })();
+  return true; // keep the channel open for the async reply
 });
 
 chrome.commands.onCommand.addListener((command, tab) => {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { ApiError, AuthError, findDuplicates, getMe, listCollections, saveItem, type Collection, type SavedItem } from '../lib/api';
+import { AuthError, findDuplicates, listCollections, wakeServer, type Collection, type SaveBody, type SavedItem } from '../lib/api';
+import type { SaveRequest, SaveResult } from '../background';
 import { appLink, getSettings, isSavableUrl, type Settings } from '../lib/settings';
 
 type Phase =
@@ -18,6 +19,7 @@ interface PageInfo {
 }
 
 const LAST_COLLECTION = 'lastCollectionId';
+const COLLECTIONS_CACHE = 'collectionsCache';
 
 /** Reads the highlighted text on the page (activeTab grants this while the popup is open). */
 async function readSelection(tabId: number): Promise<string> {
@@ -42,30 +44,56 @@ export function Popup() {
   const [asQuote, setAsQuote] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [tabId, setTabId] = useState<number | undefined>();
+  /** Server status while the form is already usable: connecting → (slow) → online / unreachable. */
+  const [server, setServer] = useState<'connecting' | 'slow' | 'online' | 'unreachable'>('connecting');
 
   useEffect(() => {
+    // Wake a sleeping server right away, in parallel with everything below.
+    void wakeServer();
     (async () => {
-      const s = await getSettings();
+      const [s, [tab], stored] = await Promise.all([
+        getSettings(),
+        chrome.tabs.query({ active: true, currentWindow: true }),
+        chrome.storage.local.get([LAST_COLLECTION, COLLECTIONS_CACHE]),
+      ]);
       setSettings(s);
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       if (!tab?.id || !isSavableUrl(tab.url)) {
         setPhase({ kind: 'unsupported' });
         return;
       }
-      const info: PageInfo = { url: tab.url, title: tab.title ?? '', favicon: tab.favIconUrl, selection: await readSelection(tab.id) };
-      setPage(info);
-      setTitle(info.title);
-      setAsQuote(info.selection.length > 0);
+      // The form shows immediately from what the browser already knows.
+      setTabId(tab.id);
+      setPage({ url: tab.url, title: tab.title ?? '', favicon: tab.favIconUrl, selection: '' });
+      setTitle(tab.title ?? '');
+      const cached = (stored[COLLECTIONS_CACHE] as Collection[] | undefined) ?? [];
+      const last = stored[LAST_COLLECTION] as string | undefined;
+      setCollections(cached);
+      if (last && cached.some((c) => c.id === last)) setCollectionId(last);
+      setPhase({ kind: 'ready' });
+
+      void readSelection(tab.id).then((selection) => {
+        if (!selection) return;
+        setPage((p) => (p ? { ...p, selection } : p));
+        setAsQuote(true);
+      });
+
+      // Then refresh collections + duplicate check from the server in the background.
+      const slowTimer = setTimeout(() => setServer((v) => (v === 'connecting' ? 'slow' : v)), 2500);
       try {
-        await getMe();
-        const [cols, dups, stored] = await Promise.all([listCollections(), findDuplicates(info.url).catch(() => []), chrome.storage.local.get(LAST_COLLECTION)]);
+        const cols = await listCollections();
+        setServer('online');
         setCollections(cols);
-        setDuplicates(dups);
-        const last = stored[LAST_COLLECTION] as string | undefined;
-        if (last && cols.some((c) => c.id === last)) setCollectionId(last);
-        setPhase({ kind: 'ready' });
+        void chrome.storage.local.set({ [COLLECTIONS_CACHE]: cols });
+        if (last && cols.some((c) => c.id === last)) setCollectionId((current) => current || last);
+        void findDuplicates(tab.url)
+          .then(setDuplicates)
+          .catch(() => undefined);
       } catch (err) {
-        setPhase(err instanceof AuthError ? { kind: 'signedOut' } : { kind: 'error', message: (err as Error).message });
+        if (err instanceof AuthError) setPhase({ kind: 'signedOut' });
+        else setServer('unreachable');
+      } finally {
+        clearTimeout(slowTimer);
       }
     })();
   }, []);
@@ -80,29 +108,31 @@ export function Popup() {
     if (!page || saving) return;
     setSaving(true);
     setSaveError(null);
-    try {
-      const tagList = tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean)
-        .slice(0, 20);
-      const common = { collectionId: collectionId || null, tags: tagList.length ? tagList : undefined };
-      const result = asQuote
-        ? await saveItem({
-            ...common,
-            input: `“${page.selection.slice(0, 45_000)}”`,
-            title: title ? `Quote · ${title}`.slice(0, 500) : undefined,
-            note: [note.trim(), page.url].filter(Boolean).join('\n\n'),
-          })
-        : await saveItem({ ...common, input: page.url, title: title.trim() || undefined, note: note.trim() || undefined });
-      await chrome.storage.local.set({ [LAST_COLLECTION]: collectionId });
-      setPhase({ kind: 'saved', item: result.item, duplicate: Boolean(result.duplicateOf) });
-      setTimeout(() => window.close(), 2500);
-    } catch (err) {
-      if (err instanceof AuthError) setPhase({ kind: 'signedOut' });
-      else setSaveError(err instanceof ApiError ? err.message : 'Couldn’t save. Try again.');
-    } finally {
-      setSaving(false);
+    const tagList = tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .slice(0, 20);
+    const common = { collectionId: collectionId || null, tags: tagList.length ? tagList : undefined };
+    const body: SaveBody = asQuote
+      ? {
+          ...common,
+          input: `“${page.selection.slice(0, 45_000)}”`,
+          title: title ? `Quote · ${title}`.slice(0, 500) : undefined,
+          note: [note.trim(), page.url].filter(Boolean).join('\n\n'),
+        }
+      : { ...common, input: page.url, title: title.trim() || undefined, note: note.trim() || undefined };
+    void chrome.storage.local.set({ [LAST_COLLECTION]: collectionId });
+    // The background worker does the save, so closing the popup now doesn't lose it.
+    const result = (await chrome.runtime.sendMessage({ type: 'kw-save', body, tabId } satisfies SaveRequest)) as SaveResult | undefined;
+    setSaving(false);
+    if (result?.ok) {
+      setPhase({ kind: 'saved', item: result.item, duplicate: result.duplicate });
+      setTimeout(() => window.close(), 1500);
+    } else if (result && result.auth) {
+      setPhase({ kind: 'signedOut' });
+    } else {
+      setSaveError(result?.error ?? 'Couldn’t save. Try again.');
     }
   };
 
@@ -159,6 +189,19 @@ export function Popup() {
 
       {phase.kind === 'ready' && page && (
         <form onSubmit={save} className="flex flex-col gap-3">
+          {server === 'slow' && (
+            <p role="status" className="rounded-lg bg-sunken p-2 text-xs text-ink-muted">
+              Waking up the KeepWise server… You can fill this in and press Save now — it will finish even if you close this window.
+            </p>
+          )}
+          {server === 'unreachable' && (
+            <p role="status" className="rounded-lg bg-sunken p-2 text-xs text-ink-muted">
+              Can’t reach KeepWise right now. Saving will keep trying for about a minute.{' '}
+              <button type="button" className="font-semibold text-accent underline" onClick={() => chrome.runtime.openOptionsPage()}>
+                Check settings
+              </button>
+            </p>
+          )}
           <div className="flex items-center gap-2 rounded-lg bg-sunken p-2">
             {page.favicon ? <img src={page.favicon} alt="" className="size-4 shrink-0" /> : null}
             <span className="truncate text-xs text-ink-muted" title={page.url}>
