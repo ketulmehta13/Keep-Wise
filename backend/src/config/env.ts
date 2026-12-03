@@ -29,6 +29,9 @@ const envSchema = z.object({
   DATA_ENCRYPTION_KEY: optionalString,
   /** Link-health checks + weekly digests in the worker process (default on). */
   SCHEDULER_ENABLED: boolString,
+  /** Production: ping our own public URL every 10 min so free hosting doesn't sleep (default on). */
+  KEEP_ALIVE: boolString,
+  KEEP_ALIVE_URL: optionalString,
   ACCESS_TOKEN_TTL_MIN: z.coerce.number().int().positive().default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
@@ -131,6 +134,7 @@ export const env = {
   /** Whether the API process also runs job workers (default yes; set false when running `npm run worker` separately). */
   runWorkerInProcess: raw.RUN_WORKER_IN_PROCESS ?? true,
   SCHEDULER_ENABLED: raw.SCHEDULER_ENABLED ?? true,
+  KEEP_ALIVE: raw.KEEP_ALIVE ?? true,
   /** Claude analysis runs when explicitly enabled, or (auto) when an API key is configured. */
   aiEnabled: raw.AI_PROVIDER === 'anthropic' || (raw.AI_PROVIDER === 'auto' && Boolean(raw.ANTHROPIC_API_KEY)),
   isProd: raw.NODE_ENV === 'production',
