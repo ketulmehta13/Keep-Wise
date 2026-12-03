@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { itemKeys, useItem, useUpdateItem } from '@/features/items/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { isNetworkError, queueChange } from '@/lib/offline';
+import { OFFLINE_FORBID_TAGS } from '@/lib/offline/logic';
 import { useOnline } from '@/lib/offline/sync';
 import type { Item } from '@/features/items/types';
 import { useHighlightMutations, useHighlights, useReader } from './hooks';
@@ -83,10 +84,12 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
   const [progress, setProgress] = useState(content.readingProgress);
 
   // Sanitise again in the browser (defence in depth) — the server already cleaned it.
+  // Offline: text only. Media can't load and links can't open, so they're dropped (a link keeps its text).
   const html = useMemo(() => {
     const source = content.contentHtml ?? textToHtml(content.content || item.summary || item.description || '');
-    return DOMPurify.sanitize(source, { FORBID_TAGS: ['style', 'script', 'iframe', 'form', 'input', 'button'], FORBID_ATTR: ['style'] });
-  }, [content, item.summary, item.description]);
+    const forbid = ['style', 'script', 'iframe', 'form', 'input', 'button', ...(online ? [] : OFFLINE_FORBID_TAGS)];
+    return DOMPurify.sanitize(source, { FORBID_TAGS: forbid, FORBID_ATTR: ['style'] });
+  }, [content, item.summary, item.description, online]);
 
   useLayoutEffect(() => {
     const el = articleRef.current;
@@ -235,7 +238,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
         </button>
         {!online && (
           <span className="flex items-center gap-1.5 rounded-full bg-sunken px-2.5 py-1 text-xs text-ink-muted">
-            <WifiOff className="size-3.5" aria-hidden="true" /> Offline copy · changes sync later
+            <WifiOff className="size-3.5" aria-hidden="true" /> Offline copy · text only · changes sync later
           </span>
         )}
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Text size">
@@ -251,7 +254,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
           <Highlighter className="size-4" aria-hidden="true" /> {highlights.length}
           <span className="sr-only">highlights</span>
         </Button>
-        {item.url && (
+        {item.url && online && (
           <a href={item.url} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'sm', 'h-10')}>
             <ExternalLink className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Original</span>
           </a>

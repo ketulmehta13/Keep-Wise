@@ -4,6 +4,13 @@
  */
 import type { Highlight, HighlightColor, TextSelector } from '../../features/reader/api';
 
+/**
+ * Offline copies are text only: media that needs the network, and links, are stripped before an
+ * article is stored and again when it's shown offline. A removed link keeps its text, so the
+ * article's text (and every highlight's position in it) is unchanged.
+ */
+export const OFFLINE_FORBID_TAGS = ['a', 'img', 'picture', 'source', 'video', 'audio', 'track', 'embed', 'object', 'iframe'];
+
 export type HighlightBody = {
   color: HighlightColor;
   note?: string;
