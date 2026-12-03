@@ -7,6 +7,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import * as itemsApi from './api';
+import { getArticle, withOfflineFallback } from '@/lib/offline';
 import { useRealtimeStore } from '@/lib/realtime';
 import type { BulkRequest, Item, ItemFilters, ItemPatch, ItemsPage } from './types';
 
@@ -54,7 +55,12 @@ export function useItems(filters: ItemFilters) {
 export function useItem(id: string) {
   return useQuery({
     queryKey: itemKeys.detail(id),
-    queryFn: ({ signal }) => itemsApi.getItem(id, signal),
+    // With no connection, the copy stored for offline reading (if any).
+    queryFn: ({ signal }) =>
+      withOfflineFallback(
+        () => itemsApi.getItem(id, signal),
+        async () => (await getArticle(id))?.item,
+      ),
     refetchInterval: (query) => (!useRealtimeStore.getState().connected && query.state.data && isProcessing(query.state.data) ? 2_500 : false),
   });
 }

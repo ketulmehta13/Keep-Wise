@@ -18,6 +18,8 @@ import { useThemeStore } from '@/stores/theme.store';
 import { useAiStatus, useClaudeEnabled } from '@/features/search/hooks';
 import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel';
 import { promptInstall, usePwaStore } from '@/lib/pwa';
+import { clearOfflineData } from '@/lib/offline';
+import { OfflineSettings } from '@/features/offline/OfflineSettings';
 import { useChangePassword, useLogoutAll, useMe, useUpdateMe } from '@/features/auth/hooks';
 import {
   changePasswordSchema,
@@ -225,6 +227,9 @@ export default function SettingsPage() {
       <Section title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
         <InstallPanel />
       </Section>
+      <Section title="Offline reading" description="Your newest unread articles, ready on a flight or underground.">
+        <OfflineSettings />
+      </Section>
       <Section title="Import" description="Bring in bookmarks and saves from other apps.">
         <ImportPanel />
       </Section>
@@ -415,8 +420,9 @@ function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => 
         method: 'DELETE',
         body: secret === 'DELETE' ? { confirm: 'DELETE' } : { password: secret },
       }),
-    onSuccess: () => {
+    onSuccess: async () => {
       qc.clear();
+      await clearOfflineData();
       // Full reload so no cached data from the deleted account survives in memory.
       window.location.replace('/?deleted=1');
     },

@@ -151,7 +151,9 @@ Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpack
 
 ## Install as an app (PWA)
 
-KeepWise is installable from Chrome, Edge and Android (Settings → App → **Install app**, or the browser menu). Once installed it appears in the system **Share** menu: links, text, screenshots and PDFs shared to it open a one-tap “Save to KeepWise” screen (`/app/share`). The hand-written service worker (`frontend/public/sw.js`) only runs in production builds (set `VITE_ENABLE_SW=true` to try it in dev); it caches hashed assets, shows an offline page, and never caches API responses.
+KeepWise is installable from Chrome, Edge and Android (Settings → App → **Install app**, or the browser menu). Once installed it appears in the system **Share** menu: links, text, screenshots and PDFs shared to it open a one-tap “Save to KeepWise” screen (`/app/share`). The hand-written service worker (`frontend/public/sw.js`) only runs in production builds (set `VITE_ENABLE_SW=true` to try it in dev); it caches hashed assets and the app shell (so `/app` opens with no connection), shows an offline page elsewhere, and never caches API responses.
+
+**Offline reading** (`/app/offline`, Settings → Offline reading): each device keeps your newest unread articles (25 / 50 / 100, default 50) in IndexedDB — reader text, item details and highlights; private notes are never stored. Copies update when the app opens, when the connection returns, after new saves finish processing, and every 15 minutes. Offline, the reader opens the stored copy, and reading position, highlights (add / edit / delete) and *Mark as read* are queued, merged and replayed in order when you're back online. Everything is wiped on sign-out, *sign out everywhere*, account deletion, or when a different account signs in on the device. Production builds only (it needs the service worker); images inside articles still need a connection.
 
 > iOS/Safari can install KeepWise to the home screen but doesn’t support web share targets.
 

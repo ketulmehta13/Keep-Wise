@@ -1,5 +1,6 @@
 import { api, ApiError } from '@/lib/api';
 import type { User, UserPreferences } from '@/types/api';
+import { getCachedUser, isNetworkError, rememberUser } from '@/lib/offline';
 import type { ChangePasswordValues, LoginValues, RegisterValues } from './schemas';
 
 interface UserResponse {
@@ -10,9 +11,15 @@ interface UserResponse {
 export async function fetchMe(): Promise<User | null> {
   try {
     const { user } = await api<UserResponse>('/auth/me');
+    if (user) void rememberUser(user);
     return user;
   } catch (err) {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) return null;
+    // No connection: open the app for the last account signed in here, so its offline copies can be read.
+    if (isNetworkError(err)) {
+      const cached = await getCachedUser();
+      if (cached) return cached;
+    }
     throw err;
   }
 }

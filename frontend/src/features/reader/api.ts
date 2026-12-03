@@ -1,4 +1,5 @@
 import { api, apiUrl } from '@/lib/api';
+import { isNetworkError, queueChange } from '@/lib/offline';
 
 export type HighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'orange';
 
@@ -42,11 +43,22 @@ export const updateHighlight = (id: string, body: { note?: string; color?: Highl
 
 export const deleteHighlight = (id: string) => api<void>(`/highlights/${id}`, { method: 'DELETE' });
 
-export const saveProgress = (id: string, progress: number, seconds: number) =>
-  api<{ readingProgress: number; isRead: boolean }>(`/items/${id}/progress`, { method: 'POST', body: { progress, seconds } });
+/** Saves reading position; with no connection it's queued and sent when the device is back online. */
+export async function saveProgress(id: string, progress: number, seconds: number) {
+  try {
+    return await api<{ readingProgress: number; isRead: boolean }>(`/items/${id}/progress`, { method: 'POST', body: { progress, seconds } });
+  } catch (err) {
+    if (isNetworkError(err) && (await queueChange({ kind: 'progress', itemId: id, progress, seconds }))) return { readingProgress: progress, isRead: false };
+    throw err;
+  }
+}
 
 /** Last-chance save when the tab closes (keepalive lets it outlive the page). */
 export function saveProgressOnExit(id: string, progress: number, seconds: number) {
+  if (!navigator.onLine) {
+    void queueChange({ kind: 'progress', itemId: id, progress, seconds });
+    return;
+  }
   void fetch(apiUrl(`/items/${id}/progress`), {
     method: 'POST',
     keepalive: true,
