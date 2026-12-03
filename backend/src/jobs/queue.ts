@@ -6,6 +6,8 @@ export { UnrecoverableError };
 
 export const QUEUE_NAME = 'keepwise-items';
 export const MAX_ATTEMPTS = 3;
+/** Delay before the in-process queue starts a newly queued job (0 in tests). */
+const START_DELAY_MS = env.isTest ? 0 : 250;
 
 /** process = fetch/extract content; enrich = Claude analysis + embedding; embed = embedding only. */
 export type JobKind = 'process' | 'enrich' | 'embed';
@@ -58,7 +60,23 @@ class InlineQueue implements JobQueue {
     if (this.closed || this.waitingIds.has(jobKey(data))) return;
     this.waitingIds.add(jobKey(data));
     this.pending.push({ data, attempt: 1 });
-    this.pump();
+    this.schedulePump();
+  }
+
+  /**
+   * Starts queued work a moment later instead of inside the request that queued it.
+   * Processing (HTML parsing, OCR, embeddings) is CPU-heavy; started immediately it
+   * blocks the event loop before the HTTP response is written, so a "save" request
+   * would wait for the whole page to be processed on a small instance.
+   */
+  private pumpTimer: NodeJS.Timeout | undefined;
+  private schedulePump() {
+    if (START_DELAY_MS === 0) return this.pump();
+    if (this.pumpTimer) return;
+    this.pumpTimer = setTimeout(() => {
+      this.pumpTimer = undefined;
+      this.pump();
+    }, START_DELAY_MS);
   }
 
   async startWorker(handler: JobHandler): Promise<void> {
@@ -113,6 +131,7 @@ class InlineQueue implements JobQueue {
 
   async close(): Promise<void> {
     this.closed = true;
+    clearTimeout(this.pumpTimer);
     this.retryTimers.forEach(clearTimeout);
     this.retryTimers.clear();
     this.pending = [];

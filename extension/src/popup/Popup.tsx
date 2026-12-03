@@ -43,6 +43,7 @@ export function Popup() {
   const [collectionId, setCollectionId] = useState('');
   const [asQuote, setAsQuote] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [slowSave, setSlowSave] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [tabId, setTabId] = useState<number | undefined>();
   /** Server status while the form is already usable: connecting → (slow) → online / unreachable. */
@@ -107,6 +108,8 @@ export function Popup() {
     e.preventDefault();
     if (!page || saving) return;
     setSaving(true);
+    setSlowSave(false);
+    const slowTimer = setTimeout(() => setSlowSave(true), 2500);
     setSaveError(null);
     const tagList = tags
       .split(',')
@@ -125,6 +128,7 @@ export function Popup() {
     void chrome.storage.local.set({ [LAST_COLLECTION]: collectionId });
     // The background worker does the save, so closing the popup now doesn't lose it.
     const result = (await chrome.runtime.sendMessage({ type: 'kw-save', body, tabId } satisfies SaveRequest)) as SaveResult | undefined;
+    clearTimeout(slowTimer);
     setSaving(false);
     if (result?.ok) {
       setPhase({ kind: 'saved', item: result.item, duplicate: result.duplicate });
@@ -282,6 +286,11 @@ export function Popup() {
           <button type="submit" className="kw-btn kw-btn-primary w-full" disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </button>
+          {saving && slowSave && (
+            <p role="status" className="-mt-1 text-center text-xs text-ink-muted">
+              Still saving — you can close this window. The ✓ on the KeepWise icon confirms it.
+            </p>
+          )}
         </form>
       )}
     </main>
