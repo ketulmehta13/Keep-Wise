@@ -32,6 +32,12 @@ const userSchema = new Schema(
     lastLoginAt: { type: Date },
     /** When the last weekly digest went out (claim marker for the scheduler). */
     lastDigestAt: { type: Date },
+    /** Daily highlight review streak (days are in the user's time zone). */
+    reviewStats: {
+      streak: { type: Number, min: 0, default: 0 },
+      bestStreak: { type: Number, min: 0, default: 0 },
+      lastDay: { type: String, maxlength: 10 },
+    },
   },
   { timestamps: true },
 );
