@@ -20,6 +20,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(128),
 });
 
+export const forgotPasswordSchema = z.object({ email }).strict();
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().trim().regex(/^[A-Za-z0-9_-]{32,128}$/, 'This reset link is invalid'),
+    password: passwordSchema,
+  })
+  .strict();
+
 export const googleCallbackQuery = z.object({
   code: z.string().min(1).optional(),
   state: z.string().min(1).optional(),
@@ -28,3 +37,5 @@ export const googleCallbackQuery = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -13,7 +13,9 @@ import { toPublicUser, UserModel } from '../users/user.model';
 import { ApiError } from '../../utils/ApiError';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
-import type { LoginInput, RegisterInput } from './auth.schema';
+import type { ForgotPasswordInput, LoginInput, RegisterInput, ResetPasswordInput } from './auth.schema';
+import { requestPasswordReset, resetPassword as resetPasswordWithToken } from './passwordReset';
+import { emailEnabled } from '../../services/email';
 
 function clientInfo(req: Request): authService.ClientInfo {
   return { userAgent: req.get('user-agent'), ip: req.ip };
@@ -63,7 +65,22 @@ export async function me(req: Request, res: Response) {
 }
 
 export function providers(_req: Request, res: Response) {
-  res.json({ google: env.googleEnabled });
+  // Reset links need email; in development they're logged to the server console instead.
+  res.json({ google: env.googleEnabled, passwordReset: emailEnabled() || !env.isProd });
+}
+
+/** Always the same answer, whether or not the address has an account. */
+export async function forgotPassword(req: Request<Record<string, string>, unknown, ForgotPasswordInput>, res: Response) {
+  const { delivery } = await requestPasswordReset(req.body.email);
+  res.status(202).json({ ok: true });
+  delivery.catch((err) => logger.error({ err }, 'Password reset email failed'));
+}
+
+export async function resetPassword(req: Request<Record<string, string>, unknown, ResetPasswordInput>, res: Response) {
+  await resetPasswordWithToken(req.body.token, req.body.password);
+  // Every session (including any on this browser) was revoked: start clean.
+  clearAuthCookies(res);
+  res.json({ ok: true });
 }
 
 export function googleStart(_req: Request, res: Response) {

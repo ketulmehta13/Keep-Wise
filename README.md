@@ -178,6 +178,7 @@ Full details and the production checklist (including restricting the **MongoDB A
 - Refresh tokens **rotate** on every use; only their SHA-256 hash is stored. Replaying an old token revokes the session.
 - Passwords hashed with bcrypt (cost 12); login responses are timing-equalised and generic.
 - CSRF: state-changing requests must send `X-Requested-With: KeepWise`, which cross-site pages can't do without passing CORS.
+- **Forgot password:** "Forgot password?" on the sign-in page emails a reset link (`/reset-password#token=…`). The link works once and expires after 30 minutes. Only its SHA-256 hash is stored. The reply is the same whether or not the email has an account, and each address gets at most one email a minute. A reset signs out every session and sends a "password changed" email. **Production needs SMTP** for this: without it the page tells users to ask an admin (`npm --prefix backend run reset-password -- email`). In development the link is printed to the server log.
 - Optional **Google OAuth** (enable by setting `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`).
 - Helmet, CORS allow-list, rate limiting, NoSQL-injection sanitising, Zod validation on every input.
 

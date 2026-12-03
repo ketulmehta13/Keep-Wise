@@ -30,6 +30,7 @@ export default function LoginPage() {
     register,
     handleSubmit,
     setError,
+    getValues,
     formState: { errors },
   } = useForm<LoginValues>({ resolver: zodResolver(loginSchema) });
 
@@ -66,6 +67,17 @@ export default function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <Link
+          to="/forgot-password"
+          // Carry over whatever email was typed (read at click time: the form doesn't re-render on input).
+          onClick={(e) => {
+            e.preventDefault();
+            navigate('/forgot-password', { state: { email: getValues('email') } });
+          }}
+          className="-mt-2 self-end text-sm font-medium text-accent hover:underline"
+        >
+          Forgot password?
+        </Link>
         <Button type="submit" size="lg" loading={login.isPending} className="mt-2 w-full">
           Sign in
         </Button>
