@@ -1,11 +1,12 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import DOMPurify from 'dompurify';
 import { api } from '@/lib/api';
 import { queryClient } from '@/app/queryClient';
 import type { Item, ItemsPage } from '@/features/items/types';
 import type { Highlight, ReaderContent } from '@/features/reader/api';
 import { offlineSupported } from './db';
 import { flushOutbox, listArticles, pendingItemIds, refreshOfflineState, removeArticles, saveArticle } from './index';
-import { planSync } from './logic';
+import { OFFLINE_FORBID_TAGS, planSync } from './logic';
 import { useOfflineSettings, useOfflineState } from './state';
 
 const PAGE_MAX = 60; // the API's per-page cap
@@ -45,7 +46,9 @@ async function download(item: Item): Promise<void> {
     api<ReaderContent>(`/items/${item.id}/reader`),
     api<{ highlights: Highlight[] }>(`/items/${item.id}/highlights`),
   ]);
-  await saveArticle({ id: item.id, item, content, highlights, savedAt: Date.now() });
+  // Store the text only: no images, videos or links.
+  const contentHtml = content.contentHtml && DOMPurify.sanitize(content.contentHtml, { FORBID_TAGS: OFFLINE_FORBID_TAGS });
+  await saveArticle({ id: item.id, item, content: { ...content, contentHtml }, highlights, savedAt: Date.now() });
 }
 
 /** Loads the screens needed offline into the service worker's cache (lazy route chunks). */
