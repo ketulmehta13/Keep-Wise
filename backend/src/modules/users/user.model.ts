@@ -32,6 +32,14 @@ const userSchema = new Schema(
     lastLoginAt: { type: Date },
     /** When the last weekly digest went out (claim marker for the scheduler). */
     lastDigestAt: { type: Date },
+    /**
+     * Pending "forgot password" link: only a SHA-256 hash of the emailed token is stored, it expires
+     * after 30 minutes and is cleared on use. Never selected by default.
+     */
+    passwordReset: {
+      type: new Schema({ tokenHash: String, expiresAt: Date, requestedAt: Date }, { _id: false }),
+      select: false,
+    },
     /** Daily highlight review streak (days are in the user's time zone). */
     reviewStats: {
       streak: { type: Number, min: 0, default: 0 },
@@ -44,6 +52,7 @@ const userSchema = new Schema(
 
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ googleId: 1 }, { unique: true, sparse: true });
+userSchema.index({ 'passwordReset.tokenHash': 1 }, { sparse: true });
 userSchema.index({ role: 1 });
 userSchema.index({ createdAt: -1 });
 

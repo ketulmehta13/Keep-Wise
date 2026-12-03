@@ -10,6 +10,8 @@ const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/features/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/features/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/ResetPasswordPage'));
 const LibraryPage = lazy(() => import('@/features/items/LibraryPage'));
 const ItemDetailPage = lazy(() => import('@/features/items/ItemDetailPage'));
 const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
@@ -52,8 +54,11 @@ export const router = createBrowserRouter([
     children: [
       { path: '/login', element: page(<LoginPage />) },
       { path: '/register', element: page(<RegisterPage />) },
+      { path: '/forgot-password', element: page(<ForgotPasswordPage />) },
     ],
   },
+  // Public: opening an emailed link while signed in must still work.
+  { path: '/reset-password', element: page(<ResetPasswordPage />) },
   {
     element: <RequireAuth />,
     children: [

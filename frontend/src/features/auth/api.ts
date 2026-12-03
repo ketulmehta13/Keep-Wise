@@ -34,7 +34,13 @@ export const logout = () => api<void>('/auth/logout', { method: 'POST' });
 
 export const logoutAll = () => api<void>('/auth/logout-all', { method: 'POST' });
 
-export const fetchProviders = () => api<{ google: boolean }>('/auth/providers');
+export const fetchProviders = () => api<{ google: boolean; passwordReset?: boolean }>('/auth/providers');
+
+/** Always succeeds the same way, whether or not the address has an account. */
+export const forgotPassword = (email: string) => api<{ ok: true }>('/auth/forgot-password', { method: 'POST', body: { email } });
+
+export const resetPassword = (token: string, password: string) =>
+  api<{ ok: true }>('/auth/reset-password', { method: 'POST', body: { token, password }, noRefresh: true });
 
 export interface UpdateMeBody {
   name?: string;
