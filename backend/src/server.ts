@@ -3,6 +3,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
 import { logSecurityWarnings } from './config/securityCheck';
+import { startKeepAlive } from './config/keepAlive';
 import { createApp } from './app';
 import { startWorkers, stopWorkers } from './jobs';
 import { closeRealtime, initRealtime } from './realtime';
@@ -17,6 +18,7 @@ async function main() {
 
   server.listen(env.PORT, () => {
     logger.info(`KeepWise API listening on ${env.SERVER_URL} (port ${env.PORT}, ${env.NODE_ENV})`);
+    startKeepAlive();
   });
 
   const shutdown = (signal: string) => {
