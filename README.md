@@ -133,6 +133,7 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Smart collections:** an unfiled item whose closest neighbours mostly live in one collection gets a “Move it to …” suggestion; clusters of related unfiled items are offered as new collections on the Library page. Both are plain vector maths, no extra Claude calls.
 - **Duplicates:** saving a URL you already have still saves it, but warns you and links to the earlier copy (`GET /api/discover/duplicates`).
 - **Resurface:** up to three unread items older than two weeks appear on the Library page each day. *Later* backs off with spaced repetition (3 → 7 → 21 → 60 → 120 days); *Read* and *Don’t show again* retire them.
+- **Daily highlight review** (`/app/review`, `GET /api/review/today`): five of your highlights a day, at most two per article. *Remember* spaces a highlight out (3 → 7 → 21 → 60 → 120 days, the same schedule as Resurface), *Again* brings it back tomorrow, *Retire* stops it. Keeps a daily streak in your time zone, links each card to the exact passage in the reader, and adds a few due highlights to the weekly digest.
 - **Rules engine** (`/app/rules`): “when domain contains github.com → tag *code*, move to *Dev*”. Conditions on URL, domain, title, text, type, category or tag (contains / is / starts / ends / regex; all or any); actions add a tag, move, favourite or archive. Rules run after AI enrichment, so they can use Claude’s category and tags, and *Test on my library* previews matches before saving.
 
 ## Browser extension

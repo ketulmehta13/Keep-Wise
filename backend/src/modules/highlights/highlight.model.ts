@@ -17,12 +17,27 @@ const highlightSchema = new Schema(
       start: { type: Number, min: 0 },
       end: { type: Number, min: 0 },
     },
+    /**
+     * Daily review (spaced repetition). Highlights made before this feature have no dueAt and
+     * count as due one day after they were created.
+     */
+    review: {
+      dueAt: { type: Date },
+      step: { type: Number, min: 0, default: 0 },
+      retired: { type: Boolean, default: false },
+      timesReviewed: { type: Number, min: 0, default: 0 },
+      lastReviewedAt: { type: Date },
+      /** Calendar day (YYYY-MM-DD, user's time zone) of the last review: counts toward today's 5. */
+      lastReviewedDay: { type: String, maxlength: 10 },
+    },
   },
   { timestamps: true },
 );
 
 highlightSchema.index({ itemId: 1, userId: 1, createdAt: 1 });
 highlightSchema.index({ userId: 1, createdAt: -1 });
+highlightSchema.index({ userId: 1, 'review.retired': 1, 'review.dueAt': 1 });
+highlightSchema.index({ userId: 1, 'review.lastReviewedDay': 1 });
 
 export type Highlight = InferSchemaType<typeof highlightSchema>;
 export const HighlightModel = model('Highlight', highlightSchema);

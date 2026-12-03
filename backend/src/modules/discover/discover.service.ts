@@ -8,6 +8,7 @@ import { vectorSearch } from '../../services/ai/vectorSearch';
 import { normalizeUrl } from '../../utils/url';
 import { toObjectId } from '../../utils/objectId';
 import { ApiError } from '../../utils/ApiError';
+import { intervalDays } from '../../utils/spacedRepetition';
 
 const DAY = 86_400_000;
 const LIST_PROJECTION = { embedding: 0, embeddingModel: 0, contentHtml: 0, content: 0 };
@@ -62,7 +63,6 @@ export async function findDuplicates(userId: string, url: string, excludeId?: st
 /* ---------------- Resurface (spaced repetition for unread saves) ---------------- */
 
 const RESURFACE_AFTER_DAYS = 14;
-const INTERVAL_DAYS = [3, 7, 21, 60, 120];
 
 /** Up to 3 forgotten, unread items for today — stable within a day, rotating across days. */
 export async function resurfaceToday(userId: string, now = Date.now()): Promise<ItemDTO[]> {
@@ -92,7 +92,7 @@ export async function respondToResurface(userId: string, itemId: string, action:
   const shown = (item.resurface?.timesShown ?? 0) + 1;
   item.set('resurface.timesShown', shown);
   item.set('resurface.lastShownAt', new Date(now));
-  if (action === 'later') item.set('resurface.nextAt', new Date(now + INTERVAL_DAYS[Math.min(shown - 1, INTERVAL_DAYS.length - 1)]! * DAY));
+  if (action === 'later') item.set('resurface.nextAt', new Date(now + intervalDays(shown - 1) * DAY));
   if (action === 'dismiss') item.set('resurface.nextAt', new Date(now + 365 * DAY));
   if (action === 'read') {
     item.isRead = true;

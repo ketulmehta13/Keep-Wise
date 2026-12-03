@@ -81,6 +81,7 @@ describe('ownership checks (IDOR)', () => {
       ['add highlight', () => m.post(`/api/items/${item.id}/highlights`).send({ selector: { exact: 'x' } })],
       ['edit highlight', () => m.patch(`/api/highlights/${h.id}`).send({ note: 'x' })],
       ['delete highlight', () => m.delete(`/api/highlights/${h.id}`)],
+      ['review highlight', () => m.post(`/api/review/${h.id}`).send({ action: 'retire' })],
       ['GET collection', () => m.get(`/api/collections/${col.id}`)],
       ['PATCH collection', () => m.patch(`/api/collections/${col.id}`).send({ name: 'x' })],
       ['DELETE collection', () => m.delete(`/api/collections/${col.id}`)],
@@ -107,6 +108,8 @@ describe('ownership checks (IDOR)', () => {
     expect((await m.get('/api/items').expect(200)).body.items).toEqual([]);
     expect((await m.get('/api/search?q=diary').expect(200)).body.items).toEqual([]);
     expect(JSON.parse((await m.get('/api/export?format=json').expect(200)).text).items).toEqual([]);
+    await HighlightModel.updateOne({ _id: h.id }, { $set: { 'review.dueAt': new Date(Date.now() - 1000) } });
+    expect((await m.get('/api/review/today').expect(200)).body).toMatchObject({ highlights: [], hasHighlights: false });
 
     // Nothing changed.
     const after = await ItemModel.findById(item.id).lean();
