@@ -41,7 +41,7 @@ Dashboard → copy **Cloud name**, **API key**, **API secret**. Render's disk is
 
    | Key | Value |
    | --- | --- |
-   | `CLIENT_URL` | your Vercel URL, e.g. `https://keepwise.vercel.app` (a placeholder is fine now — fix it in step 5) |
+   | `CLIENT_URL` | your Vercel URL, e.g. `https://keep-wise.vercel.app` (a placeholder is fine now — fix it in step 5) |
    | `SERVER_URL` | the **same** Vercel URL |
    | `MONGODB_URI` | from step 1 |
    | `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | from step 2 |
