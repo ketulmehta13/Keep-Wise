@@ -38,10 +38,17 @@ export function RequireAuth({ role }: { role?: 'admin' }) {
   return <Outlet />;
 }
 
-/** Keeps signed-in users away from login/register. */
+/** Where RequireAuth (or the invite page) sent the visitor from — same-site paths only. */
+function returnPath(state: unknown): string | null {
+  const from = (state as { from?: unknown } | null)?.from;
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
+}
+
+/** Keeps signed-in users away from login/register — and, right after signing in, sends them back where they were going. */
 export function GuestOnly() {
   const { data: user, isPending } = useMe();
+  const location = useLocation();
   if (isPending) return <FullPageLoader />;
-  if (user) return <Navigate to="/app" replace />;
+  if (user) return <Navigate to={returnPath(location.state) ?? '/app'} replace />;
   return <Outlet />;
 }
