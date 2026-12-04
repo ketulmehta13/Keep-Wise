@@ -42,10 +42,12 @@ export function useDeleteCollection() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: collectionsApi.deleteCollection,
-    onSuccess: () =>
-      Promise.all([
-        qc.invalidateQueries({ queryKey: collectionKeys.all }),
-        qc.invalidateQueries({ queryKey: ['items'] }),
-      ]),
+    // Refresh the list (exact) but not the deleted collection itself: refetching it would 404 and
+    // swap the page to "Collection not found" before the caller can toast and navigate away.
+    // Not awaited, so the caller's onSuccess runs straight away.
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: collectionKeys.all, exact: true });
+      void qc.invalidateQueries({ queryKey: ['items'] });
+    },
   });
 }
