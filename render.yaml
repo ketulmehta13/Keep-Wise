@@ -22,7 +22,7 @@ services:
       # Client → Vercel → Render: trust both proxy hops so rate limits see the real client IP.
       - key: TRUST_PROXY
         value: 2
-      # Your Vercel URL, e.g. https://keepwise.vercel.app (no trailing slash). Set both to it.
+      # Your Vercel URL, e.g. https://keep-wise.vercel.app (no trailing slash). Set both to it.
       - key: CLIENT_URL
         sync: false
       - key: SERVER_URL
