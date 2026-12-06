@@ -18,7 +18,7 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
         <button
           type="button"
           onClick={() => setCreating(true)}
-          className="-mr-2 grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-sunken hover:text-ink"
+          className="-mr-2 grid size-9 place-items-center pointer-coarse:size-11 rounded-lg text-ink-muted hover:bg-sunken hover:text-ink"
           aria-label="New collection"
           title="New collection"
         >

@@ -46,7 +46,7 @@ export function UserMenu() {
   };
 
   const itemClass =
-    'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ink hover:bg-sunken focus:bg-sunken focus:outline-none';
+    'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ink pointer-coarse:min-h-11 hover:bg-sunken focus:bg-sunken focus:outline-none';
 
   return (
     <div ref={rootRef} className="relative">
@@ -58,7 +58,7 @@ export function UserMenu() {
         aria-expanded={open}
         aria-controls={menuId}
         aria-label={`Account menu for ${user.name}`}
-        className="rounded-full p-1 transition-colors hover:bg-sunken"
+        className="rounded-full p-1 transition-colors hover:bg-sunken pointer-coarse:p-1.5"
       >
         <Avatar name={user.name} src={user.avatarUrl} />
       </button>

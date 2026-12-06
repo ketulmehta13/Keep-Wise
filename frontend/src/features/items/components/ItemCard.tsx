@@ -133,7 +133,13 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
       ) : null}
 
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
+        <div
+          className={cn(
+            'flex min-w-0 items-center gap-1.5 text-xs text-ink-muted',
+            // The selection checkbox sits top-left; without a cover/PDF band above, it would cover this row.
+            (selectionMode || selected) && !cover && item.type !== 'pdf' && 'pl-8',
+          )}
+        >
           {item.meta.favicon && !faviconFailed ? (
             <img
               src={item.meta.favicon}
@@ -188,7 +194,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
         {preview && <p className="line-clamp-3 text-sm leading-relaxed text-ink-muted">{preview}</p>}
 
         {item.tags.length > 0 && (
-          <div className="relative z-20 flex flex-wrap gap-1.5">
+          <div className="relative z-20 flex flex-wrap gap-1.5 pointer-coarse:gap-2">
             {item.tags.slice(0, 3).map((t) => (
               <TagChip key={t} name={t} to={`/app?tag=${encodeURIComponent(t)}`} />
             ))}
