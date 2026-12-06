@@ -104,7 +104,7 @@ function ShareBody({ collectionId, onClose }: { collectionId: string; onClose: (
                   <span className="min-w-0 flex-1 truncate">
                     {i.email} · pending · {i.role}
                   </span>
-                  <button type="button" onClick={() => actions.revoke.mutate(i.id, { onError: fail })} className="grid size-9 place-items-center rounded-lg hover:bg-sunken" aria-label={`Revoke invite for ${i.email}`}>
+                  <button type="button" onClick={() => actions.revoke.mutate(i.id, { onError: fail })} className="grid size-9 place-items-center rounded-lg pointer-coarse:size-11 hover:bg-sunken" aria-label={`Revoke invite for ${i.email}`}>
                     <X className="size-4" aria-hidden="true" />
                   </button>
                 </li>
@@ -156,7 +156,7 @@ function ShareBody({ collectionId, onClose }: { collectionId: string; onClose: (
                     <option value="viewer">Viewer</option>
                     <option value="editor">Editor</option>
                   </Select>
-                  <button type="button" onClick={() => actions.remove.mutate(m.userId, { onError: fail })} className="grid size-9 place-items-center rounded-lg text-ink-muted hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${m.name}`}>
+                  <button type="button" onClick={() => actions.remove.mutate(m.userId, { onError: fail })} className="grid size-9 place-items-center rounded-lg pointer-coarse:size-11 text-ink-muted hover:bg-danger/10 hover:text-danger" aria-label={`Remove ${m.name}`}>
                     <X className="size-4" aria-hidden="true" />
                   </button>
                 </div>

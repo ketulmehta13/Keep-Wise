@@ -24,7 +24,7 @@ export function Select({ label, hideLabel, size = 'md', id, className, children,
           className={cn(
             'w-full appearance-none rounded-lg border border-line bg-surface pl-3 pr-9 text-ink',
             'focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40',
-            size === 'sm' ? 'h-9 text-base sm:text-sm' : 'h-11 text-base sm:text-sm',
+            size === 'sm' ? 'h-9 text-base sm:text-sm pointer-coarse:h-11' : 'h-11 text-base sm:text-sm',
           )}
           {...props}
         >

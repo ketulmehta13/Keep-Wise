@@ -35,7 +35,7 @@ export function FilterBar({ params, setParam }: FilterBarProps) {
               aria-pressed={active}
               onClick={() => setParam('type', value || null)}
               className={cn(
-                'h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:h-10',
+                'h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:h-11',
                 active ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface text-ink-muted hover:text-ink',
               )}
             >

@@ -92,7 +92,7 @@ function CollectionForm({ collection, onClose, onSaved }: Omit<CollectionDialogP
               aria-label={`Colour ${c}`}
               aria-pressed={color === c}
               className={cn(
-                'grid size-10 place-items-center rounded-full ring-offset-2 ring-offset-surface transition',
+                'grid size-10 place-items-center rounded-full pointer-coarse:size-11 ring-offset-2 ring-offset-surface transition',
                 color === c && 'ring-2 ring-ink',
               )}
               style={{ backgroundColor: c }}

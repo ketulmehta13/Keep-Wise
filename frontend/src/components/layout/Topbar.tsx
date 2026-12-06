@@ -22,7 +22,7 @@ export function Topbar() {
           <Menu className="size-5" aria-hidden="true" />
         </button>
         {/* Logo = home, as in most apps. */}
-        <Link to="/app" aria-label="KeepWise library" className="shrink-0 rounded-lg lg:hidden">
+        <Link to="/app" aria-label="KeepWise library" className="grid shrink-0 place-items-center rounded-lg lg:hidden pointer-coarse:size-11">
           <AppIcon className="size-8" />
         </Link>
         <div className="min-w-0 flex-1">
