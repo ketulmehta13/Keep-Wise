@@ -6,7 +6,9 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
+import { useOnline } from '@/lib/offline/sync';
 import { GoogleButton } from './GoogleButton';
+import { OfflineAuthNotice } from './OfflineAuthNotice';
 import { useLogin } from './hooks';
 import { loginSchema, type LoginValues } from './schemas';
 
@@ -23,6 +25,7 @@ export default function LoginPage() {
   const location = useLocation();
   const [params] = useSearchParams();
   const login = useLogin();
+  const online = useOnline();
   const from = (location.state as { from?: string } | null)?.from ?? '/app';
   const oauthError = params.get('error');
 
@@ -57,6 +60,7 @@ export default function LoginPage() {
           {OAUTH_ERRORS[oauthError] ?? 'Sign-in failed. Please try again.'}
         </p>
       )}
+      <OfflineAuthNotice action="Signing in" />
       <GoogleButton />
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <Input label="Email" type="email" autoComplete="email" autoFocus error={errors.email?.message} {...register('email')} />
@@ -78,7 +82,7 @@ export default function LoginPage() {
         >
           Forgot password?
         </Link>
-        <Button type="submit" size="lg" loading={login.isPending} className="mt-2 w-full">
+        <Button type="submit" size="lg" loading={login.isPending} disabled={!online} className="mt-2 w-full">
           Sign in
         </Button>
       </form>

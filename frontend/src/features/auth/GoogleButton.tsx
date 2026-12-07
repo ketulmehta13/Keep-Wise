@@ -1,5 +1,6 @@
 import { apiUrl } from '@/lib/api';
 import { buttonClasses } from '@/components/ui/Button';
+import { useOnline } from '@/lib/offline/sync';
 import { useProviders } from './hooks';
 
 function GoogleMark() {
@@ -16,7 +17,9 @@ function GoogleMark() {
 /** Full-page navigation to the server's OAuth start endpoint; hidden when Google isn't configured. */
 export function GoogleButton() {
   const { data } = useProviders();
-  if (!data?.google) return null;
+  const online = useOnline();
+  // Offline it would only open the "You're offline" page.
+  if (!data?.google || !online) return null;
 
   return (
     <>
