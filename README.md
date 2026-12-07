@@ -12,7 +12,6 @@ Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 flowchart LR
   subgraph Clients
     W["Web app / PWA<br/>React · Vite · TanStack Query"]
-    X["Chrome extension<br/>MV3"]
   end
   subgraph Vercel
     S["Static app + rewrites<br/>/api · /socket.io"]
@@ -29,7 +28,6 @@ flowchart LR
   AI["Anthropic Claude"]
   M["SMTP"]
   W --> S --> A
-  X --> S
   A --> Q --> J
   A --- R
   J --> DB
@@ -41,7 +39,7 @@ flowchart LR
   C --> M
 ```
 
-**Save flow:** quick-add / extension / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, rules, smart-collection suggestion) → Socket.io tells every open tab.
+**Save flow:** quick-add / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, rules, smart-collection suggestion) → Socket.io tells every open tab.
 
 ## Repository layout
 
@@ -49,7 +47,6 @@ flowchart LR
 KeepWise/
 ├── backend/     Express + TypeScript + Mongoose API
 ├── frontend/    React + Vite + TypeScript + Tailwind web app (PWA later)
-├── extension/   Chrome extension (Manifest V3, React + Vite)
 ├── docs/        Architecture and database schema
 └── docker-compose.yml   Local MongoDB (Atlas Local, vector search) + Redis
 ```
@@ -134,19 +131,6 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Daily highlight review** (`/app/review`, `GET /api/review/today`): five of your highlights a day, at most two per article. *Remember* spaces a highlight out (3 → 7 → 21 → 60 → 120 days, the same schedule as Resurface), *Again* brings it back tomorrow, *Retire* stops it. Keeps a daily streak in your time zone, links each card to the exact passage in the reader, and adds a few due highlights to the weekly digest.
 - **Rules engine** (`/app/rules`): “when domain contains github.com → tag *code*, move to *Dev*”. Conditions on URL, domain, title, text, type, category or tag (contains / is / starts / ends / regex; all or any); actions add a tag, move, favourite or archive. Rules run after AI enrichment, so they can use Claude’s category and tags, and *Test on my library* previews matches before saving.
 
-## Browser extension
-
-```bash
-npm --prefix extension install
-npm --prefix extension run build      # or: run dev (rebuilds on change)
-```
-
-Then open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick `extension/dist`.
-
-- **Toolbar popup** (Alt+Shift+K): edit the title, pick a collection, add tags and a note; warns if you already saved the page. Highlight text first to save it as a quote.
-- **Quick save** (Alt+Shift+S) and **right-click** → save page / link / image / selected text. The toolbar badge shows ✓, `2×` (already saved) or `!`.
-- **Login:** the extension reuses your KeepWise session cookies (it has host permission for your KeepWise address), so there is no separate sign-in and it stores no tokens. Defaults to `http://localhost:5173`; change it on the extension’s Settings page (Chrome asks for permission to reach the new address once).
-
 ## Install as an app (PWA)
 
 KeepWise is installable from Chrome, Edge and Android (Settings → App → **Install app**, or the browser menu). Once installed it appears in the system **Share** menu: links, text, screenshots and PDFs shared to it open a one-tap “Save to KeepWise” screen (`/app/share`). The hand-written service worker (`frontend/public/sw.js`) only runs in production builds (set `VITE_ENABLE_SW=true` to try it in dev); it downloads every build file (listed in `asset-manifest.json`, written at build time) and the app shell, so with no connection opening the site or the app goes straight to your offline articles (`/app/offline`); it never caches API responses.
@@ -202,7 +186,7 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push / PR: backend lint, type check, **Jest + Supertest suite** (in-memory MongoDB) and build; frontend lint + build; extension lint + build (uploaded as an artifact).
+`.github/workflows/ci.yml` runs on every push / PR: backend lint, type check, **Jest + Supertest suite** (in-memory MongoDB) and build; frontend lint + build.
 
 ## Design
 
@@ -216,7 +200,7 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
 - [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
-- [x] **Phase 7** — Chrome extension, PWA share target, import/export
+- [x] **Phase 7** — PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
 - [x] **Phase 9** — Admin (stats only) + insights dashboards, link health, weekly digest
 - [x] **Phase 10** — Tests, Docker, CI, deployment, full README with architecture diagram

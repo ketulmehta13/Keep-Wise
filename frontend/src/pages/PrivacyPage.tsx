@@ -125,7 +125,6 @@ export default function PrivacyPage() {
               Private notes are encrypted with <strong>AES-256-GCM</strong> before they reach the database.
             </li>
             <li>Traffic is encrypted with TLS; the database accepts connections only from our servers.</li>
-            <li>The browser extension uses your existing session and stores no passwords or tokens.</li>
           </ul>
         </Section>
 

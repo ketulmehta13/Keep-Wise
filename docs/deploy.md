@@ -73,7 +73,6 @@ Open the Vercel URL → **Create account** → save a link. Done.
 - **Make yourself admin:** from your computer, with `backend/.env` temporarily pointing `MONGODB_URI` at Atlas: `npm --prefix backend run make-admin -- you@example.com` (or use Render's Shell on paid plans).
 - **Durable job queue:** add Render **Key Value** (Redis) or Upstash and set `REDIS_URL`.
 - **Custom domain:** add it in Vercel, then update `CLIENT_URL`, `SERVER_URL` and the Google redirect URI.
-- **Browser extension:** extension Settings → KeepWise address = your Vercel URL.
 - **CI:** `.github/workflows/ci.yml` runs lint, type checks, tests and builds on every push; Render and Vercel auto-deploy `main`.
 
 ## Free-plan notes
