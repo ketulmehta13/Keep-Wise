@@ -89,7 +89,7 @@ export function digestEmail(name: string, d: Digest): Omit<EmailMessage, 'to'> {
           .join('')}${p(`<a href="${app}/app/review" style="color:#C2410C">Review today’s highlights</a>`)}`
       : '',
     d.deadLinks
-      ? p(`${d.deadLinks} saved ${d.deadLinks === 1 ? 'link no longer works' : 'links no longer work'} — <a href="${app}/app/insights" style="color:#C2410C">review them</a>.`)
+      ? p(`${d.deadLinks} saved ${d.deadLinks === 1 ? 'link no longer works' : 'links no longer work'} — they’re marked <em>Broken link</em> in <a href="${app}/app" style="color:#C2410C">your library</a>.`)
       : '',
     `<p style="margin:28px 0 0"><a href="${app}/app" style="background:#C2410C;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Open KeepWise</a></p>`,
   ].join('');

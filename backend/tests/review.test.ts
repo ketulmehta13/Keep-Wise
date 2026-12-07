@@ -130,7 +130,7 @@ describe('daily highlight review', () => {
     const { agent, userId } = await signUp(app);
     const item = await article(userId, 'Deep Work');
     await due(userId, item._id, 'Focus is a skill.');
-    const { digest } = (await agent.get('/api/insights/digest').expect(200)).body;
+    const { digest } = (await agent.get('/api/digest').expect(200)).body;
     expect(digest.highlights).toEqual([expect.objectContaining({ text: 'Focus is a skill.', itemId: item.id, itemTitle: 'Deep Work' })]);
   });
 });

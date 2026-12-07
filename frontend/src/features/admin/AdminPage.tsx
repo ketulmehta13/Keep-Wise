@@ -7,7 +7,7 @@ import { api, ApiError } from '@/lib/api';
 import { formatBytes, timeAgo } from '@/lib/format';
 import { useMe } from '@/features/auth/hooks';
 import { TYPE_LABELS, type ItemType } from '@/features/items/types';
-import { ChartCard, RankedBars, StatTile } from '@/features/insights/charts';
+import { ChartCard, RankedBars, StatTile } from './charts';
 import { useClaudeEnabled } from '@/features/search/hooks';
 
 interface AdminStats {

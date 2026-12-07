@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { Archive, BarChart3, Brain, HardDriveDownload, Hash, Library, MessageCircleQuestion, Settings, Shield, Star, Workflow, type LucideIcon } from 'lucide-react';
+import { Archive, Brain, HardDriveDownload, Hash, Library, MessageCircleQuestion, Settings, Shield, Star, type LucideIcon } from 'lucide-react';
 import { useMe } from '@/features/auth/hooks';
 import { useAiStatus } from '@/features/search/hooks';
 import { cn } from '@/lib/cn';
@@ -24,8 +24,6 @@ const PRIMARY: NavItem[] = [
   { to: '/app/favourites', label: 'Favourites', icon: Star, count: 'favourites' },
   { to: '/app/archive', label: 'Archive', icon: Archive, count: 'archived' },
   { to: '/app/tags', label: 'Tags', icon: Hash },
-  { to: '/app/rules', label: 'Rules', icon: Workflow },
-  { to: '/app/insights', label: 'Insights', icon: BarChart3 },
 ];
 
 const SECONDARY: NavItem[] = [{ to: '/app/settings', label: 'Settings', icon: Settings }];

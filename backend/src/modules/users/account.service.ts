@@ -1,8 +1,8 @@
+import mongoose from 'mongoose';
 import { ItemModel } from '../items/item.model';
 import { CollectionModel } from '../collections/collection.model';
 import { ReportModel } from '../collections/report.model';
 import { HighlightModel } from '../highlights/highlight.model';
-import { RuleModel } from '../rules/rule.model';
 import { TagModel } from '../tags/tag.model';
 import { SessionModel } from '../auth/session.model';
 import { ActivityModel } from '../activity/activity.model';
@@ -16,7 +16,7 @@ import { toObjectId } from '../../utils/objectId';
 
 /**
  * Permanently deletes an account and everything it owns: items (with their text,
- * embeddings and encrypted notes), uploaded files, highlights, rules, tags, sessions,
+ * embeddings and encrypted notes), uploaded files, highlights, tags, sessions,
  * activity, reports and owned collections. Shared collections the user only joined are
  * left intact without them; other people's items in the user's collections are kept
  * and simply unfiled. AI usage records are anonymised (kept for cost totals only).
@@ -56,7 +56,8 @@ export async function deleteAccount(userId: string): Promise<{ items: number; fi
 
   // 4. Everything else keyed to the user.
   await Promise.all([
-    RuleModel.deleteMany({ userId: uid }),
+    // Rules saved before the feature was removed (the collection may not exist).
+    mongoose.connection.collection('rules').deleteMany({ userId: uid }),
     TagModel.deleteMany({ userId: uid }),
     SessionModel.deleteMany({ userId: uid }),
     ActivityModel.deleteMany({ $or: [{ userId: uid }, { collectionId: { $in: ownedIds } }] }),

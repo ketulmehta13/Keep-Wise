@@ -14,7 +14,6 @@ import { HighlightModel } from '../src/modules/highlights/highlight.model';
 import { SessionModel } from '../src/modules/auth/session.model';
 import { UserModel } from '../src/modules/users/user.model';
 import { AuditModel } from '../src/modules/admin/audit.model';
-import { RuleModel } from '../src/modules/rules/rule.model';
 import { decryptString, encryptString } from '../src/utils/crypto';
 import { securityWarnings } from '../src/config/securityCheck';
 import { startWorkers, stopWorkers, waitForQueueIdle } from '../src/jobs';
@@ -56,18 +55,12 @@ async function note(agent: Agent, input: string, extra: Record<string, unknown> 
 }
 
 describe('ownership checks (IDOR)', () => {
-  it('never lets another account read or change your items, collections, highlights or rules', async () => {
+  it('never lets another account read or change your items, collections or highlights', async () => {
     const alice = await signUp(app, 'Alice');
     const mallory = await signUp(app, 'Mallory');
     const col = (await alice.agent.post('/api/collections').send({ name: 'Secret plans' }).expect(201)).body.collection;
     const item = await note(alice.agent, 'Diary\nvery personal', { collectionId: col.id });
     const h = (await alice.agent.post(`/api/items/${item.id}/highlights`).send({ selector: { exact: 'very personal' } }).expect(201)).body.highlight;
-    const rule = (
-      await alice.agent
-        .post('/api/rules')
-        .send({ name: 'R', conditions: [{ field: 'title', operator: 'contains', value: 'x' }], actions: [{ type: 'favourite' }] })
-        .expect(201)
-    ).body.rule;
 
     const m = mallory.agent;
     const attempts: Array<[string, () => PromiseLike<{ status: number }>]> = [
@@ -91,8 +84,6 @@ describe('ownership checks (IDOR)', () => {
       ['related', () => m.get(`/api/discover/related/${item.id}`)],
       ['resurface', () => m.post(`/api/discover/resurface/${item.id}`).send({ action: 'read' })],
       ['suggestion', () => m.post(`/api/discover/suggestion/${item.id}`).send({ accept: true })],
-      ['PUT rule', () => m.put(`/api/rules/${rule.id}`).send({ name: 'x', conditions: [{ field: 'title', operator: 'contains', value: 'x' }], actions: [{ type: 'archive' }] })],
-      ['DELETE rule', () => m.delete(`/api/rules/${rule.id}`)],
     ];
     const allowed: string[] = [];
     for (const [name, attempt] of attempts) {
@@ -115,7 +106,6 @@ describe('ownership checks (IDOR)', () => {
     const after = await ItemModel.findById(item.id).lean();
     expect(after).toMatchObject({ title: 'Diary', isRead: false });
     expect(await HighlightModel.countDocuments()).toBe(1);
-    expect(await RuleModel.countDocuments()).toBe(1);
     expect(await CollectionModel.countDocuments({ name: 'Secret plans' })).toBe(1);
   });
 });

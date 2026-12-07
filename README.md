@@ -39,7 +39,7 @@ flowchart LR
   C --> M
 ```
 
-**Save flow:** quick-add / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, rules, smart-collection suggestion) → Socket.io tells every open tab.
+**Save flow:** quick-add / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, smart-collection suggestion) → Socket.io tells every open tab.
 
 ## Repository layout
 
@@ -129,7 +129,6 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Duplicates:** saving a URL you already have still saves it, but warns you and links to the earlier copy (`GET /api/discover/duplicates`).
 - **Resurface:** up to three unread items older than two weeks appear on the Library page each day. *Later* backs off with spaced repetition (3 → 7 → 21 → 60 → 120 days); *Read* and *Don’t show again* retire them.
 - **Daily highlight review** (`/app/review`, `GET /api/review/today`): five of your highlights a day, at most two per article. *Remember* spaces a highlight out (3 → 7 → 21 → 60 → 120 days, the same schedule as Resurface), *Again* brings it back tomorrow, *Retire* stops it. Keeps a daily streak in your time zone, links each card to the exact passage in the reader, and adds a few due highlights to the weekly digest.
-- **Rules engine** (`/app/rules`): “when domain contains github.com → tag *code*, move to *Dev*”. Conditions on URL, domain, title, text, type, category or tag (contains / is / starts / ends / regex; all or any); actions add a tag, move, favourite or archive. Rules run after AI enrichment, so they can use Claude’s category and tags, and *Test on my library* previews matches before saving.
 
 ## Install as an app (PWA)
 
@@ -199,10 +198,10 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
-- [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface, rules engine
+- [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface
 - [x] **Phase 7** — PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
-- [x] **Phase 9** — Admin (stats only) + insights dashboards, link health, weekly digest
+- [x] **Phase 9** — Admin dashboard (stats only), link health, weekly digest
 - [x] **Phase 10** — Tests, Docker, CI, deployment, full README with architecture diagram
 
 Database schema: [docs/schema.md](docs/schema.md)

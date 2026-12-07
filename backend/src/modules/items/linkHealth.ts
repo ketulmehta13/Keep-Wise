@@ -1,4 +1,4 @@
-import { ItemModel, type ItemDoc } from '../items/item.model';
+import { ItemModel, type ItemDoc } from './item.model';
 import { safeFetch } from '../../services/scraper/safeFetch';
 import { emitItemChanged } from '../../realtime';
 import { logger } from '../../config/logger';

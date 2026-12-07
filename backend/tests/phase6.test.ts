@@ -1,4 +1,4 @@
-// Rules engine, discovery (related / duplicates / resurface / smart collections) and Ask My Library.
+// Discovery (related / duplicates / resurface / smart collections) and Ask My Library.
 // Claude and the embedding model are deterministic fakes; everything else is real.
 const mockState: { llm: unknown; embedder: unknown } = { llm: null, embedder: null };
 jest.mock('../src/services/ai', () => {
@@ -8,7 +8,6 @@ jest.mock('../src/services/ai', () => {
 
 import { createApp } from '../src/app';
 import { ItemModel } from '../src/modules/items/item.model';
-import { RuleModel } from '../src/modules/rules/rule.model';
 import { startWorkers, stopWorkers, waitForQueueIdle } from '../src/jobs';
 import { clearDb, signUp, startDb, stopDb } from './helpers';
 
@@ -66,103 +65,6 @@ async function saveNote(agent: Agent, input: string, extra: Record<string, unkno
 async function createCollection(agent: Agent, name: string) {
   return (await agent.post('/api/collections').send({ name }).expect(201)).body.collection;
 }
-
-describe('Rules engine', () => {
-  it('applies matching rules to new items (tag, move, favourite) and counts them', async () => {
-    const { agent } = await signUp(app);
-    const bills = await createCollection(agent, 'Bills');
-    const rule = (
-      await agent
-        .post('/api/rules')
-        .send({
-          name: 'Invoices',
-          conditions: [{ field: 'title', operator: 'contains', value: 'invoice' }],
-          actions: [{ type: 'addTag', value: 'Finance' }, { type: 'moveToCollection', value: bills.id }, { type: 'favourite' }],
-        })
-        .expect(201)
-    ).body.rule;
-    expect(rule).toMatchObject({ name: 'Invoices', enabled: true, match: 'all', timesApplied: 0 });
-
-    const hit = await saveNote(agent, 'Invoice for March hosting\nPaid by card.');
-    expect(hit).toMatchObject({ tags: ['finance'], collectionId: bills.id, isFavourite: true });
-    const miss = await saveNote(agent, 'Grocery list\nmilk, eggs');
-    expect(miss).toMatchObject({ tags: [], collectionId: null, isFavourite: false });
-
-    const [stored] = (await agent.get('/api/rules').expect(200)).body.rules;
-    expect(stored.timesApplied).toBe(1);
-  });
-
-  it('supports "any" matching, regex conditions and disabled rules', async () => {
-    const { agent } = await signUp(app);
-    await agent
-      .post('/api/rules')
-      .send({
-        name: 'Code',
-        match: 'any',
-        conditions: [
-          { field: 'title', operator: 'matches', value: '^ts\\d+' },
-          { field: 'content', operator: 'contains', value: 'typescript' },
-        ],
-        actions: [{ type: 'addTag', value: 'code' }],
-      })
-      .expect(201);
-    await agent
-      .post('/api/rules')
-      .send({ name: 'Off', enabled: false, conditions: [{ field: 'type', operator: 'equals', value: 'note' }], actions: [{ type: 'archive' }] })
-      .expect(201);
-
-    expect((await saveNote(agent, 'TS5 release notes\nnothing else')).tags).toEqual(['code']);
-    const second = await saveNote(agent, 'Weekend thoughts\nlearning TypeScript generics');
-    expect(second).toMatchObject({ tags: ['code'], isArchived: false });
-  });
-
-  it('runs after AI so rules can use the category Claude picked', async () => {
-    enableAi();
-    analyze.mockResolvedValue({ summary: 'About hooks.', category: 'Programming', tags: ['react'] });
-    const { agent } = await signUp(app);
-    await agent
-      .post('/api/rules')
-      .send({ name: 'Dev', conditions: [{ field: 'category', operator: 'equals', value: 'programming' }], actions: [{ type: 'addTag', value: 'dev' }] })
-      .expect(201);
-    const item = await saveNote(agent, 'Some React hooks notes\nuseEffect cleanup');
-    expect(item.tags).toEqual(expect.arrayContaining(['react', 'dev']));
-  });
-
-  it('validates rules and blocks moves into collections you cannot edit', async () => {
-    const { agent } = await signUp(app);
-    const other = await signUp(app, 'Other');
-    const theirs = await createCollection(other.agent, 'Private');
-
-    await agent
-      .post('/api/rules')
-      .send({ name: 'Bad regex', conditions: [{ field: 'title', operator: 'matches', value: '([' }], actions: [{ type: 'favourite' }] })
-      .expect(400);
-    const res = await agent
-      .post('/api/rules')
-      .send({ name: 'Steal', conditions: [{ field: 'title', operator: 'contains', value: 'x' }], actions: [{ type: 'moveToCollection', value: theirs.id }] });
-    expect([403, 404]).toContain(res.status);
-    expect(await RuleModel.countDocuments()).toBe(0);
-  });
-
-  it('previews matches, updates and deletes (owner only)', async () => {
-    const { agent } = await signUp(app);
-    await saveNote(agent, 'Recipe: focaccia\nflour, water');
-    await saveNote(agent, 'Recipe: ramen\nnoodles');
-    await saveNote(agent, 'Meeting notes\nQ3 plans');
-    const body = { name: 'Recipes', conditions: [{ field: 'title', operator: 'startsWith', value: 'recipe' }], actions: [{ type: 'addTag', value: 'food' }] };
-
-    const preview = (await agent.post('/api/rules/preview').send(body).expect(200)).body;
-    expect(preview.count).toBe(2);
-
-    const rule = (await agent.post('/api/rules').send(body).expect(201)).body.rule;
-    const updated = (await agent.put(`/api/rules/${rule.id}`).send({ ...body, enabled: false }).expect(200)).body.rule;
-    expect(updated.enabled).toBe(false);
-
-    const stranger = await signUp(app, 'Stranger');
-    await stranger.agent.delete(`/api/rules/${rule.id}`).expect(404);
-    await agent.delete(`/api/rules/${rule.id}`).expect(204);
-  });
-});
 
 describe('Discover', () => {
   it('finds related items by meaning', async () => {
