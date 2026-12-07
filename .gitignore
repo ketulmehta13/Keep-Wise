@@ -27,9 +27,6 @@ Thumbs.db
 # Claude Code local settings
 .claude/settings.local.json
 
-# Extension packaging
-extension/*.zip
-
 # Local file uploads (dev storage driver)
 backend/uploads/
 

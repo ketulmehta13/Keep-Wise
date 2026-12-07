@@ -3,14 +3,12 @@
   "private": true,
   "description": "KeepWise — AI-powered save-everything app (MERN)",
   "scripts": {
-    "install:all": "npm --prefix backend install && npm --prefix frontend install && npm --prefix extension install",
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
     "dev:backend": "npm --prefix backend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint && npm --prefix extension run lint",
-    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck && npm --prefix extension run typecheck",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
     "test": "npm --prefix backend test",
-    "build": "npm --prefix backend run build && npm --prefix frontend run build && npm --prefix extension run build",
-    "dev:extension": "npm --prefix extension run dev",
-    "build:extension": "npm --prefix extension run build"
+    "build": "npm --prefix backend run build && npm --prefix frontend run build"
   }
 }
