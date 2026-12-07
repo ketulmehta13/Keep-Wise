@@ -1,4 +1,4 @@
-// Phase 9: link health, insights and the weekly digest. Network and email are faked.
+// Phase 9: link health and the weekly digest. Network and email are faked.
 const fetchStatus = new Map<string, number | 'error'>();
 jest.mock('../src/services/scraper/safeFetch', () => ({
   safeFetch: jest.fn(async (url: string) => {
@@ -22,7 +22,7 @@ jest.mock('../src/services/email', () => {
 import { createApp } from '../src/app';
 import { ItemModel } from '../src/modules/items/item.model';
 import { UserModel } from '../src/modules/users/user.model';
-import { checkDueLinks, verdictFor } from '../src/modules/insights/linkHealth';
+import { checkDueLinks, verdictFor } from '../src/modules/items/linkHealth';
 import { localTime, sendDueDigests } from '../src/modules/digest/digest.service';
 import { clearDb, signUp, startDb, stopDb } from './helpers';
 
@@ -75,37 +75,6 @@ describe('link health', () => {
     await checkDueLinks(10, t0 + 2 * DAY + 2000);
     expect((await ItemModel.findById(gone._id).lean())?.linkHealth).toMatchObject({ status: 'ok', failCount: 0 });
   });
-
-  it('lets the owner re-check a link now, but nobody else', async () => {
-    const alice = await signUp(app, 'Alice');
-    const bob = await signUp(app, 'Bob');
-    const item = await link(alice.userId, 'https://dns-gone.example/x');
-    fetchStatus.set('https://dns-gone.example/x', 'error');
-    const res = (await alice.agent.post(`/api/insights/links/${item._id}/check`).expect(200)).body;
-    expect(res).toMatchObject({ verdict: 'failed' });
-    await bob.agent.post(`/api/insights/links/${item._id}/check`).expect(404);
-  });
-});
-
-describe('GET /api/insights', () => {
-  it('summarises only your own library', async () => {
-    const alice = await signUp(app, 'Alice');
-    const bob = await signUp(app, 'Bob');
-    await link(alice.userId, 'https://a.example/1', { tags: ['react', 'ui'], meta: { siteName: 'A Site' }, category: 'Programming', isFavourite: true });
-    await link(alice.userId, 'https://a.example/2', { tags: ['react'], meta: { siteName: 'A Site' }, isRead: true, readAt: new Date(), linkHealth: { status: 'dead', failCount: 2 } });
-    await ItemModel.create({ userId: alice.userId, type: 'note', title: 'N', content: 'x', status: 'ready', isPrivate: true });
-    await link(bob.userId, 'https://b.example/1', { tags: ['secret-bob-tag'] });
-
-    const body = (await alice.agent.get('/api/insights').expect(200)).body;
-    expect(body.totals).toMatchObject({ all: 3, unread: 2, favourites: 1, privateNotes: 1, readLast30d: 1 });
-    expect(body.byType).toMatchObject({ link: 2, note: 1 });
-    expect(body.topTags[0]).toEqual({ name: 'react', count: 2 });
-    expect(body.topSites).toEqual([{ name: 'A Site', count: 2 }]);
-    expect(body.deadLinks).toHaveLength(1);
-    expect(body.savesByWeek).toHaveLength(12);
-    expect(body.savesByWeek.at(-1).count).toBe(3);
-    expect(JSON.stringify(body)).not.toContain('secret-bob-tag');
-  });
 });
 
 describe('weekly digest', () => {
@@ -145,7 +114,7 @@ describe('weekly digest', () => {
   it('previews this week’s digest via the API', async () => {
     const { agent, userId } = await signUp(app);
     await ItemModel.create({ userId, type: 'note', title: 'Hello', content: 'x', status: 'ready', isPrivate: true, summary: 'should not leak' });
-    const { digest } = (await agent.get('/api/insights/digest').expect(200)).body;
+    const { digest } = (await agent.get('/api/digest').expect(200)).body;
     expect(digest).toMatchObject({ savedCount: 1, recent: [{ title: 'Hello', summary: null }] });
   });
 });

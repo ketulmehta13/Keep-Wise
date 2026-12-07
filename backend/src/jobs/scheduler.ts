@@ -1,6 +1,6 @@
 import { env } from '../config/env';
 import { logger } from '../config/logger';
-import { checkDueLinks } from '../modules/insights/linkHealth';
+import { checkDueLinks } from '../modules/items/linkHealth';
 import { sendDueDigests } from '../modules/digest/digest.service';
 
 /**

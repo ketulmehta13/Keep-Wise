@@ -466,7 +466,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 function DigestPanel({ user }: { user: User }) {
   const update = useUpdateMe();
   const send = useMutation({
-    mutationFn: () => api<{ sent: boolean }>('/insights/digest/send', { method: 'POST' }),
+    mutationFn: () => api<{ sent: boolean }>('/digest/send', { method: 'POST' }),
     onSuccess: (r) => (r.sent ? toast.success(`Sent to ${user.email}`) : toast.message('Email isn’t configured on this server yet (SMTP).')),
     onError: (err) => toast.error(err.message),
   });

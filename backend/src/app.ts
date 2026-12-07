@@ -21,12 +21,11 @@ import { aiRouter } from './modules/ai/ai.routes';
 import { highlightsRouter } from './modules/highlights/highlights.routes';
 import { collectionSharingRouter, invitesRouter, publicRouter } from './modules/collections/sharing.routes';
 import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
-import { rulesRouter } from './modules/rules/rules.routes';
 import { discoverRouter } from './modules/discover/discover.routes';
 import { chatRouter } from './modules/chat/chat.routes';
 import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
 import { adminRouter } from './modules/admin/admin.routes';
-import { insightsRouter } from './modules/insights/insights.routes';
+import { digestRouter } from './modules/digest/digest.routes';
 import { reviewRouter } from './modules/review/review.routes';
 
 export function createApp(): Express {
@@ -90,13 +89,12 @@ export function createApp(): Express {
   app.use('/api/highlights', highlightsRouter);
   app.use('/api/invites', invitesRouter);
   app.use('/api/public', publicRouter);
-  app.use('/api/rules', rulesRouter);
   app.use('/api/discover', discoverRouter);
   app.use('/api/chat', chatRouter);
   app.use('/api/import', importRouter);
   app.use('/api/export', exportRouter);
   app.use('/api/admin', adminRouter);
-  app.use('/api/insights', insightsRouter);
+  app.use('/api/digest', digestRouter);
   app.use('/api/review', reviewRouter);
 
   app.use(notFound);

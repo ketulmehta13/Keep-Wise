@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router';
-import { BarChart3, Library, Settings, Star, type LucideIcon } from 'lucide-react';
+import { Library, MessageCircleQuestion, Settings, Star, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 const TABS: Array<{ to: string; label: string; icon: LucideIcon; end?: boolean }> = [
   { to: '/app', label: 'Library', icon: Library, end: true },
   { to: '/app/favourites', label: 'Favourites', icon: Star },
-  { to: '/app/insights', label: 'Insights', icon: BarChart3 },
+  { to: '/app/ask', label: 'Ask', icon: MessageCircleQuestion },
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 

@@ -1,4 +1,4 @@
-/** Fixed category set so filters, insights and rules ("if category is Finance…") stay stable. */
+/** Fixed category set so filters and the admin dashboard stay stable. */
 export const CATEGORIES = [
   'Technology',
   'Programming',

@@ -4,7 +4,6 @@ import { ensureTags } from '../modules/tags/tags.service';
 import { logger } from '../config/logger';
 import { AiPermanentError, getEmbedder, getLlm, type ItemForAnalysis } from '../services/ai';
 import { readStoredFile } from '../services/storage';
-import { applyRules } from '../modules/rules/rules.engine';
 import { suggestCollection } from '../modules/discover/discover.service';
 import { UnrecoverableError, type JobContext } from './queue';
 import { emitItemChanged } from '../realtime';
@@ -102,8 +101,6 @@ export async function enrichItem(itemId: string, ctx: JobContext, opts: { embedO
     }
 
     if (!opts.embedOnly) {
-      // User rules run after AI so they can use the category and AI tags.
-      await applyRules(item);
       const vector = item.get('embedding') as number[] | undefined;
       if (embedder && vector?.length && !item.aiSuggestion?.collectionId) await suggestCollection(item, vector, embedder);
     }
