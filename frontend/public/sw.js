@@ -1,33 +1,41 @@
 /* KeepWise service worker — hand-written, no build step.
  *  - Share target: receives POST /share-target (links, text, images, PDFs) and hands it to /app/share.
- *  - Offline: pages are network-first. With no connection, /app/* gets the cached app shell (so
- *    articles saved for offline reading open from IndexedDB); other pages get offline.html.
- *    Hashed build assets are cache-first.
+ *  - Offline: pages are network-first. With no connection, opening the site or the app goes to
+ *    /app/offline (articles saved for offline reading, from IndexedDB); other /app/* pages get the
+ *    cached app shell; anything else gets offline.html.
+ *  - Every build file listed in /asset-manifest.json is downloaded up front, so screens that were
+ *    never opened online (the offline list, the reader) still load. Hashed assets are cache-first.
  *  - Never caches the API or live-update traffic (offline copies live in IndexedDB, per account).
  */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `kw-shell-${VERSION}`;
 const ASSET_CACHE = 'kw-assets';
 const SHARE_CACHE = 'kw-share';
-const SHELL_FILES = ['/offline.html', '/favicon.svg', '/icons/icon-192.png'];
-/** The SPA's index.html (every /app/* route serves the same document). */
+const SHELL_FILES = ['/offline.html', '/favicon.svg', '/icons/icon-192.png', '/manifest.webmanifest'];
+/** The SPA's index.html (every client route serves the same document). */
 const APP_SHELL = '/__app-shell';
+/** Where opening the site or the app lands with no connection. */
+const OFFLINE_HOME = '/app/offline';
+/** Entry points that make no sense offline: send them to the stored articles instead. */
+const OFFLINE_ENTRY = new Set(['/', '/app', '/app/', '/login', '/register']);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then(async (cache) => {
-        await cache.addAll(SHELL_FILES);
-        // Best effort: if this fails, the shell is cached on the next online visit to /app.
-        try {
-          const shell = await fetch('/app', { cache: 'no-store' });
-          if (shell.ok) await cache.put(APP_SHELL, shell);
-        } catch {
-          /* offline during install */
+    (async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      await Promise.allSettled(SHELL_FILES.map((f) => cache.add(f)));
+      // Best effort: if this fails, the shell is cached on the next online visit.
+      try {
+        const shell = await fetch('/app', { cache: 'no-store' });
+        if (isHtml(shell)) {
+          await cache.put(APP_SHELL, shell);
+          await precacheAssets();
         }
-      })
-      .then(() => self.skipWaiting()),
+      } catch {
+        /* offline during install */
+      }
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -53,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/socket.io/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(navigate(request, url));
+    event.respondWith(navigate(event, request, url));
     return;
   }
   // Vite's hashed bundles never change, so the cached copy is always right.
@@ -63,23 +71,58 @@ self.addEventListener('fetch', (event) => {
 });
 
 const isAppPath = (url) => url.pathname === '/app' || url.pathname.startsWith('/app/');
+/** A client route (served index.html), not a file such as /offline.html. */
+const isSpaRoute = (url) => !/\.[a-z0-9]+$/i.test(url.pathname);
+const isHtml = (response) => response.ok && (response.headers.get('Content-Type') || '').includes('text/html');
 
-/** Network first; keeps the latest app shell for offline use. */
-async function navigate(request, url) {
+/** Network first; keeps the latest app shell (and the files it needs) for offline use. */
+async function navigate(event, request, url) {
   try {
     const response = await fetch(request);
-    if (response.ok && isAppPath(url)) {
+    if (isSpaRoute(url) && isHtml(response) && !response.redirected) {
       const cache = await caches.open(SHELL_CACHE);
+      const previous = await cache.match(APP_SHELL);
+      const fresh = response.clone();
       await cache.put(APP_SHELL, response.clone());
+      // A new deploy (different index.html) brings new build files: fetch them in the background.
+      const changed = !previous || (await previous.text()) !== (await fresh.text());
+      if (changed) event.waitUntil(precacheAssets().catch(() => undefined));
     }
     return response;
   } catch {
-    if (isAppPath(url)) {
-      const shell = await caches.match(APP_SHELL);
-      if (shell) return shell;
+    const shell = await caches.match(APP_SHELL);
+    if (shell) {
+      if (OFFLINE_ENTRY.has(url.pathname)) return Response.redirect(OFFLINE_HOME, 302);
+      if (isAppPath(url)) return shell;
     }
     return (await caches.match('/offline.html')) || Response.error();
   }
+}
+
+/** Downloads every file of the current build; drops files of older builds once the new set is in. */
+async function precacheAssets() {
+  const res = await fetch('/asset-manifest.json', { cache: 'no-store' });
+  if (!res.ok) return;
+  const { files } = await res.json();
+  if (!Array.isArray(files) || !files.length) return;
+  const cache = await caches.open(ASSET_CACHE);
+  const results = await Promise.allSettled(
+    files.map(async (file) => {
+      if (await cache.match(file)) return;
+      await cache.add(file);
+    }),
+  );
+  if (results.some((r) => r.status === 'rejected')) return; // keep the old files until a full set is stored
+  const wanted = new Set(files);
+  const keys = await cache.keys();
+  await Promise.all(
+    keys
+      .filter((req) => {
+        const path = new URL(req.url).pathname;
+        return path.startsWith('/assets/') && !wanted.has(path);
+      })
+      .map((req) => cache.delete(req)),
+  );
 }
 
 async function cacheFirst(request) {
