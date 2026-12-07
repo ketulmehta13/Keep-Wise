@@ -6,7 +6,9 @@ import { AuthLayout } from '@/components/layout/AuthLayout';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ApiError } from '@/lib/api';
+import { useOnline } from '@/lib/offline/sync';
 import { GoogleButton } from './GoogleButton';
+import { OfflineAuthNotice } from './OfflineAuthNotice';
 import { useRegister } from './hooks';
 import { registerSchema, type RegisterValues } from './schemas';
 
@@ -14,6 +16,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const registerUser = useRegister();
+  const online = useOnline();
   const {
     register,
     handleSubmit,
@@ -43,6 +46,7 @@ export default function RegisterPage() {
 
   return (
     <AuthLayout title="Start your library" subtitle="Save anything. Find it again in seconds.">
+      <OfflineAuthNotice action="Creating an account" />
       <GoogleButton />
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
         <Input label="Name" autoComplete="name" autoFocus error={errors.name?.message} {...register('name')} />
@@ -55,7 +59,7 @@ export default function RegisterPage() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" size="lg" loading={registerUser.isPending} className="mt-2 w-full">
+        <Button type="submit" size="lg" loading={registerUser.isPending} disabled={!online} className="mt-2 w-full">
           Create account
         </Button>
         <p className="text-center text-xs text-ink-muted">
