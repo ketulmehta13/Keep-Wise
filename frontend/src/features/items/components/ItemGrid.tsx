@@ -187,9 +187,10 @@ function VirtualRows({ memoryKey, items, layout, selection, selectionMode, onTog
         key={row.key}
         data-row={row.index}
         ref={virtualizer.measureElement}
-        // Hovered/focused rows sit above their neighbours so the summary popover isn't covered.
+        // Hovered/focused rows sit above their neighbours so the summary popover isn't covered;
+        // a row with an open ⋯ menu stays above them all so the menu is never hidden.
         role="none"
-        className="absolute inset-x-0 top-0 hover:z-10 focus-within:z-10"
+        className="absolute inset-x-0 top-0 hover:z-10 focus-within:z-10 has-[[aria-expanded=true]]:z-20"
         style={{ transform: `translateY(${row.start - virtualizer.options.scrollMargin}px)`, paddingBottom: gap }}
       >
         <div

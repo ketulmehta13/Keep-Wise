@@ -54,7 +54,7 @@ export function FilterBar({ params, setParam, actions }: FilterBarProps) {
           size="sm"
           value={params.get('read') ?? ''}
           onChange={(e) => setParam('read', e.target.value || null)}
-          className="sm:w-36"
+          className="sm:w-44"
         >
           <option value="">Read & unread</option>
           <option value="unread">Unread</option>
@@ -66,7 +66,7 @@ export function FilterBar({ params, setParam, actions }: FilterBarProps) {
           size="sm"
           value={params.get('days') ?? ''}
           onChange={(e) => setParam('days', e.target.value || null)}
-          className="sm:w-32"
+          className="sm:w-36"
         >
           <option value="">Any time</option>
           <option value="7">Past week</option>
@@ -79,7 +79,7 @@ export function FilterBar({ params, setParam, actions }: FilterBarProps) {
           size="sm"
           value={params.get('sort') ?? ''}
           onChange={(e) => setParam('sort', e.target.value || null)}
-          className="sm:w-36"
+          className="sm:w-40"
         >
           <option value="">Newest first</option>
           <option value="oldest">Oldest first</option>
