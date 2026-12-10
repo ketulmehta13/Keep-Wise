@@ -1,5 +1,5 @@
 import { AlertTriangle, RotateCw, WifiOff } from 'lucide-react';
-import { useOnline } from '@/lib/offline/sync';
+import { useOnline } from '@/lib/online';
 import { EmptyState } from './EmptyState';
 import { Button } from './Button';
 

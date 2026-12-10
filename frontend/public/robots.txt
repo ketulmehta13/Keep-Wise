@@ -1,0 +1,7 @@
+# Public pages (landing, privacy, shared collections) may be indexed; the app itself is private.
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /api/
+Disallow: /invite/
+Disallow: /reset-password

@@ -1,5 +1,4 @@
 import { Link } from 'react-router';
-import { motion } from 'framer-motion';
 import { BellRing, Brain, MessageSquareQuote, Search, Share2, Sparkles, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
@@ -43,30 +42,21 @@ export default function LandingPage() {
 
       <main>
         <section className="mx-auto max-w-4xl px-4 pb-16 pt-14 text-center sm:px-8 sm:pt-24">
-          <motion.h1
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl"
-          >
+          <h1 className="kw-rise text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl">
             Save anything.
             <br />
             <span className="italic text-accent">Find it by meaning.</span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.08 }}
-            className="mx-auto mt-6 max-w-xl text-lg text-ink-muted"
+          </h1>
+          <p
+            className="kw-rise mx-auto mt-6 max-w-xl text-lg text-ink-muted"
+            style={{ animationDelay: '80ms' }}
           >
             KeepWise is a calm home for everything you mean to read, watch or remember — organised by AI, searchable by
             meaning, and ready when you need it.
-          </motion.p>
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.16 }}
-            className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+          </p>
+          <div
+            className="kw-rise mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            style={{ animationDelay: '160ms' }}
           >
             <Link to={user ? '/app' : '/register'} className={buttonClasses('primary', 'lg', 'w-full sm:w-auto')}>
               {user ? 'Open your library' : 'Start saving — it’s free'}
@@ -76,7 +66,7 @@ export default function LandingPage() {
                 I have an account
               </Link>
             )}
-          </motion.div>
+          </div>
         </section>
 
         <section aria-labelledby="features" className="mx-auto max-w-6xl px-4 pb-24 sm:px-8">

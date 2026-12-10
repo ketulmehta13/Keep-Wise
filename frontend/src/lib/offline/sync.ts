@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import DOMPurify from 'dompurify';
 import { api } from '@/lib/api';
 import { queryClient } from '@/app/queryClient';
@@ -13,18 +13,7 @@ const PAGE_MAX = 60; // the API's per-page cap
 const CONCURRENCY = 3;
 const PERIODIC_MS = 15 * 60_000;
 
-/* ---------------- online status ---------------- */
-
-const subscribe = (cb: () => void) => {
-  window.addEventListener('online', cb);
-  window.addEventListener('offline', cb);
-  return () => {
-    window.removeEventListener('online', cb);
-    window.removeEventListener('offline', cb);
-  };
-};
-
-export const useOnline = () => useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
+export { useOnline } from '@/lib/online';
 
 /* ---------------- sync ---------------- */
 

@@ -14,7 +14,7 @@ import { CardSkeleton } from '@/components/ui/Skeleton';
 import { TagChip } from '@/components/ui/TagChip';
 import { assetUrl, hostname, timeAgo } from '@/lib/format';
 import { useMe } from '@/features/auth/hooks';
-import { ITEM_GRID } from '@/features/items/components/ItemGrid';
+import { ITEM_GRID } from '@/features/items/components/layout';
 import { getPublicCollection, reportCollection } from '@/features/sharing/api';
 
 /** Read-only, no-login page for a collection its owner made public. */
