@@ -59,6 +59,7 @@ export async function checkDueLinks(batchSize = 20, now = Date.now()): Promise<n
         type: 'link',
         status: 'ready',
         url: { $exists: true },
+        source: { $ne: 'seed' }, // demo/sample links point at example.com and would always look broken
         $or: [
           { 'linkHealth.lastCheckedAt': { $exists: false } },
           { 'linkHealth.lastCheckedAt': null },

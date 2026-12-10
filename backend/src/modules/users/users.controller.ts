@@ -5,6 +5,7 @@ import { hashPassword, revokeAllSessions, verifyPassword, createSession } from '
 import { clearAuthCookies, setAuthCookies } from '../auth/tokens';
 import type { ChangePasswordInput, DeleteAccountInput, UpdateMeInput } from './users.schema';
 import { accessLog, deleteAccount, deleteAiData } from './account.service';
+import { addSamples, dismissOnboarding, removeSamples, sampleCount } from '../onboarding/onboarding.service';
 
 export async function updateMe(req: Request<Record<string, string>, unknown, UpdateMeInput>, res: Response) {
   const { name, avatarUrl, preferences } = req.body;
@@ -61,4 +62,21 @@ export async function removeAiData(req: Request, res: Response) {
 
 export async function myAccessLog(req: Request, res: Response) {
   res.json({ entries: await accessLog(req.user!.id) });
+}
+
+export async function addSampleItems(req: Request, res: Response) {
+  res.status(201).json(await addSamples(req.user!.id));
+}
+
+export async function removeSampleItems(req: Request, res: Response) {
+  res.json(await removeSamples(req.user!.id));
+}
+
+export async function onboardingStatus(req: Request, res: Response) {
+  res.json({ samples: await sampleCount(req.user!.id) });
+}
+
+export async function updateOnboarding(req: Request, res: Response) {
+  await dismissOnboarding(req.user!.id);
+  res.status(204).end();
 }

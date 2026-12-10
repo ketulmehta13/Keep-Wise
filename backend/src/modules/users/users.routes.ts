@@ -3,7 +3,7 @@ import * as ctrl from './users.controller';
 import { requireAuth } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { authLimiter } from '../../middleware/rateLimit';
-import { changePasswordSchema, deleteAccountSchema, updateMeSchema } from './users.schema';
+import { changePasswordSchema, deleteAccountSchema, onboardingSchema, updateMeSchema } from './users.schema';
 
 export const usersRouter = Router();
 
@@ -13,3 +13,7 @@ usersRouter.post('/me/password', authLimiter, validate({ body: changePasswordSch
 usersRouter.delete('/me', authLimiter, validate({ body: deleteAccountSchema }), ctrl.deleteMe);
 usersRouter.post('/me/ai-data/delete', ctrl.removeAiData);
 usersRouter.get('/me/access-log', ctrl.myAccessLog);
+usersRouter.get('/me/onboarding', ctrl.onboardingStatus);
+usersRouter.patch('/me/onboarding', validate({ body: onboardingSchema }), ctrl.updateOnboarding);
+usersRouter.post('/me/samples', ctrl.addSampleItems);
+usersRouter.delete('/me/samples', ctrl.removeSampleItems);

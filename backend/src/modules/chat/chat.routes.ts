@@ -9,6 +9,7 @@ import { ItemModel } from '../items/item.model';
 import { searchItems } from '../search/search.service';
 import type { SearchQuery } from '../search/search.schema';
 import { getLlm } from '../../services/ai';
+import { markStep } from '../onboarding/onboarding.service';
 import { aiEnabledForUser } from '../../services/ai/policy';
 import { AiPermanentError, type ChatSource } from '../../services/ai/types';
 
@@ -40,6 +41,7 @@ chatRouter.post('/', requireAuth, chatLimiter, validate({ body: chatSchema }), a
   const found = await searchItems(userId, { q: req.body.question, mode: 'hybrid' } as SearchQuery);
   const ranked = found.items.slice(0, MAX_SOURCES);
   if (!ranked.length) {
+    markStep(userId, 'asked');
     res.json({ answer: [{ text: 'I couldn’t find anything in your library about that yet.', citations: [] }], sources: [] });
     return;
   }
@@ -63,6 +65,7 @@ chatRouter.post('/', requireAuth, chatLimiter, validate({ body: chatSchema }), a
 
   try {
     const parts = await llm.answerQuestion(req.body.question, sources.map((s) => s.source), req.body.history, { userId });
+    markStep(userId, 'asked');
     res.json({
       answer: parts.map((p) => ({
         text: p.text,

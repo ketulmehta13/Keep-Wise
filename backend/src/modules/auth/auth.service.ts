@@ -59,6 +59,7 @@ export async function register(input: RegisterInput, client: ClientInfo) {
     email: input.email,
     passwordHash: await hashPassword(input.password),
     lastLoginAt: new Date(),
+    onboarding: { active: true },
   });
   const tokens = await createSession(user, client);
   return { user, tokens };
@@ -164,5 +165,6 @@ export async function upsertGoogleUser(profile: {
     avatarUrl: profile.picture,
     emailVerified: true,
     lastLoginAt: new Date(),
+    onboarding: { active: true },
   });
 }

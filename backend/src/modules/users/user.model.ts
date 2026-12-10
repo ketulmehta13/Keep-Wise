@@ -46,6 +46,15 @@ const userSchema = new Schema(
       bestStreak: { type: Number, min: 0, default: 0 },
       lastDay: { type: String, maxlength: 10 },
     },
+    /** First-run checklist. Steps are ticked by the server when the user first does each thing. */
+    onboarding: {
+      /** Only accounts created after onboarding shipped get the checklist; older accounts read false. */
+      active: { type: Boolean, default: false },
+      saved: { type: Boolean, default: false },
+      searched: { type: Boolean, default: false },
+      asked: { type: Boolean, default: false },
+      dismissed: { type: Boolean, default: false },
+    },
   },
   { timestamps: true },
 );
@@ -77,6 +86,13 @@ export function toPublicUser(user: UserDoc | (User & { _id: unknown })) {
       resurfaceEnabled: user.preferences?.resurfaceEnabled ?? true,
       aiEnabled: user.preferences?.aiEnabled ?? true,
       timezone: user.preferences?.timezone ?? 'UTC',
+    },
+    onboarding: {
+      active: user.onboarding?.active ?? false,
+      saved: user.onboarding?.saved ?? false,
+      searched: user.onboarding?.searched ?? false,
+      asked: user.onboarding?.asked ?? false,
+      dismissed: user.onboarding?.dismissed ?? false,
     },
     createdAt: user.createdAt,
   };
