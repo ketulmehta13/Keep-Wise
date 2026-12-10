@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
 import { Fragment, useEffect } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, PanelLeftClose } from 'lucide-react';
 import { LIBRARY_VIEWS, MAIN_NAV, isActiveSection, isFooterActive, isSidebarLibraryActive, sidebarFooter, sidebarMore } from '@/lib/nav';
 import { useMe } from '@/features/auth/hooks';
 import { LIBRARY_VIEW_ICONS, MORE_ICONS, NAV_ICONS } from './navIcons';
@@ -17,6 +17,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: user } = useMe();
   const collectionsOpen = useSidebarPrefs((s) => s.collectionsOpen);
   const setCollectionsOpen = useSidebarPrefs((s) => s.setCollectionsOpen);
+  const setCollapsed = useSidebarPrefs((s) => s.setCollapsed);
   // Inside a collection, show where you are.
   const inCollection = /^\/app\/collections\/[^/]+/.test(pathname);
   useEffect(() => {
@@ -25,8 +26,18 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div className="flex h-full flex-col gap-4 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <div className="px-3 pb-2">
+      <div className="flex items-center justify-between gap-2 pb-2 pl-3">
         <Logo />
+        {/* In the phone/tablet drawer this closes the drawer; on a computer it hides the sidebar. */}
+        <button
+          type="button"
+          onClick={() => (onNavigate ? onNavigate() : setCollapsed(true))}
+          className="grid size-10 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-sunken hover:text-ink pointer-coarse:size-11"
+          aria-label="Close sidebar"
+          title="Close sidebar"
+        >
+          <PanelLeftClose className="size-5" aria-hidden="true" />
+        </button>
       </div>
       <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3">
         <ul className="flex flex-col gap-0.5">

@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X } from 'lucide-react';
-import { useUiStore } from '@/stores/ui.store';
+import { cn } from '@/lib/cn';
+import { useSidebarPrefs, useUiStore } from '@/stores/ui.store';
 import { SidebarContent } from './Sidebar';
 import { Topbar } from './Topbar';
 import { MobileTabBar } from './MobileTabBar';
@@ -78,14 +78,6 @@ function MobileDrawer() {
             exit={{ x: '-100%' }}
             transition={{ type: 'tween', duration: 0.2 }}
           >
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="absolute right-2 top-[max(0.75rem,env(safe-area-inset-top))] z-10 grid size-11 place-items-center rounded-lg text-ink-muted hover:bg-sunken"
-              aria-label="Close navigation"
-            >
-              <X className="size-5" aria-hidden="true" />
-            </button>
             <SidebarContent onNavigate={() => setOpen(false)} />
           </motion.div>
         </div>
@@ -104,16 +96,17 @@ export function AppShell() {
   useOfflineSync();
   const setSaveOpen = useUiStore((s) => s.setSaveOpen);
   useHotkey('n', () => setSaveOpen(true));
+  const collapsed = useSidebarPrefs((s) => s.collapsed);
   return (
     <div className="min-h-dvh bg-paper">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-line bg-paper lg:block">
+      <aside className={cn('fixed inset-y-0 left-0 hidden w-64 border-r border-line bg-paper', !collapsed && 'lg:block')}>
         <SidebarContent />
       </aside>
       <MobileDrawer />
-      <div className="lg:pl-64">
+      <div className={cn(!collapsed && 'lg:pl-64')}>
         <Topbar />
         <main
           id="main"
