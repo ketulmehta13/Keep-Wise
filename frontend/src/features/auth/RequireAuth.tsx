@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useMe } from './hooks';
+import { setMonitoringUser } from '@/lib/monitoring';
 import { Spinner } from '@/components/ui/Spinner';
 import { Logo } from '@/components/layout/Logo';
 
@@ -31,6 +32,8 @@ export function FullPageLoader() {
 export function RequireAuth({ role }: { role?: 'admin' }) {
   const { data: user, isPending } = useMe();
   const location = useLocation();
+  const userId = user?.id;
+  useEffect(() => setMonitoringUser(userId ?? null), [userId]);
 
   if (isPending) return <FullPageLoader />;
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
@@ -46,9 +49,10 @@ function returnPath(state: unknown): string | null {
 
 /** Keeps signed-in users away from login/register — and, right after signing in, sends them back where they were going. */
 export function GuestOnly() {
-  const { data: user, isPending } = useMe();
+  const { data: user } = useMe();
   const location = useLocation();
-  if (isPending) return <FullPageLoader />;
+  // Don't wait for the session check: most visitors here are signed out, so show the form
+  // straight away and redirect if it turns out they're already signed in.
   if (user) return <Navigate to={returnPath(location.state) ?? '/app'} replace />;
   return <Outlet />;
 }

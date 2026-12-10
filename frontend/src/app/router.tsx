@@ -1,11 +1,14 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter } from 'react-router';
-import { AppShell } from '@/components/layout/AppShell';
 import { FullPageLoader, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { ITEM_GRID } from '@/features/items/components/ItemGrid';
+import { ITEM_GRID } from '@/features/items/components/layout';
+import { RouteError } from './RouteError';
 
-// Route-level code splitting.
+// Route-level code splitting. The signed-in app shell (sidebar, Save dialog, realtime,
+// offline sync) is its own chunk too, so public pages (landing, login, shared
+// collections) download only what they render.
+const AppShell = lazy(() => import('@/components/layout/AppShell').then((m) => ({ default: m.AppShell })));
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const LoginPage = lazy(() => import('@/features/auth/LoginPage'));
@@ -45,45 +48,57 @@ const inShell = (node: ReactNode) => (
 );
 
 export const router = createBrowserRouter([
-  { path: '/', element: page(<LandingPage />) },
-  { path: '/invite/:token', element: page(<InvitePage />) },
-  { path: '/privacy', element: page(<PrivacyPage />) },
-  { path: '/c/:slug', element: page(<PublicCollectionPage />) },
   {
-    element: <GuestOnly />,
+    // Any page that crashes shows a friendly screen (and is reported) instead of a blank page.
+    errorElement: <RouteError />,
     children: [
-      { path: '/login', element: page(<LoginPage />) },
-      { path: '/register', element: page(<RegisterPage />) },
-      { path: '/forgot-password', element: page(<ForgotPasswordPage />) },
-    ],
-  },
-  // Public: opening an emailed link while signed in must still work.
-  { path: '/reset-password', element: page(<ResetPasswordPage />) },
-  {
-    element: <RequireAuth />,
-    children: [
+      { path: '/', element: page(<LandingPage />) },
+      { path: '/invite/:token', element: page(<InvitePage />) },
+      { path: '/privacy', element: page(<PrivacyPage />) },
+      { path: '/c/:slug', element: page(<PublicCollectionPage />) },
       {
-        path: '/app',
-        element: <AppShell />,
+        element: <GuestOnly />,
         children: [
-          { index: true, element: inShell(<LibraryPage />) },
-          { path: 'favourites', element: inShell(<LibraryPage view="favourites" />) },
-          { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
-          { path: 'search', element: inShell(<SearchPage />) },
-          { path: 'collections', element: inShell(<CollectionsPage />) },
-          { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
-          { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
-          { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },
-          { path: 'tags', element: inShell(<TagsPage />) },
-          { path: 'ask', element: inShell(<AskPage />) },
-          { path: 'share', element: inShell(<SharePage />) },
-          { path: 'review', element: inShell(<ReviewPage />) },
-          { path: 'offline', element: inShell(<OfflinePage />) },
-          { path: 'admin', element: inShell(<AdminPage />) },
-          { path: 'settings', element: inShell(<SettingsPage />) },
+          { path: '/login', element: page(<LoginPage />) },
+          { path: '/register', element: page(<RegisterPage />) },
+          { path: '/forgot-password', element: page(<ForgotPasswordPage />) },
         ],
       },
+      // Public: opening an emailed link while signed in must still work.
+      { path: '/reset-password', element: page(<ResetPasswordPage />) },
+      {
+        element: <RequireAuth />,
+        children: [
+          {
+            path: '/app',
+            element: page(<AppShell />),
+            children: [
+              {
+                // Errors inside the app keep the sidebar and tab bar usable.
+                errorElement: <RouteError inShell />,
+                children: [
+                  { index: true, element: inShell(<LibraryPage />) },
+                  { path: 'favourites', element: inShell(<LibraryPage view="favourites" />) },
+                  { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
+                  { path: 'search', element: inShell(<SearchPage />) },
+                  { path: 'collections', element: inShell(<CollectionsPage />) },
+                  { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
+                  { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
+                  { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },
+                  { path: 'tags', element: inShell(<TagsPage />) },
+                  { path: 'ask', element: inShell(<AskPage />) },
+                  { path: 'share', element: inShell(<SharePage />) },
+                  { path: 'review', element: inShell(<ReviewPage />) },
+                  { path: 'offline', element: inShell(<OfflinePage />) },
+                  { path: 'admin', element: inShell(<AdminPage />) },
+                  { path: 'settings', element: inShell(<SettingsPage />) },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: page(<NotFoundPage />) },
     ],
   },
-  { path: '*', element: page(<NotFoundPage />) },
 ]);
