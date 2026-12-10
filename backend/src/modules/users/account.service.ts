@@ -10,6 +10,7 @@ import { AiUsageModel } from '../ai/aiUsage.model';
 import { AuditModel } from '../admin/audit.model';
 import { UserModel } from './user.model';
 import { removeFile } from '../../services/storage';
+import { purgeUserTrash } from '../trash/trash.service';
 import { emitCollectionChanged } from '../../realtime';
 import { logger } from '../../config/logger';
 import { toObjectId } from '../../utils/objectId';
@@ -36,6 +37,9 @@ export async function deleteAccount(userId: string): Promise<{ items: number; fi
       logger.warn({ err, itemId: String(item._id) }, 'Account deletion: could not remove a stored file');
     }
   }
+
+  // Deleted items waiting in the user's Trash (and their files).
+  await purgeUserTrash(userId);
 
   // 2. Collections the user owns: delete them; other members' items become unfiled.
   const owned = await CollectionModel.find({ ownerId: uid }, { members: 1 }).lean();

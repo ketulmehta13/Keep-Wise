@@ -31,7 +31,7 @@ test('Library stays active on its tabs and item pages, not elsewhere', () => {
 
 test('More menu holds the moved features; Admin only for admins', () => {
   const user = moreMenu('user').map((i) => i.key);
-  assert.deepEqual(user, ['review', 'offline', 'import', 'sharing', 'privacy', 'settings']);
+  assert.deepEqual(user, ['review', 'offline', 'trash', 'import', 'sharing', 'privacy', 'settings']);
   assert.ok(!user.includes('admin'));
   assert.equal(moreMenu('admin').at(-1)?.to, '/app/admin');
   assert.ok(!moreMenu(undefined).some((i) => i.key === 'admin'));

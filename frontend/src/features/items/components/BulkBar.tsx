@@ -4,11 +4,11 @@ import { Archive, ArchiveRestore, BookOpenCheck, FolderInput, Star, Tag, Trash2,
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
 import { Dialog } from '@/components/ui/Dialog';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
 import { toastUndone, useBulkItems } from '../hooks';
+import { useMovedToTrashToast } from '@/features/trash/api';
 import type { BulkRequest } from '../types';
 
 function BarButton({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }) {
@@ -42,9 +42,22 @@ interface BulkBarProps {
 /** Floating action bar for multi-select. Sits above the iOS home indicator. */
 export function BulkBar({ ids, archived, onDone }: BulkBarProps) {
   const bulk = useBulkItems();
-  const [dialog, setDialog] = useState<null | 'move' | 'tag' | 'delete'>(null);
+  const movedToTrash = useMovedToTrashToast();
+  const [dialog, setDialog] = useState<null | 'move' | 'tag'>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+
+  const deleteSelected = () =>
+    bulk.mutate(
+      { action: 'delete', ids },
+      {
+        onSuccess: () => {
+          movedToTrash(ids);
+          onDone();
+        },
+        onError: toastUndone,
+      },
+    );
 
   const run = (body: BulkRequest, verb: string) =>
     bulk.mutate(body, {
@@ -78,7 +91,7 @@ export function BulkBar({ ids, archived, onDone }: BulkBarProps) {
           ) : (
             <BarButton icon={Archive} label="Archive" onClick={() => run({ action: 'archive', ids }, 'Archived')} />
           )}
-          <BarButton icon={Trash2} label="Delete" danger onClick={() => setDialog('delete')} />
+          <BarButton icon={Trash2} label="Delete" danger onClick={deleteSelected} />
         </div>
         <button
           type="button"
@@ -119,16 +132,6 @@ export function BulkBar({ ids, archived, onDone }: BulkBarProps) {
         </DialogActions>
       </Dialog>
 
-      <ConfirmDialog
-        open={dialog === 'delete'}
-        onClose={() => setDialog(null)}
-        onConfirm={() => run({ action: 'delete', ids }, 'Deleted')}
-        title={`Delete ${ids.length} items?`}
-        message="They’ll be removed for good, including uploaded files. This can’t be undone."
-        confirmLabel="Delete"
-        danger
-        loading={bulk.isPending}
-      />
     </motion.div>
   );
 }

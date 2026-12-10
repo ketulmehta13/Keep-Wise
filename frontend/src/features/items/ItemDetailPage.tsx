@@ -7,7 +7,6 @@ import { PageTransition } from '@/components/layout/PageTransition';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Textarea } from '@/components/ui/Textarea';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
@@ -15,6 +14,7 @@ import { SmartImage } from '@/components/ui/SmartImage';
 import { assetUrl, formatBytes, formatDate, formatDuration, hostname, timeAgo } from '@/lib/format';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
+import { useMovedToTrashToast } from '@/features/trash/api';
 import { toastUndone, useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
 import { TYPE_LABELS, type Item, type ItemPatch } from './types';
 import { TypeIcon } from './components/TypeIcon';
@@ -69,8 +69,8 @@ function ItemDetail({ item }: { item: Item }) {
   const location = useLocation();
   const update = useUpdateItem();
   const del = useDeleteItem();
+  const movedToTrash = useMovedToTrashToast();
   const reprocess = useReprocessItem();
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const patch = (p: ItemPatch, success?: string) =>
     update.mutate(
@@ -164,7 +164,16 @@ function ItemDetail({ item }: { item: Item }) {
                 <Archive className="size-4" aria-hidden="true" />
               )}
             </ToggleButton>
-            <Button variant="ghost" className="h-11 text-danger hover:text-danger" onClick={() => setConfirmDelete(true)}>
+            <Button variant="ghost" className="h-11 text-danger hover:text-danger" onClick={() =>
+                del.mutate(item.id, {
+                  onSuccess: () => {
+                    movedToTrash([item.id]);
+                    navigate('/app', { replace: true });
+                  },
+                  onError: (err) => toast.error(err.message),
+                })
+              }
+              disabled={del.isPending}>
               <Trash2 className="size-4" aria-hidden="true" /> Delete
             </Button>
           </div>
@@ -354,24 +363,6 @@ function ItemDetail({ item }: { item: Item }) {
         </aside>
       </div>
 
-      <ConfirmDialog
-        open={confirmDelete}
-        onClose={() => setConfirmDelete(false)}
-        title="Delete this item?"
-        message="It’ll be removed for good, along with any uploaded file."
-        confirmLabel="Delete"
-        danger
-        loading={del.isPending}
-        onConfirm={() =>
-          del.mutate(item.id, {
-            onSuccess: () => {
-              toast.success('Deleted');
-              navigate('/app', { replace: true });
-            },
-            onError: (err) => toast.error(err.message),
-          })
-        }
-      />
     </PageTransition>
   );
 }

@@ -23,6 +23,7 @@ const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const CollectionsPage = lazy(() => import('@/features/collections/CollectionsPage'));
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
+const TrashPage = lazy(() => import('@/features/trash/TrashPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'));
 const SharePage = lazy(() => import('@/pages/SharePage'));
@@ -95,6 +96,7 @@ export const router = createBrowserRouter([
                   { path: 'ask', element: <Navigate to="/app" replace /> },
                   { path: 'share', element: inShell(<SharePage />) },
                   { path: 'review', element: inShell(<ReviewPage />) },
+                  { path: 'trash', element: inShell(<TrashPage />) },
                   { path: 'offline', element: inShell(<OfflinePage />) },
                   { path: 'admin', element: inShell(<AdminPage />) },
                   { path: 'settings', element: inShell(<SettingsPage />) },
