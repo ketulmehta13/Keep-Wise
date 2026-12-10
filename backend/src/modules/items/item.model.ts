@@ -88,6 +88,9 @@ const itemSchema = new Schema(
     readAt: { type: Date },
     isFavourite: { type: Boolean, default: false },
     isArchived: { type: Boolean, default: false },
+    /** Pinned items sit at the top of every list they appear in, most recently pinned first. */
+    isPinned: { type: Boolean, default: false },
+    pinnedAt: { type: Date },
     readingProgress: { type: Number, min: 0, max: 1, default: 0 },
     timeSpentSec: { type: Number, min: 0, default: 0 },
 
@@ -119,6 +122,7 @@ itemSchema.index({ collectionId: 1, createdAt: -1, _id: -1 });
 itemSchema.index({ userId: 1, tags: 1 });
 itemSchema.index({ userId: 1, type: 1, createdAt: -1 });
 itemSchema.index({ userId: 1, isFavourite: 1, createdAt: -1 });
+itemSchema.index({ userId: 1, pinnedAt: -1 }, { partialFilterExpression: { isPinned: true } });
 itemSchema.index({ userId: 1, normalizedUrl: 1 });
 itemSchema.index({ status: 1, updatedAt: 1 });
 itemSchema.index({ aiRetryAt: 1 }, { partialFilterExpression: { aiStatus: 'pending', aiRetryAt: { $exists: true } } });
@@ -188,6 +192,7 @@ export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) 
     isRead: item.isRead,
     isFavourite: item.isFavourite,
     isArchived: item.isArchived,
+    isPinned: item.isPinned ?? false,
     readingProgress: item.readingProgress ?? 0,
     linkHealth: item.linkHealth?.status ?? 'unknown',
     highlightCount: item.highlightCount ?? 0,

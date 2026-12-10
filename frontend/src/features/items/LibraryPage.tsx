@@ -39,7 +39,7 @@ import { QuickAdd } from './components/QuickAdd';
 import { FilterBar } from './components/FilterBar';
 import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
-import type { Item, ItemFilters, ItemType } from './types';
+import { LIST_SORTS, type Item, type ItemFilters, type ItemType } from './types';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
 import { DailyReviewCard } from '@/features/review/DailyReviewCard';
@@ -110,6 +110,7 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
       tag: params.get('tag') ?? undefined,
       read: (params.get('read') as ItemFilters['read'] | null) ?? undefined,
       q: params.get('q') ?? undefined,
+      sort: LIST_SORTS.find((v) => v === params.get('sort')),
       from: days > 0 ? dayStart(days) : undefined,
     };
   }, [view, collectionId, params]);

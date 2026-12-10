@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { Types, type QueryFilter } from 'mongoose';
+import { Types, type PipelineStage, type QueryFilter } from 'mongoose';
 import { ItemModel, toItemDTO, type Item, type ItemDTO, type ItemDoc } from './item.model';
 import { CollectionModel, type CollectionRole } from '../collections/collection.model';
 import { collectionIdsWithRole, hasRole, requireCollectionRole, roleOf } from '../collections/access';
@@ -26,7 +26,7 @@ import { removeFile, saveFile } from '../../services/storage';
 import { moveToTrash } from '../trash/trash.service';
 import { ALLOWED_UPLOADS, sniffMime } from '../../utils/fileType';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
-import { decodeCursor, encodeCursor } from '../../utils/pagination';
+import { decodeCursor, decodeKeyCursor, encodeCursor, encodeKeyCursor } from '../../utils/pagination';
 import { toObjectId } from '../../utils/objectId';
 import { ApiError } from '../../utils/ApiError';
 import type { BulkInput, CreateItemInput, ListItemsQuery, UpdateItemInput, UploadFields } from './items.schema';
@@ -199,6 +199,11 @@ export async function createFromUpload(userId: string, file: UploadedFile, field
   }
 }
 
+/** At most this many pinned items lead a list. */
+const MAX_PINNED = 50;
+/** Sorts items without a known reading time after every timed one. */
+const UNKNOWN_READ_MIN = 1_000_000;
+
 export async function listItems(userId: string, q: ListItemsQuery): Promise<{ items: ItemDTO[]; nextCursor: string | null }> {
   const and: QueryFilter<Item>[] = [];
 
@@ -222,32 +227,66 @@ export async function listItems(userId: string, q: ListItemsQuery): Promise<{ it
   if (q.from || q.to) {
     and.push({ createdAt: { ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: q.to } : {}) } });
   }
-  if (q.cursor) {
-    const c = decodeCursor(q.cursor);
-    if (!c) throw ApiError.badRequest('Invalid cursor');
-    and.push({ $or: [{ createdAt: { $lt: c.createdAt } }, { createdAt: c.createdAt, _id: { $lt: toObjectId(c.id) } }] });
-  }
-
-  const filter: QueryFilter<Item> = { $and: and };
-  if (q.q) filter.$text = { $search: q.q };
-
-  // Aggregation so `content` can be trimmed server-side: cards only need an excerpt,
-  // and full article text would bloat every page of results.
-  const rows = await ItemModel.aggregate<Dtoable & { _id: Types.ObjectId; createdAt: Date }>([
-    { $match: filter },
-    { $sort: { createdAt: -1, _id: -1 } },
-    { $limit: q.limit + 1 },
-    { $project: { embedding: 0, embeddingModel: 0, contentHtml: 0 } },
+  const textMatch = q.q ? { $text: { $search: q.q } } : {};
+  const trim = [
+    { $project: { embedding: 0, embeddingModel: 0, contentHtml: 0, _sk: 0 } },
+    // Cards only need an excerpt; full article text would bloat every page.
     { $set: { content: { $substrCP: [{ $ifNull: ['$content', ''] }, 0, 600] } } },
-  ]);
+  ];
+
+  // Pinned items lead the first page (most recently pinned first); the pages skip them.
+  const pinned = q.cursor
+    ? []
+    : await ItemModel.aggregate<Dtoable>([
+        { $match: { $and: [...and, { isPinned: true }], ...textMatch } },
+        { $sort: { pinnedAt: -1, _id: -1 } },
+        { $limit: MAX_PINNED },
+        ...trim,
+      ]);
+
+  const sort = q.sort ?? 'newest';
+  const match: QueryFilter<Item> = { $and: [...and, { isPinned: { $ne: true } }], ...textMatch };
+  let rows: Array<Dtoable & { _id: Types.ObjectId; createdAt: Date; _sk?: string | number }>;
+
+  if (sort === 'newest' || sort === 'oldest') {
+    // By date: straight off the (userId, isArchived, createdAt) index.
+    const dir = sort === 'newest' ? -1 : 1;
+    const after = dir === -1 ? '$lt' : '$gt';
+    if (q.cursor) {
+      const c = decodeCursor(q.cursor);
+      if (!c) throw ApiError.badRequest('Invalid cursor');
+      (match.$and as QueryFilter<Item>[]).push({ $or: [{ createdAt: { [after]: c.createdAt } }, { createdAt: c.createdAt, _id: { [after]: toObjectId(c.id) } }] });
+    }
+    rows = await ItemModel.aggregate([{ $match: match }, { $sort: { createdAt: dir, _id: dir } }, { $limit: q.limit + 1 }, ...trim]);
+  } else {
+    // Title A–Z (case-insensitive) or shortest read first (unknown length last).
+    const key = sort === 'title' ? { $toLower: { $ifNull: ['$title', ''] } } : { $ifNull: ['$meta.readingTimeMin', UNKNOWN_READ_MIN] };
+    const after: PipelineStage[] = [];
+    if (q.cursor) {
+      const c = decodeKeyCursor(q.cursor);
+      if (!c) throw ApiError.badRequest('Invalid cursor');
+      after.push({ $match: { $or: [{ _sk: { $gt: c.value } }, { _sk: c.value, _id: { $gt: toObjectId(c.id) } }] } });
+    }
+    rows = await ItemModel.aggregate([
+      { $match: match },
+      { $set: { _sk: key } },
+      ...after,
+      { $sort: { _sk: 1, _id: 1 } },
+      { $limit: q.limit + 1 },
+      // Keep the key for the cursor, then drop it in the DTO.
+      { $project: { embedding: 0, embeddingModel: 0, contentHtml: 0 } },
+      { $set: { content: { $substrCP: [{ $ifNull: ['$content', ''] }, 0, 600] } } },
+    ]);
+  }
 
   const hasMore = rows.length > q.limit;
   const page = hasMore ? rows.slice(0, q.limit) : rows;
   const last = page[page.length - 1];
-  return {
-    items: page.map((r) => dto(r as Dtoable)),
-    nextCursor: hasMore && last ? encodeCursor(last.createdAt, String(last._id)) : null,
-  };
+  let nextCursor: string | null = null;
+  if (hasMore && last) {
+    nextCursor = sort === 'newest' || sort === 'oldest' ? encodeCursor(last.createdAt, String(last._id)) : encodeKeyCursor(last._sk ?? '', String(last._id));
+  }
+  return { items: [...pinned, ...page].map((r) => dto(r as Dtoable)), nextCursor };
 }
 
 export async function getItem(userId: string, id: string): Promise<ItemDTO> {
@@ -307,6 +346,10 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
   }
   if (patch.isFavourite !== undefined) item.isFavourite = patch.isFavourite;
   if (patch.isArchived !== undefined) item.isArchived = patch.isArchived;
+  if (patch.isPinned !== undefined && patch.isPinned !== item.isPinned) {
+    item.isPinned = patch.isPinned;
+    item.set('pinnedAt', patch.isPinned ? new Date() : undefined);
+  }
   if (patch.isRead !== undefined && patch.isRead !== item.isRead) {
     item.isRead = patch.isRead;
     item.readAt = patch.isRead ? new Date() : undefined;

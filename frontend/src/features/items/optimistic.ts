@@ -103,6 +103,7 @@ export function placeholderItem(input: { title: string; type: Item['type']; url?
     isRead: false,
     isFavourite: false,
     isArchived: false,
+    isPinned: false,
     readingProgress: 0,
     linkHealth: 'unknown',
     highlightCount: 0,
