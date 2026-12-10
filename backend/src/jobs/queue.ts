@@ -1,6 +1,7 @@
 import { Queue, UnrecoverableError, Worker, type ConnectionOptions } from 'bullmq';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { reportJobFailure } from '../config/sentry';
 
 export { UnrecoverableError };
 
@@ -26,8 +27,16 @@ export interface JobContext {
 
 export type JobHandler = (data: ProcessItemData, ctx: JobContext) => Promise<void>;
 
+/** Queue counts for the health endpoint. `failed` = jobs that gave up (inline: since start). */
+export interface QueueStats {
+  waiting: number;
+  active: number;
+  failed: number;
+}
+
 export interface JobQueue {
   readonly driver: 'bullmq' | 'inline';
+  stats(): Promise<QueueStats>;
   enqueue(data: ProcessItemData): Promise<void>;
   startWorker(handler: JobHandler): Promise<void>;
   /** Resolves once nothing is queued, running or waiting to retry (inline driver; used by tests). */
@@ -50,6 +59,7 @@ class InlineQueue implements JobQueue {
   private handler?: JobHandler;
   private idleWaiters: Array<() => void> = [];
   private closed = false;
+  private failedCount = 0;
 
   constructor(
     private readonly concurrency: number,
@@ -84,6 +94,10 @@ class InlineQueue implements JobQueue {
     this.pump();
   }
 
+  async stats(): Promise<QueueStats> {
+    return { waiting: this.pending.length + this.retryTimers.size, active: this.running, failed: this.failedCount };
+  }
+
   private pump() {
     while (this.handler && !this.closed && this.running < this.concurrency && this.pending.length) {
       const job = this.pending.shift()!;
@@ -103,6 +117,11 @@ class InlineQueue implements JobQueue {
     } catch (err) {
       if (err instanceof UnrecoverableError || job.attempt >= MAX_ATTEMPTS || this.closed) {
         logger.warn({ itemId: job.data.itemId, attempt: job.attempt, err: (err as Error).message }, 'Item job failed');
+        if (!this.closed) {
+          this.failedCount++;
+          // Expected permanent failures (bad URL, unsupported file) aren't bugs; don't report them.
+          if (!(err instanceof UnrecoverableError)) reportJobFailure(job.data, err, job.attempt);
+        }
         return;
       }
       const timer = setTimeout(() => {
@@ -198,10 +217,19 @@ class BullQueue implements JobQueue {
         }),
       { connection: this.connection, concurrency: this.concurrency },
     );
-    this.worker.on('failed', (job, err) =>
-      logger.warn({ itemId: job?.data.itemId, attempts: job?.attemptsMade, err: err.message }, 'Item job failed'),
-    );
+    this.worker.on('failed', (job, err) => {
+      logger.warn({ itemId: job?.data.itemId, attempts: job?.attemptsMade, err: err.message }, 'Item job failed');
+      const gaveUp = job && job.attemptsMade >= (job.opts.attempts ?? 1);
+      if (job && gaveUp && !(err instanceof UnrecoverableError) && err.name !== 'UnrecoverableError') {
+        reportJobFailure(job.data, err, job.attemptsMade);
+      }
+    });
     this.worker.on('error', (err) => logger.error({ err }, 'Queue worker error'));
+  }
+
+  async stats(): Promise<QueueStats> {
+    const c = await this.queue.getJobCounts('waiting', 'delayed', 'prioritized', 'active', 'failed');
+    return { waiting: (c.waiting ?? 0) + (c.delayed ?? 0) + (c.prioritized ?? 0), active: c.active ?? 0, failed: c.failed ?? 0 };
   }
 
   async drain(): Promise<void> {

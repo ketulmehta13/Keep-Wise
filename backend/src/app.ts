@@ -4,7 +4,6 @@ import cors from 'cors';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
-import mongoose from 'mongoose';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { apiLimiter } from './middleware/rateLimit';
@@ -27,6 +26,7 @@ import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { digestRouter } from './modules/digest/digest.routes';
 import { reviewRouter } from './modules/review/review.routes';
+import { healthHandler } from './modules/health/health';
 
 export function createApp(): Express {
   const app = express();
@@ -57,13 +57,7 @@ export function createApp(): Express {
     app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/api/health' } }));
   }
 
-  app.get('/api/health', (_req, res) => {
-    res.json({
-      status: 'ok',
-      db: mongoose.connection.readyState === 1 ? 'up' : 'down',
-      uptime: Math.round(process.uptime()),
-    });
-  });
+  app.get('/api/health', healthHandler);
 
   if (env.STORAGE_DRIVER === 'local') {
     // Dev-only file hosting. Names are random UUIDs; no directory listing.

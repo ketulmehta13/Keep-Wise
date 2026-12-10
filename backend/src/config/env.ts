@@ -85,6 +85,13 @@ const envSchema = z.object({
   SMTP_USER: optionalString,
   SMTP_PASS: optionalString,
   EMAIL_FROM: z.string().default('KeepWise <no-reply@keepwise.app>'),
+
+  // Error monitoring (Sentry free plan). Off unless SENTRY_DSN is set.
+  SENTRY_DSN: optionalString,
+  SENTRY_ENVIRONMENT: optionalString,
+  SENTRY_RELEASE: optionalString,
+  /** Share of requests traced for performance; keep low to stay inside the free quota. */
+  SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
 });
 
 const parsed = envSchema.safeParse(process.env);
