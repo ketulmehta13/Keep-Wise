@@ -14,13 +14,13 @@ export function RemindersCard() {
   const { data } = useReminders();
   const update = useUpdateItem();
   const navigate = useNavigate();
-  const due = data?.due ?? [];
+  const due = data?.due;
 
   useEffect(() => {
-    if (due.length) notifyDue(due, (id) => navigate(`/app/items/${id}`));
+    if (due?.length) notifyDue(due, (id) => navigate(`/app/items/${id}`));
   }, [due, navigate]);
 
-  if (!due.length) return null;
+  if (!due?.length) return null;
 
   const set = (id: string, at: Date | null, message: string) =>
     update.mutate({ id, patch: { remindAt: at ? at.toISOString() : null } }, { onSuccess: () => toast.success(message), onError: toastUndone });
