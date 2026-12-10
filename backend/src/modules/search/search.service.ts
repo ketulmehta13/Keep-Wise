@@ -14,6 +14,16 @@ const RESULT_LIMIT = 30;
 const CANDIDATES = 60;
 const RRF_K = 60; // reciprocal rank fusion constant
 const SEMANTIC_GAP = 0.05;
+/** Embedding a query is normally well under a second; on a cold, tiny server it can stall. */
+const QUERY_EMBED_TIMEOUT_MS = 8_000;
+
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${what} took longer than ${ms} ms`)), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
+}
 
 export interface SearchHit extends ItemDTO {
   score: number;
@@ -79,7 +89,8 @@ export async function searchItems(userId: string, q: SearchQuery): Promise<Searc
     if (q.mode !== 'keyword' && embedder) {
       tasks.push(
         (async () => {
-          const [vector] = await embedder.embed([text], 'query', { userId });
+          // Too slow (model still loading) → keyword results only; the model keeps loading for next time.
+          const [vector] = await withTimeout(embedder.embed([text], 'query', { userId }), QUERY_EMBED_TIMEOUT_MS, 'Query embedding');
           if (!vector) return;
           const hits = await vectorSearch(vector, { userId: uid, collectionIds: sharedIds, embeddingModel: embedder.id, archived: q.archived ?? false }, CANDIDATES);
           // Keep hits above the model's floor AND close to the best one: similarity scores are
