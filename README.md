@@ -25,7 +25,7 @@ flowchart LR
   end
   DB[("MongoDB Atlas<br/>+ Vector Search")]
   CL[("Cloudinary<br/>uploads")]
-  AI["Anthropic Claude"]
+  AI["Gemini or Claude"]
   M["SMTP"]
   W --> S --> A
   A --> Q --> J
@@ -39,7 +39,7 @@ flowchart LR
   C --> M
 ```
 
-**Save flow:** quick-add / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (Claude summary/tags/category, local embedding, smart-collection suggestion) → Socket.io tells every open tab.
+**Save flow:** quick-add / share target → item stored as `pending` → `process` job (SSRF-guarded fetch + Readability, PDF text, OCR, YouTube) → `enrich` job (AI summary/tags/category, local embedding, smart-collection suggestion) → Socket.io tells every open tab.
 
 ## Repository layout
 
@@ -108,10 +108,11 @@ Every save is processed in the background: `pending → processing → ready` (o
 
 All AI calls go through one service layer (`backend/src/services/ai`), with providers chosen in `.env`.
 
-- **Claude (`claude-opus-5-5` by default, `AI_MODEL` to change):** after a save is processed, Claude writes a 2–3 sentence summary, picks a category from a fixed list, and suggests 3–6 tags — reusing your existing tags where they fit. Screenshots and photos are read with Claude's vision. Output is schema-validated (structured outputs); page text is treated as untrusted data, never as instructions. A server-side fallback re-runs declined requests on another Claude model. Set `ANTHROPIC_API_KEY` to enable; without it everything else still works.
+- **Summaries and tags (Gemini or Claude):** after a save is processed, the model writes a 2–3 sentence summary, picks a category from a fixed list, and suggests 3–6 tags — reusing your existing tags where they fit. Screenshots and photos are read with the model's vision. Output is schema-validated; page text is treated as untrusted data, never as instructions. `AI_PROVIDER=auto` (default) uses **Gemini** (`gemini-flash-latest`, free tier) when `GEMINI_API_KEY` is set, else **Claude** (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set; `AI_MODEL` overrides the model. Without either key everything else still works.
+- **Reliability and limits:** transient failures retry with exponential backoff; if the provider is still down the item shows *Summary pending* with a *Retry now* button and the server retries within the hour. Each user gets `AI_DAILY_ENRICH_LIMIT` summaries and `AI_DAILY_ASK_LIMIT` questions per day (reset at midnight in their own time zone), under a global `AI_GLOBAL_DAILY_LIMIT`; Settings → AI shows *AI used today: X of Y*. Identical content is summarised once (cached by content hash).
 - **Embeddings (search by meaning):** Anthropic has no embeddings API, so this is a separate provider — by default a small open model (`bge-small-en-v1.5`) running in-process with no key or per-call cost, or Voyage AI (`EMBEDDINGS_PROVIDER=voyage`). Run `npm --prefix backend run reembed` after seeding or switching provider.
 - **Search:** the top-bar search combines keyword matching (MongoDB text index) and meaning (vectors) with reciprocal-rank fusion. Phrases like *"from last week"* or *"past 3 days"* become date filters. Uses **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
-- **Cost tracking:** every Claude/Voyage call is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
+- **Cost tracking:** every AI call (provider, model, tokens, latency, estimated cost) is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
 
 ## Reading, sharing & live updates
 
@@ -123,9 +124,9 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 
 ## Ask, discover & automate
 
-- **Ask My Library** (`/app/ask`, `POST /api/chat`): hybrid search picks your most relevant saves, then Claude answers using *only* those items, passed as documents with the Citations API enabled. Every claim links back to the item (and exact passage) it came from; if your library doesn’t cover the question, it says so instead of guessing. Needs `ANTHROPIC_API_KEY`.
+- **Ask My Library** (`/app/ask`, `POST /api/chat`): hybrid search picks your most relevant saves, then the AI model answers using *only* those items. Every claim links back to the item it came from (with Claude, to the exact passage via the Citations API); if your library doesn’t cover the question, it says so instead of guessing. Needs `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`, and counts toward the daily Ask limit.
 - **Related items:** the item page lists the nearest saves by meaning (falls back to shared tags without embeddings).
-- **Smart collections:** an unfiled item whose closest neighbours mostly live in one collection gets a “Move it to …” suggestion; clusters of related unfiled items are offered as new collections on the Library page. Both are plain vector maths, no extra Claude calls.
+- **Smart collections:** an unfiled item whose closest neighbours mostly live in one collection gets a “Move it to …” suggestion; clusters of related unfiled items are offered as new collections on the Library page. Both are plain vector maths, no extra AI calls.
 - **Duplicates:** saving a URL you already have still saves it, but warns you and links to the earlier copy (`GET /api/discover/duplicates`).
 - **Resurface:** up to three unread items older than two weeks appear on the Library page each day. *Later* backs off with spaced repetition (3 → 7 → 21 → 60 → 120 days); *Read* and *Don’t show again* retire them.
 - **Daily highlight review** (`/app/review`, `GET /api/review/today`): five of your highlights a day, at most two per article. *Remember* spaces a highlight out (3 → 7 → 21 → 60 → 120 days, the same schedule as Resurface), *Again* brings it back tomorrow, *Retire* stops it. Keeps a daily streak in your time zone, links each card to the exact passage in the reader, and adds a few due highlights to the weekly digest.
@@ -170,9 +171,18 @@ Full details and the production checklist (including restricting the **MongoDB A
 **Vercel (web) + Render (API) in ~20 minutes:** follow [docs/deploy.md](docs/deploy.md). In short:
 
 1. MongoDB Atlas M0 cluster → connection string. Cloudinary account → keys.
-2. Render → **New → Blueprint** → this repo (`render.yaml`) → fill in `MONGODB_URI`, Cloudinary keys, `ANTHROPIC_API_KEY`, and your Vercel URL as `CLIENT_URL` + `SERVER_URL`.
+2. Render → **New → Blueprint** → this repo (`render.yaml`) → fill in `MONGODB_URI`, Cloudinary keys, `GEMINI_API_KEY` (free) or `ANTHROPIC_API_KEY`, and your Vercel URL as `CLIENT_URL` + `SERVER_URL`.
 3. Vercel → import repo → **Root Directory `frontend`** → deploy (`frontend/vercel.json` proxies `/api` to Render, so cookies stay first-party).
 4. Put the final Vercel URL into Render's `CLIENT_URL` / `SERVER_URL`.
+5. Optional, all free: UptimeRobot on `/api/health`, Sentry DSNs for API and web, Cloudinary fetch for external covers — see [docs/deploy.md §6–7](docs/deploy.md).
+
+## Monitoring & performance
+
+- **Health:** `GET /api/health` → `200` with `status` `ok` (or `degraded` if the job queue is down), `db`, `queue` and `uptime`; `503` when MongoDB is down; for UptimeRobot (free, 5-minute checks).
+- **Errors:** Sentry on API and web when `SENTRY_DSN` / `VITE_SENTRY_DSN` are set (off and unbundled otherwise). Events are scrubbed: no cookies, headers, bodies, IPs, emails or query strings — only the user id.
+- **Lighthouse CI:** every push runs Lighthouse (mobile and desktop) on the landing, login and a public collection page; the build fails below 90 for performance, accessibility, best practices or SEO.
+- **Library at scale:** grid and list views are virtualised (only visible rows are in the DOM), keep their scroll position, support arrow/Home/End/Page keys and load more pages as you near the end. Saves, deletes, moves, tag edits and read/favourite toggles apply instantly and roll back with a toast if the server refuses. Hovering or focusing a card prefetches its detail page.
+- **Images:** sized `srcset` 1x/2x, lazy, async-decoded, fixed aspect ratio with a placeholder. Uploads are served through Cloudinary `f_auto,q_auto`; external covers optionally too (`VITE_CLOUDINARY_FETCH`), otherwise as-is with a fallback.
 
 ## Docker
 
@@ -185,7 +195,7 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every push / PR: backend lint, type check, **Jest + Supertest suite** (in-memory MongoDB) and build; frontend lint + build.
+`.github/workflows/ci.yml` runs on every push / PR: backend lint, type check, **Jest + Supertest suite** (in-memory MongoDB) and build; frontend lint, type check, unit tests and build; then Lighthouse CI (mobile + desktop, ≥ 90 on every category).
 
 ## Design
 

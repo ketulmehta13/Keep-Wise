@@ -34,6 +34,15 @@ The API creates the Atlas Vector Search index (`item_embedding`) itself on first
 
 Dashboard → copy **Cloud name**, **API key**, **API secret**. Render's disk is wiped on every deploy, so uploads must live in Cloudinary.
 
+**Image delivery (web, optional).** Uploaded images are already served resized with `f_auto,q_auto` and a 1x/2x `srcset`. To optimise *external* cover images (from saved pages) the same way, set on Vercel:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_CLOUDINARY_CLOUD_NAME` | your cloud name |
+| `VITE_CLOUDINARY_FETCH` | `true` |
+
+Only turn on `VITE_CLOUDINARY_FETCH` after Cloudinary → Settings → Security → **Restricted media types** has **Fetched URL** *unchecked* (new free accounts often have it restricted). If a fetched image fails, the app falls back to the original URL, then to a placeholder, so a wrong setting never shows a broken image. Fetched images count toward the free plan's monthly credits.
+
 ## 3. Render — the API (5 min)
 
 1. Render Dashboard → **New → Blueprint** → connect the GitHub repo → it reads `render.yaml` → **Apply**.
