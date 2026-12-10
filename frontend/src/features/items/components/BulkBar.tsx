@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Button } from '@/components/ui/Button';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
-import { useBulkItems } from '../hooks';
+import { toastUndone, useBulkItems } from '../hooks';
 import type { BulkRequest } from '../types';
 
 function BarButton({ icon: Icon, label, onClick, danger }: { icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }) {
@@ -53,7 +53,7 @@ export function BulkBar({ ids, archived, onDone }: BulkBarProps) {
         setDialog(null);
         onDone();
       },
-      onError: (err) => toast.error(err.message),
+      onError: toastUndone,
     });
 
   return (

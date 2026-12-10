@@ -1,14 +1,16 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Archive, ArchiveRestore, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Play, Sparkles, Star } from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
-import { assetUrl, hostname } from '@/lib/format';
+import { SmartImage } from '@/components/ui/SmartImage';
+import { hostname } from '@/lib/format';
 import { TagChip } from '@/components/ui/TagChip';
 import { Menu, menuItemClass } from '@/components/ui/Menu';
 import type { LibraryLayout } from '@/stores/ui.store';
-import { useUpdateItem } from '../hooks';
+import { toastUndone, usePrefetchItem, useUpdateItem } from '../hooks';
+import { isPlaceholder } from '../optimistic';
 import { useClaudeEnabled } from '@/features/search/hooks';
 import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../types';
 import { TypeIcon } from './TypeIcon';
@@ -52,32 +54,38 @@ function StatusBadge({ status, aiPending, aiWaiting }: { status: ItemStatus; aiP
 }
 
 /** Cover image, or a calm placeholder with the item's type, at a fixed aspect ratio. */
+/** Card image sizes in CSS px (grid cards are ≤ ~480 px wide; list thumbnails 128 px). */
+const THUMB = { grid: { width: 480, height: 270 }, list: { width: 128, height: 80 } } as const;
+
 function Thumbnail({ item, layout }: { item: Item; layout: LibraryLayout }) {
   const [failed, setFailed] = useState(false);
-  const src = failed ? undefined : item.type === 'image' ? assetUrl(item.file?.url) : assetUrl(item.meta.coverImage);
+  const src = failed ? undefined : item.type === 'image' ? item.file?.url : item.meta.coverImage;
   const box = cn(
     'relative shrink-0 overflow-hidden bg-sunken',
     layout === 'grid' ? 'aspect-[16/9] w-full rounded-t-2xl' : 'aspect-[4/3] w-20 rounded-lg sm:aspect-[16/10] sm:w-32',
   );
+  const placeholderIcon =
+    item.type === 'pdf' ? <FileText className="size-8" /> : <TypeIcon type={item.type} className={layout === 'grid' ? 'size-8' : 'size-6'} />;
 
   if (!src) {
     return (
       // On phones (one column) a full 16:9 placeholder is mostly empty space; keep it slim there.
       <div className={cn(box, layout === 'grid' && 'max-sm:aspect-[3/1]', 'grid place-items-center', item.type === 'pdf' ? 'bg-accent-soft text-accent' : 'text-ink-faint')} aria-hidden="true">
-        {item.type === 'pdf' ? <FileText className="size-8" /> : <TypeIcon type={item.type} className={layout === 'grid' ? 'size-8' : 'size-6'} />}
+        {placeholderIcon}
       </div>
     );
   }
   return (
     <div className={box}>
-      <img
+      {/* The icon shows through until the image has loaded. */}
+      <span className="absolute inset-0 grid place-items-center text-ink-faint" aria-hidden="true">
+        {placeholderIcon}
+      </span>
+      <SmartImage
         src={src}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        {...THUMB[layout]}
+        fallback={<FailedThumb onFail={() => setFailed(true)} />}
+        className="relative size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
       />
       {item.type === 'youtube' && (
         <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
@@ -88,6 +96,12 @@ function Thumbnail({ item, layout }: { item: Item; layout: LibraryLayout }) {
       )}
     </div>
   );
+}
+
+/** When every image source fails, fall back to the plain placeholder card. */
+function FailedThumb({ onFail }: { onFail: () => void }) {
+  useEffect(onFail, [onFail]);
+  return null;
 }
 
 /** Favourite / read / archive, tucked into a "⋯" menu so the card stays quiet. */
@@ -158,8 +172,9 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
   const claude = useClaudeEnabled();
   const offline = useOfflineState((s) => s.ids.has(item.id));
   const [faviconFailed, setFaviconFailed] = useState(false);
+  const prefetch = usePrefetchItem();
 
-  const patch = (p: ItemPatch) => update.mutate({ id: item.id, patch: p }, { onError: (err) => toast.error(err.message) });
+  const patch = (p: ItemPatch) => update.mutate({ id: item.id, patch: p }, { onError: toastUndone });
 
   const source = item.meta.siteName ?? hostname(item.url) ?? TYPE_LABELS[item.type];
   const summary = item.summary || item.description || item.excerpt;
@@ -170,8 +185,11 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
   return (
     <article
       aria-labelledby={titleId}
+      // A just-saved card shown before the server answers: visible, not yet clickable.
+      aria-busy={isPlaceholder(item.id) || undefined}
       className={cn(
         'group relative flex w-full rounded-2xl border bg-surface transition-shadow hover:shadow-md',
+        isPlaceholder(item.id) && 'pointer-events-none animate-pulse',
         grid ? 'flex-col' : 'items-center gap-3 p-2.5 sm:gap-4',
         selected ? 'border-accent ring-2 ring-accent/40' : 'border-line',
       )}
@@ -229,6 +247,8 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
         <h3 id={titleId} className={cn('font-semibold leading-snug', grid ? 'line-clamp-2 text-[1.05rem]' : 'line-clamp-2 text-[0.95rem] sm:line-clamp-1')}>
           <Link
             to={`/app/items/${item.id}`}
+            onPointerEnter={() => prefetch(item.id)}
+            onFocus={() => prefetch(item.id)}
             onClick={(e) => {
               if (selectionMode) {
                 e.preventDefault();

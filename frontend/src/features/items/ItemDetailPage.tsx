@@ -11,10 +11,11 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Textarea } from '@/components/ui/Textarea';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
+import { SmartImage } from '@/components/ui/SmartImage';
 import { assetUrl, formatBytes, formatDate, formatDuration, hostname, timeAgo } from '@/lib/format';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
-import { useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
+import { toastUndone, useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
 import { TYPE_LABELS, type Item, type ItemPatch } from './types';
 import { TypeIcon } from './components/TypeIcon';
 import { RelatedItems } from '@/features/discover/RelatedItems';
@@ -74,7 +75,7 @@ function ItemDetail({ item }: { item: Item }) {
   const patch = (p: ItemPatch, success?: string) =>
     update.mutate(
       { id: item.id, patch: p },
-      { onSuccess: () => success && toast.success(success), onError: (err) => toast.error(err.message) },
+      { onSuccess: () => success && toast.success(success), onError: toastUndone },
     );
 
   const source = item.meta.siteName ?? hostname(item.url) ?? TYPE_LABELS[item.type];
@@ -500,10 +501,13 @@ function Media({ item }: { item: Item }) {
   }
   if (item.type === 'image' && item.file) {
     return (
-      <img
-        src={assetUrl(item.file.url)}
+      <SmartImage
+        src={item.file.url}
+        width={960}
+        height={540}
         alt={item.title}
-        className="mx-auto max-h-[75vh] w-auto max-w-full rounded-2xl border border-line object-contain"
+        eager
+        className="mx-auto h-auto max-h-[75vh] w-auto max-w-full rounded-2xl border border-line object-contain"
       />
     );
   }
@@ -527,12 +531,9 @@ function Media({ item }: { item: Item }) {
   }
   if (item.meta.coverImage) {
     return (
-      <img
-        src={assetUrl(item.meta.coverImage)}
-        alt=""
-        referrerPolicy="no-referrer"
-        className="aspect-video w-full rounded-2xl border border-line bg-white object-cover"
-      />
+      <div className="aspect-video w-full overflow-hidden rounded-2xl border border-line bg-sunken">
+        <SmartImage src={item.meta.coverImage} width={960} height={540} eager className="size-full object-cover" />
+      </div>
     );
   }
   return null;
