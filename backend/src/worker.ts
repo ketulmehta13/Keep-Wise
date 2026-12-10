@@ -2,11 +2,13 @@
  * Standalone job worker (production): `npm run worker`.
  * Requires Redis (BullMQ). Run the API with RUN_WORKER_IN_PROCESS=false when using this.
  */
+import './instrument';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { connectDb, disconnectDb } from './config/db';
 import { startWorkers, stopWorkers } from './jobs';
 import { closeRealtime, initRealtimeEmitter } from './realtime';
+import { flushSentry } from './config/sentry';
 
 async function main() {
   if (env.queueDriver !== 'bullmq') {
@@ -23,6 +25,7 @@ async function main() {
     await stopWorkers();
     await closeRealtime();
     await disconnectDb();
+    await flushSentry();
     process.exit(0);
   };
   process.on('SIGINT', () => void shutdown('SIGINT'));

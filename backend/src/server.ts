@@ -1,3 +1,4 @@
+import './instrument';
 import http from 'node:http';
 import { env } from './config/env';
 import { logger } from './config/logger';
@@ -7,6 +8,7 @@ import { startKeepAlive } from './config/keepAlive';
 import { createApp } from './app';
 import { startWorkers, stopWorkers } from './jobs';
 import { closeRealtime, initRealtime } from './realtime';
+import { captureError, flushSentry } from './config/sentry';
 
 async function main() {
   await connectDb();
@@ -27,13 +29,17 @@ async function main() {
       await closeRealtime();
       if (env.runWorkerInProcess) await stopWorkers();
       await disconnectDb();
+      await flushSentry();
       process.exit(0);
     });
     setTimeout(() => process.exit(1), 10_000).unref();
   };
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('unhandledRejection', (err) => logger.error({ err }, 'Unhandled promise rejection'));
+  process.on('unhandledRejection', (err) => {
+    logger.error({ err }, 'Unhandled promise rejection');
+    captureError(err);
+  });
 }
 
 main().catch((err) => {

@@ -6,6 +6,7 @@ import multer from 'multer';
 import { ApiError } from '../utils/ApiError';
 import { logger } from '../config/logger';
 import { env } from '../config/env';
+import { captureError } from '../config/sentry';
 
 export const notFound: RequestHandler = (req, _res, next) => {
   next(ApiError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
@@ -82,6 +83,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
 
   if (apiErr.statusCode >= 500) {
     logger.error({ err, path: req.originalUrl, method: req.method }, 'Unhandled error');
+    captureError(err, { method: req.method, path: req.originalUrl });
   }
 
   const body: ErrorBody = {

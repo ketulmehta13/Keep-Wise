@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import { ACCESS_COOKIE, verifyAccessToken } from '../modules/auth/tokens';
 import { UserModel, type UserRole } from '../modules/users/user.model';
 import { ApiError } from '../utils/ApiError';
+import { setMonitoringUser } from '../config/sentry';
 
 function extractToken(req: Parameters<RequestHandler>[0]): string | undefined {
   const header = req.headers.authorization;
@@ -23,6 +24,7 @@ export const requireAuth: RequestHandler = async (req, _res, next) => {
   if (user.isDisabled) return next(ApiError.forbidden('This account has been disabled'));
 
   req.user = { id: String(user._id), name: user.name, email: user.email, role: user.role };
+  setMonitoringUser(req.user.id); // id only — never the email
   next();
 };
 
