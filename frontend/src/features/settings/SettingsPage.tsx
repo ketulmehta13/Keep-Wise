@@ -1,9 +1,28 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Download, Globe, Moon, ShieldCheck, Smartphone, Sun, Trash2, Users } from 'lucide-react';
+import {
+  Bookmark,
+  Download,
+  Globe,
+  HardDriveDownload,
+  HardDriveUpload,
+  Lock,
+  Mail,
+  Moon,
+  Palette,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Sun,
+  Trash2,
+  User as UserIcon,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
+import { SETTINGS_SECTIONS, availableSections, currentSection, type SettingsSectionId } from '@/lib/settingsSections';
 import { useCollections } from '@/features/collections/hooks';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -33,14 +52,32 @@ import {
 } from '@/features/auth/schemas';
 import type { ThemeMode, User } from '@/types/api';
 
-function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
+const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
+  profile: UserIcon,
+  appearance: Palette,
+  ai: Sparkles,
+  digest: Mail,
+  app: Smartphone,
+  browser: Bookmark,
+  offline: HardDriveDownload,
+  import: HardDriveUpload,
+  sharing: Users,
+  privacy: ShieldCheck,
+  security: Lock,
+};
+
+/** The open section on the right: its title, what it's for, then its settings. */
+function Section({ id, children }: { id: SettingsSectionId; children: ReactNode }) {
+  const meta = SETTINGS_SECTIONS.find((s) => s.id === id)!;
   return (
-    <section id={id} className="grid scroll-mt-24 gap-6 border-b border-line py-8 first:pt-0 last:border-0 md:grid-cols-[220px_1fr]">
-      <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        <p className="mt-1 text-sm text-ink-muted">{description}</p>
-      </div>
-      <div className="max-w-md">{children}</div>
+    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
+      <header className="mb-6 border-b border-line pb-5">
+        <h2 id={`${id}-title`} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
+          {meta.label}
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">{meta.description}</p>
+      </header>
+      <div className="max-w-2xl">{children}</div>
     </section>
   );
 }
@@ -265,70 +302,123 @@ export default function SettingsPage() {
   const claude = useClaudeEnabled();
   const logoutAll = useLogoutAll();
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const sections = availableSections(claude);
+  const active = currentSection(hash, sections);
 
-  // Links from the More menu (e.g. /app/settings#import) land on their section.
+  // A new section starts at the top, with focus on its title for keyboard and screen-reader users.
   useEffect(() => {
-    if (!hash || !user) return;
-    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
-    if (!el) return;
-    el.scrollIntoView({ block: 'start' });
-    const heading = el.querySelector<HTMLElement>('h2');
-    heading?.setAttribute('tabindex', '-1');
-    heading?.focus({ preventScroll: true });
-  }, [hash, user]);
+    if (!user) return;
+    window.scrollTo({ top: 0 });
+    if (hash) document.getElementById(`${active}-title`)?.focus({ preventScroll: true });
+  }, [active, hash, user]);
 
   if (!user) return null;
 
+  const open = (id: SettingsSectionId) => navigate({ hash: id }, { replace: true });
+
   return (
     <PageTransition>
-      <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">Settings</h1>
-      <Section id="profile" title="Profile" description="How you appear to people you share collections with.">
-        <ProfileForm user={user} />
-      </Section>
-      <Section id="appearance" title="Appearance" description="Paper by day, ink by night.">
-        <ThemePicker />
-      </Section>
-      {claude && (
-        <Section id="ai" title="AI" description="What happens to your saves after they’re processed.">
-          <AiConsent user={user} />
-          <AiUsagePanel />
-          <AiPanel />
-        </Section>
-      )}
-      <Section id="digest" title="Weekly digest" description="A short email on your chosen day: new saves, forgotten gems and broken links.">
-        <DigestPanel user={user} />
-      </Section>
-      <Section id="app" title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
-        <InstallPanel />
-      </Section>
-      <Section id="browser" title="Save from your browser" description="Save any page in one click, without copying links.">
-        <BrowserSavePanel />
-      </Section>
-      <Section id="offline" title="Offline reading" description="Your newest unread articles, ready on a flight or underground.">
-        <OfflineSettings />
-      </Section>
-      <Section id="import" title="Import" description="Bring in bookmarks and saves from other apps.">
-        <ImportPanel />
-      </Section>
-      <Section id="export" title="Export" description="Your data is yours — download it any time.">
-        <ExportPanel />
-      </Section>
-      <Section id="sharing" title="Sharing" description="Collections you’ve shared with people or published as a public page.">
-        <SharingPanel />
-      </Section>
-      <Section id="privacy" title="Privacy" description="Who has touched your account, and how to leave with everything.">
-        <PrivacyPanel />
-      </Section>
-      <Section id="security" title="Security" description="Change your password or sign out everywhere.">
-        <PasswordForm />
-        <div className="mt-8 rounded-xl border border-line p-4">
-          <p className="text-sm font-medium">Sign out of all devices</p>
-          <p className="mt-1 text-sm text-ink-muted">Ends every session, including this one.</p>
-          <Button variant="danger" size="sm" className="mt-3" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
-            Sign out everywhere
-          </Button>
+      <h1 className="mb-6 text-3xl font-semibold sm:text-4xl">Settings</h1>
+      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+        {/* Left: every section. Phones and tablets get a sideways-scrolling row instead. */}
+        <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
+          <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+            {sections.map((id) => {
+              const Icon = SECTION_ICONS[id];
+              const current = id === active;
+              return (
+                <li key={id} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => open(id)}
+                    aria-current={current ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                      'max-lg:rounded-full max-lg:border max-lg:border-line max-lg:bg-surface',
+                      current ? 'bg-accent-soft text-accent max-lg:border-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                    )}
+                  >
+                    <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                    {SETTINGS_SECTIONS.find((s) => s.id === id)!.label}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* Right: the open section. */}
+        <div className="min-w-0">
+          {active === 'profile' && (
+            <Section id="profile">
+              <ProfileForm user={user} />
+            </Section>
+          )}
+          {active === 'appearance' && (
+            <Section id="appearance">
+              <ThemePicker />
+            </Section>
+          )}
+          {active === 'ai' && (
+            <Section id="ai">
+              <AiConsent user={user} />
+              <AiUsagePanel />
+              <AiPanel />
+            </Section>
+          )}
+          {active === 'digest' && (
+            <Section id="digest">
+              <DigestPanel user={user} />
+            </Section>
+          )}
+          {active === 'app' && (
+            <Section id="app">
+              <InstallPanel />
+            </Section>
+          )}
+          {active === 'browser' && (
+            <Section id="browser">
+              <BrowserSavePanel />
+            </Section>
+          )}
+          {active === 'offline' && (
+            <Section id="offline">
+              <OfflineSettings />
+            </Section>
+          )}
+          {active === 'import' && (
+            <Section id="import">
+              <h3 className="mb-3 font-sans text-base font-semibold">Import</h3>
+              <ImportPanel />
+              <h3 className="mb-3 mt-10 border-t border-line pt-8 font-sans text-base font-semibold">Export</h3>
+              <ExportPanel />
+            </Section>
+          )}
+          {active === 'sharing' && (
+            <Section id="sharing">
+              <SharingPanel />
+            </Section>
+          )}
+          {active === 'privacy' && (
+            <Section id="privacy">
+              <PrivacyPanel />
+            </Section>
+          )}
+          {active === 'security' && (
+            <Section id="security">
+              <PasswordForm />
+              <div className="mt-8 rounded-xl border border-line p-4">
+                <p className="text-sm font-medium">Sign out of all devices</p>
+                <p className="mt-1 text-sm text-ink-muted">Ends every session, including this one.</p>
+                <Button variant="danger" size="sm" className="mt-3" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
+                  Sign out everywhere
+                </Button>
+              </div>
+            </Section>
+          )}
         </div>
-      </Section>
+      </div>
     </PageTransition>
   );
 }
