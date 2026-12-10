@@ -5,7 +5,9 @@ import {
   MAIN_NAV,
   checklistStatus,
   isActiveSection,
+  isFooterActive,
   moreMenu,
+  sidebarFooter,
   searchPageRedirect,
   searchTarget,
 } from '../src/lib/nav.ts';
@@ -35,6 +37,16 @@ test('More menu holds the moved features; Admin only for admins', () => {
   assert.ok(!user.includes('admin'));
   assert.equal(moreMenu('admin').at(-1)?.to, '/app/admin');
   assert.ok(!moreMenu(undefined).some((i) => i.key === 'admin'));
+});
+
+test('sidebar footer: Settings for everyone, Admin only for admins', () => {
+  assert.deepEqual(sidebarFooter('user').map((i) => i.label), ['Settings']);
+  assert.deepEqual(sidebarFooter(undefined).map((i) => i.label), ['Settings']);
+  assert.deepEqual(sidebarFooter('admin').map((i) => i.to), ['/app/settings', '/app/admin']);
+  assert.equal(isFooterActive('/app/settings', '/app/settings'), true);
+  assert.equal(isFooterActive('/app/admin', '/app/admin/users'), true);
+  assert.equal(isFooterActive('/app/settings', '/app/settingsx'), false);
+  assert.equal(isFooterActive('/app/admin', '/app'), false);
 });
 
 test('old Search page links open the Library filtered by the same words', () => {
