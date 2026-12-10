@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn';
 const BOOKMARK_PATH = 'M0 20a20 20 0 0 1 20-20h128a20 20 0 0 1 20 20v192l-84-52-84 52z';
 const SPARKLE_PATH = 'M84 35c3 25 18 40 43 43-25 3-40 18-43 43-3-25-18-40-43-43 25-3 40-18 43-43z';
 
-export const BRAND = { first: 'Keep', second: 'Wise', tagline: 'Save anything. Find it by meaning.' } as const;
+export const BRAND = { first: 'Keep', second: 'Wise', tagline: 'Save anything. Find it fast.' } as const;
 
 /** Bookmark + sparkle, in brand colours. Used beside the wordmark. */
 export function LogoMark({ className }: { className?: string }) {

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence } from 'framer-motion';
 import {
   Archive,
@@ -26,7 +26,6 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { cn } from '@/lib/cn';
 import { ApiError } from '@/lib/api';
-import { legacySearchRedirect } from '@/lib/nav';
 import { useLayoutStore, useUiStore } from '@/stores/ui.store';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { GettingStarted, SamplesBanner, WelcomePanel } from '@/features/onboarding/Onboarding';
@@ -41,12 +40,10 @@ import { FilterBar } from './components/FilterBar';
 import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
 import type { Item, ItemFilters, ItemType } from './types';
-import { SearchResults } from '@/features/search/SearchResults';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
 import { DailyReviewCard } from '@/features/review/DailyReviewCard';
 import { CollectionSuggestions } from '@/features/discover/CollectionSuggestions';
-import type { SearchMode } from '@/features/search/api';
 
 type View = 'all' | 'favourites' | 'archive' | 'collection';
 
@@ -86,7 +83,6 @@ function dayStart(daysAgo: number): string {
 export default function LibraryPage({ view = 'all' }: { view?: View }) {
   const { collectionId } = useParams();
   const [params, setParams] = useSearchParams();
-  const { pathname, search } = useLocation();
   const collection = useCollection(view === 'collection' ? collectionId : undefined);
   const { data: counts } = useItemCounts();
 
@@ -117,10 +113,6 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
       from: days > 0 ? dayStart(days) : undefined,
     };
   }, [view, collectionId, params]);
-
-  // Library-wide search moved to /app/search; keep old links working.
-  const searchRedirect = view === 'all' ? legacySearchRedirect(pathname, search) : null;
-  if (searchRedirect) return <Navigate to={searchRedirect} replace />;
 
   if (view === 'collection' && collection.isError && !(collection.error instanceof ApiError && collection.error.status === 404)) {
     return (
@@ -193,15 +185,7 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
           </div>
 
           {/* Keyed by filters so selection resets whenever the visible set changes. */}
-          {filters.q ? (
-            <SearchResults
-              filters={{ ...filters, q: filters.q }}
-              mode={(params.get('mode') as SearchMode | null) ?? 'hybrid'}
-              setParam={setParam}
-            />
-          ) : (
-            <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} writable={writable} />
-          )}
+          <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} writable={writable} />
         </>
       )}
     </PageTransition>

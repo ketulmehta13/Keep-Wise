@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, FlaskConical, Plus, Search, Share2, Sparkles, X } from 'lucide-react';
+import { Check, FlaskConical, Plus, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -10,9 +10,6 @@ import { useUiStore } from '@/stores/ui.store';
 import { meKey, useMe } from '@/features/auth/hooks';
 import { useItemCounts } from '@/features/items/hooks';
 import { useAddSamples, useDismissOnboarding, useRemoveSamples, useSampleCount } from './hooks';
-
-/** A query that finds the "spaced repetition" sample by meaning, not by its words. */
-const MEANING_EXAMPLE = 'how do I remember what I read';
 
 /** Shown instead of the empty library on first run: one clear action, plus samples to explore. */
 export function WelcomePanel() {
@@ -124,16 +121,6 @@ export function GettingStarted() {
         <button type="button" onClick={() => setSaveOpen(true)} className={buttonClasses('secondary', 'sm', 'h-9')}>
           <Plus className="size-4" aria-hidden="true" /> Save
         </button>
-      ),
-    },
-    {
-      done: o.searched,
-      title: 'Search by meaning',
-      hint: `Try “${MEANING_EXAMPLE}” — no exact words needed.`,
-      action: (
-        <Link to={`/app/search?q=${encodeURIComponent(MEANING_EXAMPLE)}`} className={buttonClasses('secondary', 'sm', 'h-9')}>
-          <Search className="size-4" aria-hidden="true" /> Try it
-        </Link>
       ),
     },
   ];

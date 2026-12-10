@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router';
+import { createBrowserRouter, Navigate, useLocation } from 'react-router';
+import { searchPageRedirect } from '@/lib/nav';
 import { FullPageLoader, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { ITEM_GRID } from '@/features/items/components/layout';
@@ -20,7 +21,6 @@ const ItemDetailPage = lazy(() => import('@/features/items/ItemDetailPage'));
 const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
-const SearchPage = lazy(() => import('@/features/search/SearchPage'));
 const CollectionsPage = lazy(() => import('@/features/collections/CollectionsPage'));
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
@@ -45,6 +45,11 @@ const inShell = (node: ReactNode) => (
     {node}
   </Suspense>
 );
+
+function SearchPageRedirect() {
+  const { search } = useLocation();
+  return <Navigate to={searchPageRedirect(search)} replace />;
+}
 
 export const router = createBrowserRouter([
   {
@@ -79,14 +84,15 @@ export const router = createBrowserRouter([
                   { index: true, element: inShell(<LibraryPage />) },
                   { path: 'favourites', element: inShell(<LibraryPage view="favourites" />) },
                   { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
-                  { path: 'search', element: inShell(<SearchPage />) },
+                  // The Search page was removed; its links open the Library filtered by the same words.
+                  { path: 'search', element: <SearchPageRedirect /> },
                   { path: 'collections', element: inShell(<CollectionsPage />) },
                   { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
                   { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
                   { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },
                   { path: 'tags', element: inShell(<TagsPage />) },
-                  // Ask My Library was removed; old links land on Search.
-                  { path: 'ask', element: <Navigate to="/app/search" replace /> },
+                  // Ask My Library was removed; old links land on the Library.
+                  { path: 'ask', element: <Navigate to="/app" replace /> },
                   { path: 'share', element: inShell(<SharePage />) },
                   { path: 'review', element: inShell(<ReviewPage />) },
                   { path: 'offline', element: inShell(<OfflinePage />) },

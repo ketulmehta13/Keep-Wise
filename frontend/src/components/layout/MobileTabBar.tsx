@@ -5,7 +5,7 @@ import { useUiStore } from '@/stores/ui.store';
 import { NAV_ICONS } from './navIcons';
 
 // Save sits in the middle of the bar, near where the thumb rests.
-const ORDER = ['library', 'search', 'save', 'collections'] as const;
+const ORDER = ['library', 'save', 'collections'] as const;
 const TABS = ORDER.map((key) => MAIN_NAV.find((n) => n.key === key)!);
 
 /**
@@ -21,7 +21,7 @@ export function MobileTabBar() {
       aria-label="Quick navigation"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className="mx-auto grid max-w-lg grid-cols-3">
         {TABS.map(({ key, label, to }) => {
           const Icon = NAV_ICONS[key];
           if (!to) {

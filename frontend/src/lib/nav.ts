@@ -1,12 +1,11 @@
 // Navigation structure. Pure data and helpers (no React) so Node's test runner can import it.
 
-export type MainNavKey = 'save' | 'library' | 'search' | 'collections';
+export type MainNavKey = 'save' | 'library' | 'collections';
 
 /** The main sections, in order. "save" is a button that opens the Save dialog, not a route. */
 export const MAIN_NAV: ReadonlyArray<{ key: MainNavKey; label: string; to?: string }> = [
   { key: 'save', label: 'Save' },
   { key: 'library', label: 'Library', to: '/app' },
-  { key: 'search', label: 'Search', to: '/app/search' },
   { key: 'collections', label: 'Collections', to: '/app/collections' },
 ];
 
@@ -24,8 +23,6 @@ export function isActiveSection(key: MainNavKey, pathname: string): boolean {
   switch (key) {
     case 'library':
       return /^\/app(\/(favourites|archive|tags|items\/[^/]+(\/read)?))?$/.test(path);
-    case 'search':
-      return path === '/app/search';
     case 'collections':
       return /^\/app\/collections(\/[^/]+)?$/.test(path);
     default:
@@ -50,22 +47,22 @@ export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreM
 }
 
 /**
- * Library-wide search used to live at /app?q=…; it now has its own page. Returns the new
- * URL for an old link, or null when no redirect is needed. Other params (mode, type, tag…) are kept.
+ * The old Search page (/app/search?q=…) now lands on the Library filtered by the same words.
+ * Drops its `mode` param (meaning vs exact words), which the Library doesn't use.
  */
-export function legacySearchRedirect(pathname: string, search: string): string | null {
-  if (pathname.replace(/\/$/, '') !== '/app') return null;
+export function searchPageRedirect(search: string): string {
   const params = new URLSearchParams(search);
-  if (!params.get('q')) return null;
-  return `/app/search?${params.toString()}`;
+  params.delete('mode');
+  const qs = params.toString();
+  return qs ? `/app?${qs}` : '/app';
 }
 
-/** Pages that search within themselves; from anywhere else the top-bar search goes to /app/search. */
-const SCOPED_SEARCH = /^\/app(\/favourites|\/archive|\/collections\/[^/]+|\/search)$/;
+/** Pages that filter within themselves; from anywhere else the top-bar search filters the Library. */
+const SCOPED_SEARCH = /^\/app(\/favourites|\/archive|\/collections\/[^/]+)?$/;
 
 export function searchTarget(pathname: string, current: string, q: string): string {
-  const scoped = SCOPED_SEARCH.test(pathname);
-  const base = scoped ? pathname : '/app/search';
+  const scoped = SCOPED_SEARCH.test(pathname.replace(/\/$/, '') || '/');
+  const base = scoped ? pathname : '/app';
   const next = new URLSearchParams(scoped ? current : undefined);
   if (q) next.set('q', q);
   else next.delete('q');
@@ -76,14 +73,13 @@ export function searchTarget(pathname: string, current: string, q: string): stri
 export interface OnboardingState {
   active: boolean;
   saved: boolean;
-  searched: boolean;
   dismissed: boolean;
 }
 
 /** Whether the getting-started checklist should show, and how far along it is. */
 export function checklistStatus(o: OnboardingState | undefined): { show: boolean; done: number; total: number } {
-  const total = 2;
+  const total = 1;
   if (!o) return { show: false, done: 0, total };
-  const done = [o.saved, o.searched].filter(Boolean).length;
+  const done = [o.saved].filter(Boolean).length;
   return { show: o.active && !o.dismissed && done < total, done, total };
 }
