@@ -39,7 +39,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <PanelLeftClose className="size-5" aria-hidden="true" />
         </button>
       </div>
-      <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3">
+      <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 [scrollbar-width:thin]">
         <ul className="flex flex-col gap-0.5">
           {MAIN_NAV.map(({ key, label, to }) => {
             const Icon = NAV_ICONS[key];
@@ -57,7 +57,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                    'flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                     active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                   )}
                 >
@@ -101,7 +101,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                         onClick={onNavigate}
                         aria-current={viewActive ? 'page' : undefined}
                         className={cn(
-                          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                          'flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                           viewActive ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                         )}
                       >
@@ -130,7 +130,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors pointer-coarse:min-h-11',
+                      'flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors pointer-coarse:min-h-11',
                       active ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                     )}
                   >
@@ -144,7 +144,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </nav>
       {/* Pinned to the bottom: Settings for everyone, Admin only for admins. */}
-      <nav aria-label="Account" className="border-t border-line pt-3">
+      <nav aria-label="Account" className="border-t border-line pt-2">
         <ul className="flex flex-col gap-0.5">
           {sidebarFooter(user?.role).map(({ key, label, to }) => {
             const Icon = MORE_ICONS[key];
@@ -156,7 +156,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   onClick={onNavigate}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                    'flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                     active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                   )}
                 >

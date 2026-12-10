@@ -22,7 +22,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { SETTINGS_SECTIONS, availableSections, currentSection, type SettingsSectionId } from '@/lib/settingsSections';
+import { SETTINGS_SECTIONS, availableSections, currentSection, groupedSections, type SettingsSectionId } from '@/lib/settingsSections';
 import { useCollections } from '@/features/collections/hooks';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -319,32 +319,40 @@ export default function SettingsPage() {
 
   return (
     <PageTransition>
-      <h1 className="mb-6 text-3xl font-semibold sm:text-4xl">Settings</h1>
-      <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
+      <h1 className="mb-6 text-3xl font-semibold sm:mb-8 sm:text-4xl">Settings</h1>
+      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
         {/* Left: every section. Phones and tablets get a sideways-scrolling row instead. */}
         <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
-          <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-0.5 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
-            {sections.map((id) => {
-              const Icon = SECTION_ICONS[id];
-              const current = id === active;
-              return (
-                <li key={id} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => open(id)}
-                    aria-current={current ? 'page' : undefined}
-                    className={cn(
-                      'flex min-h-10 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors pointer-coarse:min-h-11',
-                      'max-lg:rounded-full max-lg:border max-lg:border-line max-lg:bg-surface',
-                      current ? 'bg-accent-soft text-accent max-lg:border-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
-                    )}
-                  >
-                    <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                    {SETTINGS_SECTIONS.find((s) => s.id === id)!.label}
-                  </button>
-                </li>
-              );
-            })}
+          <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-4 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+            {/* Grouped under small headings on a computer; one swipeable row of pills on phones. */}
+            {groupedSections(sections).map((group) => (
+              <li key={group.id} className="contents lg:block">
+                <p className="hidden px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint lg:block">{group.label}</p>
+                <ul className="contents lg:flex lg:flex-col lg:gap-0.5">
+                  {group.ids.map((id) => {
+                    const Icon = SECTION_ICONS[id];
+                    const current = id === active;
+                    return (
+                      <li key={id} className="shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => open(id)}
+                          aria-current={current ? 'page' : undefined}
+                          className={cn(
+                            'flex min-h-9 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                            'max-lg:rounded-full max-lg:border max-lg:border-line max-lg:bg-surface',
+                            current ? 'bg-accent-soft text-accent max-lg:border-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                          )}
+                        >
+                          <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                          {SETTINGS_SECTIONS.find((s) => s.id === id)!.label}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
           </ul>
         </nav>
 
