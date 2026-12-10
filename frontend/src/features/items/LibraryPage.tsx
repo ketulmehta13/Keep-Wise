@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AnimatePresence } from 'framer-motion';
 import {
   Archive,
   BookmarkPlus,
   CheckSquare,
   FolderSearch,
+  LayoutGrid,
+  List,
   Pencil,
+  Plus,
   Share2,
   SearchX,
   Star,
@@ -22,6 +25,12 @@ import { Button, buttonClasses } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { cn } from '@/lib/cn';
+import { ApiError } from '@/lib/api';
+import { legacySearchRedirect } from '@/lib/nav';
+import { useLayoutStore, useUiStore } from '@/stores/ui.store';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { GettingStarted, SamplesBanner, WelcomePanel } from '@/features/onboarding/Onboarding';
+import { LibraryTabs } from './components/LibraryTabs';
 import { useMe } from '@/features/auth/hooks';
 import { useCollection, useDeleteCollection } from '@/features/collections/hooks';
 import { CollectionDialog } from '@/features/collections/CollectionDialog';
@@ -77,7 +86,9 @@ function dayStart(daysAgo: number): string {
 export default function LibraryPage({ view = 'all' }: { view?: View }) {
   const { collectionId } = useParams();
   const [params, setParams] = useSearchParams();
+  const { pathname, search } = useLocation();
   const collection = useCollection(view === 'collection' ? collectionId : undefined);
+  const { data: counts } = useItemCounts();
 
   const setParam = useCallback(
     (key: string, value: string | null) =>
@@ -107,6 +118,21 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
     };
   }, [view, collectionId, params]);
 
+  // Library-wide search moved to /app/search; keep old links working.
+  const searchRedirect = view === 'all' ? legacySearchRedirect(pathname, search) : null;
+  if (searchRedirect) return <Navigate to={searchRedirect} replace />;
+
+  if (view === 'collection' && collection.isError && !(collection.error instanceof ApiError && collection.error.status === 404)) {
+    return (
+      <ErrorState
+        title="Couldn’t load this collection"
+        error={collection.error}
+        onRetry={() => void collection.refetch()}
+        retrying={collection.isFetching}
+      />
+    );
+  }
+
   if (view === 'collection' && collection.isError) {
     return (
       <EmptyState
@@ -123,7 +149,10 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
   }
 
   const writable = view !== 'collection' || (collection.data ? canEdit(collection.data) : false);
-  const showQuickAdd = view !== 'archive' && writable;
+  const home = view === 'all' && !params.toString();
+  // A brand-new, empty library gets the welcome screen with one clear action instead.
+  const firstRun = home && counts?.all === 0;
+  const showQuickAdd = view !== 'archive' && writable && !firstRun;
 
   return (
     <PageTransition>
@@ -139,27 +168,41 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
         </div>
       )}
 
-      {view === 'all' && !params.toString() && (
+      {/* The welcome screen is step one; the checklist takes over once something is saved. */}
+      {home && !firstRun && (
         <>
-          <DailyReviewCard />
-          <ResurfaceCard />
-          <CollectionSuggestions />
+          <GettingStarted />
+          <SamplesBanner />
         </>
       )}
 
-      <div className="mb-5">
-        <FilterBar params={params} setParam={setParam} />
-      </div>
-
-      {/* Keyed by filters so selection resets whenever the visible set changes. */}
-      {filters.q ? (
-        <SearchResults
-          filters={{ ...filters, q: filters.q }}
-          mode={(params.get('mode') as SearchMode | null) ?? 'hybrid'}
-          setParam={setParam}
-        />
+      {firstRun ? (
+        <WelcomePanel />
       ) : (
-        <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} />
+        <>
+          {home && (
+            <>
+              <DailyReviewCard />
+              <ResurfaceCard />
+              <CollectionSuggestions />
+            </>
+          )}
+
+          <div className="mb-5">
+            <FilterBar params={params} setParam={setParam} />
+          </div>
+
+          {/* Keyed by filters so selection resets whenever the visible set changes. */}
+          {filters.q ? (
+            <SearchResults
+              filters={{ ...filters, q: filters.q }}
+              mode={(params.get('mode') as SearchMode | null) ?? 'hybrid'}
+              setParam={setParam}
+            />
+          ) : (
+            <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} writable={writable} />
+          )}
+        </>
       )}
     </PageTransition>
   );
@@ -183,6 +226,9 @@ function ViewHeader({ view }: { view: Exclude<View, 'collection'> }) {
           {counts.all} saved · {counts.unread} unread
         </p>
       )}
+      <div className="mt-5">
+        <LibraryTabs />
+      </div>
     </header>
   );
 }
@@ -269,11 +315,15 @@ function CollectionHeader({ collection }: { collection: Collection | undefined }
 
 interface LibraryBodyProps {
   view: View;
+  writable: boolean;
   filters: ItemFilters;
   setParam: (key: string, value: string | null) => void;
 }
 
-function LibraryBody({ view, filters, setParam }: LibraryBodyProps) {
+function LibraryBody({ view, filters, setParam, writable }: LibraryBodyProps) {
+  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
+  const layout = useLayoutStore((s) => s.layout);
+  const setLayout = useLayoutStore((s) => s.setLayout);
   const [selection, setSelection] = useState<Set<string>>(() => new Set());
   const [selectionMode, setSelectionMode] = useState(false);
   const [visible, setVisible] = useState<Item[]>([]);
@@ -320,7 +370,22 @@ function LibraryBody({ view, filters, setParam }: LibraryBodyProps) {
       }
     />
   ) : view === 'collection' ? (
-    <EmptyState icon={BookmarkPlus} title="This collection is empty" description="Save something above, or move items here from your library." />
+    <EmptyState
+      icon={BookmarkPlus}
+      title="This collection is empty"
+      description={
+        writable
+          ? 'Save something here, or select items in your library and move them in.'
+          : 'Nothing has been added yet. New items will appear here as soon as someone saves them.'
+      }
+      action={
+        writable ? (
+          <Button onClick={() => setSaveOpen(true)}>
+            <Plus className="size-4" aria-hidden="true" /> Save to this collection
+          </Button>
+        ) : undefined
+      }
+    />
   ) : (
     <EmptyState icon={VIEWS[view].icon} title={VIEWS[view].empty} description={VIEWS[view].hint} />
   );
@@ -331,6 +396,29 @@ function LibraryBody({ view, filters, setParam }: LibraryBodyProps) {
         {filters.q && <ActiveChip label={`“${filters.q}”`} kind="Search" onClear={() => setParam('q', null)} />}
         {filters.tag && <ActiveChip label={`#${filters.tag}`} kind="Tag" onClear={() => setParam('tag', null)} />}
         <div className="ml-auto flex items-center gap-2">
+          <div role="group" aria-label="Layout" className="flex rounded-lg border border-line bg-surface p-0.5">
+            {(
+              [
+                ['grid', 'Grid view', LayoutGrid],
+                ['list', 'List view', List],
+              ] as const
+            ).map(([value, label, Icon]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={layout === value}
+                aria-label={label}
+                title={label}
+                onClick={() => setLayout(value)}
+                className={cn(
+                  'grid size-9 place-items-center rounded-md transition-colors pointer-coarse:size-10',
+                  layout === value ? 'bg-sunken text-ink' : 'text-ink-muted hover:text-ink',
+                )}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
           {active && visible.length > 0 && (
             <Button
               variant="ghost"
@@ -356,6 +444,7 @@ function LibraryBody({ view, filters, setParam }: LibraryBodyProps) {
 
       <div className={cn(active && 'pb-28')}>
         <ItemGrid
+          layout={layout}
           filters={filters}
           selection={selection}
           selectionMode={active}
