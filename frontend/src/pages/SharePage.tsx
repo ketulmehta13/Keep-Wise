@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { FileText, Image as ImageIcon, Link2, Share2, StickyNote } from 'lucide-react';
+import { CheckCircle2, ExternalLink, FileText, Image as ImageIcon, Link2, Share2, StickyNote } from 'lucide-react';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Button } from '@/components/ui/Button';
@@ -20,8 +20,9 @@ const URL_RE = /https?:\/\/[^\s<>"']+/i;
 /**
  * Landing screen for the PWA share target: Android / desktop "Share → KeepWise"
  * opens here with the shared link, text or file, ready to save in one tap.
+ * `popup`: the bookmarklet / browser extension window, which closes itself after saving.
  */
-export default function SharePage() {
+export default function SharePage({ popup = false }: { popup?: boolean }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const create = useCreateItem();
@@ -41,6 +42,8 @@ export default function SharePage() {
   const [note, setNote] = useState(extra && extra !== sharedTitle ? extra : '');
   const [body, setBody] = useState(link ? '' : [sharedTitle, sharedText].filter(Boolean).join('\n'));
   const [collectionId, setCollectionId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ item: Item; duplicate: boolean } | null>(null);
+  const source = popup ? 'extension' : 'share';
 
   useEffect(() => {
     if (!expectsFile || loaded.current) return;
@@ -54,8 +57,19 @@ export default function SharePage() {
   const kind = file ? 'file' : link ? 'link' : body.trim() ? 'note' : null;
   const busy = create.isPending || upload.isPending;
 
+  // The popup says so and closes itself; the full app opens the saved item.
+  useEffect(() => {
+    if (!saved || saved.duplicate) return;
+    const t = setTimeout(() => window.close(), 1500);
+    return () => clearTimeout(t);
+  }, [saved]);
+
   const done = (item: Item, duplicateOf?: { id: string; title: string } | null) => {
     void clearSharedFile();
+    if (popup) {
+      setSaved({ item, duplicate: !!duplicateOf });
+      return;
+    }
     if (duplicateOf) toast.warning('You’ve saved this link before', { description: duplicateOf.title });
     else toast.success('Saved to KeepWise');
     navigate(`/app/items/${item.id}`, { replace: true });
@@ -70,14 +84,14 @@ export default function SharePage() {
         toast.error(problem);
         return;
       }
-      upload.mutate({ file, title: title.trim() || undefined, collectionId, source: 'share' }, { onSuccess: (item) => done(item), onError: fail });
+      upload.mutate({ file, title: title.trim() || undefined, collectionId, source }, { onSuccess: (item) => done(item), onError: fail });
     } else if (link) {
       create.mutate(
-        { input: link, title: title.trim() || undefined, note: note.trim() || undefined, collectionId, source: 'share' },
+        { input: link, title: title.trim() || undefined, note: note.trim() || undefined, collectionId, source },
         { onSuccess: (r) => done(r.item, r.duplicateOf), onError: fail },
       );
     } else if (body.trim()) {
-      create.mutate({ input: body.trim(), collectionId, source: 'share' }, { onSuccess: (r) => done(r.item), onError: fail });
+      create.mutate({ input: body.trim(), collectionId, source }, { onSuccess: (r) => done(r.item), onError: fail });
     }
   };
 
@@ -89,13 +103,35 @@ export default function SharePage() {
     );
   }
 
+  if (saved) {
+    return (
+      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 py-16 text-center" role="status">
+        <CheckCircle2 className="size-10 text-success" aria-hidden="true" />
+        <p className="font-display text-xl">{saved.duplicate ? 'You’ve saved this before' : 'Saved to KeepWise'}</p>
+        <p className="line-clamp-2 text-sm text-ink-muted">{saved.item.title || hostname(saved.item.url) || 'Note'}</p>
+        <div className="mt-2 flex gap-2">
+          <a href={`/app/items/${saved.item.id}`} target="_blank" rel="noopener" className="inline-flex h-10 items-center gap-2 rounded-lg border border-line bg-surface px-4 text-sm hover:bg-sunken">
+            <ExternalLink className="size-4" aria-hidden="true" /> Open
+          </a>
+          <Button variant="ghost" onClick={() => window.close()}>
+            Close
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!kind) {
     return (
       <EmptyState
         icon={Share2}
         title={params.get('error') ? 'That share didn’t come through' : 'Nothing was shared'}
-        description="Use your device’s Share menu and pick KeepWise to save links, text, screenshots or PDFs here."
-        action={<Button onClick={() => navigate('/app')}>Go to library</Button>}
+        description={
+          popup
+            ? 'Open a web page, then click the KeepWise button or bookmarklet to save it.'
+            : 'Use your device’s Share menu and pick KeepWise to save links, text, screenshots or PDFs here.'
+        }
+        action={popup ? <Button onClick={() => window.close()}>Close</Button> : <Button onClick={() => navigate('/app')}>Go to library</Button>}
       />
     );
   }
@@ -105,7 +141,7 @@ export default function SharePage() {
   return (
     <PageTransition>
       <div className="mx-auto max-w-xl">
-        <h1 className="mb-6 text-3xl font-semibold">Save to KeepWise</h1>
+        <h1 className={popup ? 'mb-4 text-2xl font-semibold' : 'mb-6 text-3xl font-semibold'}>Save to KeepWise</h1>
         <form
           className="flex flex-col gap-5 rounded-2xl border border-line bg-surface p-4 sm:p-6"
           onSubmit={(e) => {
@@ -134,7 +170,8 @@ export default function SharePage() {
               variant="ghost"
               onClick={() => {
                 void clearSharedFile();
-                navigate('/app', { replace: true });
+                if (popup) window.close();
+                else navigate('/app', { replace: true });
               }}
             >
               Cancel

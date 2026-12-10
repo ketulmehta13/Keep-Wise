@@ -23,6 +23,7 @@ import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel'
 import { promptInstall, usePwaStore } from '@/lib/pwa';
 import { clearOfflineData } from '@/lib/offline';
 import { OfflineSettings } from '@/features/offline/OfflineSettings';
+import { BrowserSavePanel } from './BrowserSavePanel';
 import { useChangePassword, useLogoutAll, useMe, useUpdateMe } from '@/features/auth/hooks';
 import {
   changePasswordSchema,
@@ -299,6 +300,9 @@ export default function SettingsPage() {
       </Section>
       <Section id="app" title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
         <InstallPanel />
+      </Section>
+      <Section id="browser" title="Save from your browser" description="Save any page in one click, without copying links.">
+        <BrowserSavePanel />
       </Section>
       <Section id="offline" title="Offline reading" description="Your newest unread articles, ready on a flight or underground.">
         <OfflineSettings />

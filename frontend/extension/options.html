@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>KeepWise options</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; min-width: 340px; color: #1c1917; }
+      label { display: block; font-weight: 600; margin-bottom: 6px; }
+      input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #d6d3d1; border-radius: 8px; font: inherit; }
+      button { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 8px; background: #c2410c; color: #fff; font: inherit; cursor: pointer; }
+      p { color: #57534e; margin: 6px 0 0; }
+      #status { color: #15803d; }
+    </style>
+  </head>
+  <body>
+    <form id="form">
+      <label for="url">KeepWise address</label>
+      <input id="url" type="url" required placeholder="https://keep-wise.vercel.app" />
+      <p>Only change this if you use your own KeepWise server.</p>
+      <button type="submit">Save</button>
+      <span id="status" role="status"></span>
+    </form>
+    <script src="config.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

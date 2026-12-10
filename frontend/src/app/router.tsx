@@ -26,6 +26,7 @@ const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
 const TrashPage = lazy(() => import('@/features/trash/TrashPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'));
+const ClipPage = lazy(() => import('@/pages/ClipPage'));
 const SharePage = lazy(() => import('@/pages/SharePage'));
 const PrivacyPage = lazy(() => import('@/pages/PrivacyPage'));
 const InvitePage = lazy(() => import('@/pages/InvitePage'));
@@ -74,6 +75,8 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          // The bookmarklet / extension popup: no sidebar or tab bar.
+          { path: '/app/clip', element: page(<ClipPage />) },
           {
             path: '/app',
             element: page(<AppShell />),
