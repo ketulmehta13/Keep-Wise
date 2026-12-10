@@ -11,6 +11,7 @@ import type { SearchQuery } from '../search/search.schema';
 import { getLlm } from '../../services/ai';
 import { markStep } from '../onboarding/onboarding.service';
 import { aiEnabledForUser } from '../../services/ai/policy';
+import { checkQuota } from '../../services/ai/limits';
 import { AiPermanentError, type ChatSource } from '../../services/ai/types';
 
 const MAX_SOURCES = 8;
@@ -29,14 +30,23 @@ const chatLimiter = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: 'd
 export const chatRouter = Router();
 
 /**
- * Ask My Library (RAG): hybrid search picks the most relevant saved items, then Claude
- * answers using only those items and cites them.
+ * Ask My Library (RAG): hybrid search picks the most relevant saved items, then the AI
+ * model answers using only those items and cites them. Limited per day (AI_DAILY_ASK_LIMIT).
  */
 chatRouter.post('/', requireAuth, chatLimiter, validate({ body: chatSchema }), async (req: Request<Record<string, string>, unknown, ChatBody>, res: Response) => {
   const llm = getLlm();
-  if (!llm) throw new ApiError(503, 'Ask My Library needs Claude — add ANTHROPIC_API_KEY on the server.', 'AI_DISABLED');
+  if (!llm) throw new ApiError(503, 'Ask My Library needs an AI model — add GEMINI_API_KEY (or ANTHROPIC_API_KEY) on the server.', 'AI_DISABLED');
   const userId = req.user!.id;
   if (!(await aiEnabledForUser(userId))) throw new ApiError(403, 'AI is turned off for your account (Settings → AI).', 'AI_OPTED_OUT');
+
+  const quota = await checkQuota(userId, 'chat');
+  if (!quota.allowed) {
+    const message =
+      quota.reason === 'global'
+        ? 'KeepWise has used all of today’s AI questions. Try again after the reset.'
+        : `You’ve asked ${quota.limit} questions today, the daily limit. Try again after the reset.`;
+    throw new ApiError(429, message, 'AI_LIMIT', { resetsAt: quota.retryAt?.toISOString() ?? null, limit: quota.limit });
+  }
 
   const found = await searchItems(userId, { q: req.body.question, mode: 'hybrid' } as SearchQuery);
   const ranked = found.items.slice(0, MAX_SOURCES);

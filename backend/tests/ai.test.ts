@@ -111,14 +111,34 @@ describe('AI enrichment', () => {
     expect(embed).toHaveBeenCalled();
   });
 
-  it('re-runs enrichment when a note is reprocessed', async () => {
+  it('never re-summarises unchanged content, but does once it changes', async () => {
     analyze.mockResolvedValue({ summary: 'v1', category: 'Personal', tags: [] });
     const { agent } = await signUp(app);
     const item = await saveNote(agent, 'Thoughts about my week and what to plan next.');
+    expect(analyze).toHaveBeenCalledTimes(1);
+
+    // Reprocessing unchanged content is answered from the content-hash cache.
     analyze.mockResolvedValue({ summary: 'v2', category: 'Personal', tags: [] });
     await agent.post(`/api/items/${item.id}/reprocess`).expect(200);
     await waitForQueueIdle();
+    expect(analyze).toHaveBeenCalledTimes(1);
+    expect((await agent.get(`/api/items/${item.id}`)).body.item).toMatchObject({ summary: 'v1', aiStatus: 'done' });
+
+    // Changed content is analysed again.
+    await ItemModel.updateOne({ _id: item.id }, { $set: { content: 'Completely new plans for the month ahead and beyond.' } });
+    await agent.post(`/api/items/${item.id}/reprocess`).expect(200);
+    await waitForQueueIdle();
+    expect(analyze).toHaveBeenCalledTimes(2);
     expect((await agent.get(`/api/items/${item.id}`)).body.item.summary).toBe('v2');
+  });
+
+  it('reuses the analysis of identical content saved before', async () => {
+    analyze.mockResolvedValue({ summary: 'Weekly plan.', category: 'Personal', tags: ['planning'] });
+    const { agent } = await signUp(app);
+    await saveNote(agent, 'Thoughts about my week and what to plan next.');
+    const twin = await saveNote(agent, 'Thoughts about my week and what to plan next.');
+    expect(analyze).toHaveBeenCalledTimes(1);
+    expect(twin).toMatchObject({ summary: 'Weekly plan.', aiStatus: 'done', tags: ['planning'] });
   });
 
   it('reports AI status without exposing keys', async () => {

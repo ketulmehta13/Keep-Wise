@@ -329,13 +329,16 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
 /** Re-runs the processing pipeline, e.g. after a failure or when a page has changed. */
 export async function reprocessItem(userId: string, id: string): Promise<ItemDTO> {
   const item = await loadItem(id, userId, 'editor');
-  if (item.type === 'note') {
-    // Notes have nothing to fetch: just re-run AI enrichment.
+  // Notes have nothing to fetch, and a ready item whose summary is pending or failed only
+  // needs the AI step again: re-run enrichment, not the whole pipeline.
+  const aiOnly = item.type === 'note' || (item.status === 'ready' && (item.aiStatus === 'pending' || item.aiStatus === 'failed'));
+  if (aiOnly) {
     if (!aiActive()) throw ApiError.badRequest('AI is not configured');
     if (item.isPrivate) throw ApiError.badRequest('Private notes aren’t processed by AI');
     if (!(await aiEnabledForUser(String(item.userId)))) throw ApiError.badRequest('AI is turned off in Settings');
     item.aiStatus = 'pending';
     item.aiError = undefined;
+    item.aiRetryAt = undefined;
     await item.save();
     enqueueItem(String(item._id), 'enrich');
     announce(item, 'updated');
