@@ -334,6 +334,8 @@ export const ItemCard = memo(function ItemCard({ item, selected, dragSelection, 
           className={cn(
             'pointer-events-none absolute inset-x-3 top-full z-40 mt-1 hidden rounded-xl border border-line bg-surface p-3 text-sm leading-relaxed text-ink-muted opacity-0 shadow-lg transition-opacity duration-150',
             'pointer-fine:block pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-500 pointer-fine:group-has-[a:focus-visible]:opacity-100',
+            // Never on top of the card's own ⋯ menu.
+            'group-has-[[aria-expanded=true]]:hidden!',
           )}
         >
           <p className="line-clamp-5">{summary}</p>
