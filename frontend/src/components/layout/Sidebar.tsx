@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
-import { Fragment } from 'react';
+import { Fragment, useEffect } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { LIBRARY_VIEWS, MAIN_NAV, isActiveSection, isFooterActive, isSidebarLibraryActive, sidebarFooter, sidebarMore } from '@/lib/nav';
 import { useMe } from '@/features/auth/hooks';
 import { LIBRARY_VIEW_ICONS, MORE_ICONS, NAV_ICONS } from './navIcons';
-import { useUiStore } from '@/stores/ui.store';
+import { useSidebarPrefs, useUiStore } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
 import { SidebarCollections } from '@/features/collections/SidebarCollections';
 import { Logo } from './Logo';
@@ -15,6 +16,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { pathname } = useLocation();
   const setSaveOpen = useUiStore((s) => s.setSaveOpen);
   const { data: user } = useMe();
+  const collectionsOpen = useSidebarPrefs((s) => s.collectionsOpen);
+  const setCollectionsOpen = useSidebarPrefs((s) => s.setCollectionsOpen);
+  // Inside a collection, show where you are.
+  const inCollection = /^\/app\/collections\/[^/]+/.test(pathname);
+  useEffect(() => {
+    if (inCollection) setCollectionsOpen(true);
+  }, [inCollection, setCollectionsOpen]);
 
   return (
     <div className="flex h-full flex-col gap-4 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -47,10 +55,13 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             const active = key === 'library' ? isSidebarLibraryActive(pathname) : isActiveSection(key, pathname);
             return (
               <Fragment key={key}>
-              <li>
+              <li className={key === 'collections' ? 'relative' : undefined}>
                 <Link
                   to={to}
-                  onClick={onNavigate}
+                  onClick={() => {
+                    if (key === 'collections') setCollectionsOpen(true);
+                    onNavigate?.();
+                  }}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
@@ -62,8 +73,28 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   {key === 'library' && counts && counts.all > 0 && (
                     <span className="text-xs font-normal tabular-nums text-ink-faint">{counts.all}</span>
                   )}
+                  {/* Room for the dropdown arrow, which sits on top of the link. */}
+                  {key === 'collections' && <span className="w-8" aria-hidden="true" />}
                 </Link>
+                {key === 'collections' && (
+                  <button
+                    type="button"
+                    onClick={() => setCollectionsOpen(!collectionsOpen)}
+                    aria-expanded={collectionsOpen}
+                    aria-controls="sidebar-collections"
+                    aria-label={collectionsOpen ? 'Hide your collections' : 'Show your collections'}
+                    title={collectionsOpen ? 'Hide your collections' : 'Show your collections'}
+                    className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-ink-muted hover:bg-sunken hover:text-ink pointer-coarse:size-10"
+                  >
+                    <ChevronDown className={cn('size-4 transition-transform', collectionsOpen && 'rotate-180')} aria-hidden="true" />
+                  </button>
+                )}
               </li>
+              {key === 'collections' && collectionsOpen && (
+                <li id="sidebar-collections">
+                  <SidebarCollections onNavigate={onNavigate} />
+                </li>
+              )}
               {/* Favourites, Archive and Tags: the Library's other pages, right under it. */}
               {key === 'library' &&
                 LIBRARY_VIEWS.map((v) => {
@@ -92,7 +123,6 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             );
           })}
         </ul>
-        <SidebarCollections onNavigate={onNavigate} />
         <div>
           <h2 className="px-3 pb-1 font-sans text-xs font-semibold uppercase tracking-wider text-ink-muted">More</h2>
           <ul className="flex flex-col gap-0.5">

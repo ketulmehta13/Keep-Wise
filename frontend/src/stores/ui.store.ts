@@ -27,3 +27,14 @@ interface LayoutState {
 export const useLayoutStore = create<LayoutState>()(
   persist((set) => ({ layout: 'grid', setLayout: (layout) => set({ layout }) }), { name: 'kw-layout' }),
 );
+
+interface SidebarPrefs {
+  /** The Collections dropdown in the sidebar. Closed by default to save space. */
+  collectionsOpen: boolean;
+  setCollectionsOpen: (open: boolean) => void;
+}
+
+/** Sidebar choices remembered on this device. */
+export const useSidebarPrefs = create<SidebarPrefs>()(
+  persist((set) => ({ collectionsOpen: false, setCollectionsOpen: (collectionsOpen) => set({ collectionsOpen }) }), { name: 'kw-sidebar' }),
+);

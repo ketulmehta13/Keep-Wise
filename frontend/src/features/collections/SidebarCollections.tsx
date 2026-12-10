@@ -8,42 +8,21 @@ import { useCollectionDrop } from './useCollectionDrop';
 import type { Collection } from './types';
 import { CollectionDialog } from './CollectionDialog';
 
+/** The Collections dropdown in the sidebar: your collections (drop targets for dragged cards) and "New collection". */
 export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) {
   const { data: collections, isPending, isError } = useCollections();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
 
   return (
-    <div>
-      <div className="flex items-center justify-between px-3 pb-1">
-        <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-ink-muted">Collections</h2>
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="-mr-2 grid size-9 place-items-center pointer-coarse:size-11 rounded-lg text-ink-muted hover:bg-sunken hover:text-ink"
-          aria-label="New collection"
-          title="New collection"
-        >
-          <Plus className="size-4" aria-hidden="true" />
-        </button>
-      </div>
-
+    <div className="ml-4 border-l border-line pl-2">
       {isPending ? (
         <div className="flex flex-col gap-2 px-3 py-1" aria-hidden="true">
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-5 w-2/3" />
-          <Skeleton className="h-5 w-1/2" />
         </div>
       ) : isError ? (
-        <p className="px-3 text-sm text-danger">Couldn’t load collections.</p>
-      ) : collections.length === 0 ? (
-        <button
-          type="button"
-          onClick={() => setCreating(true)}
-          className="mx-3 text-left text-sm text-ink-muted underline-offset-4 hover:text-accent hover:underline"
-        >
-          Create your first collection
-        </button>
+        <p className="px-3 py-1 text-sm text-danger">Couldn’t load collections.</p>
       ) : (
         <ul className="flex flex-col gap-0.5">
           {collections.map((c) => (
@@ -51,6 +30,14 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
           ))}
         </ul>
       )}
+      <button
+        type="button"
+        onClick={() => setCreating(true)}
+        className="mt-0.5 flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink-muted transition-colors hover:bg-sunken hover:text-ink pointer-coarse:min-h-11"
+      >
+        <Plus className="size-[18px] shrink-0" aria-hidden="true" />
+        New collection
+      </button>
 
       <CollectionDialog
         open={creating}
