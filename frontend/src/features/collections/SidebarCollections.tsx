@@ -33,7 +33,7 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
       <button
         type="button"
         onClick={() => setCreating(true)}
-        className="mt-0.5 flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink-muted transition-colors hover:bg-sunken hover:text-ink pointer-coarse:min-h-11"
+        className="mt-0.5 flex min-h-9 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-sm text-ink-muted transition-colors hover:bg-sunken hover:text-ink pointer-coarse:min-h-11"
       >
         <Plus className="size-[18px] shrink-0" aria-hidden="true" />
         New collection
@@ -61,7 +61,7 @@ function SidebarCollection({ c, onNavigate }: { c: Collection; onNavigate?: () =
         onClick={onNavigate}
         className={({ isActive }) =>
           cn(
-            'flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
+            'flex min-h-9 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
             isActive ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
             isOver && 'bg-accent-soft text-accent ring-2 ring-accent',
           )
