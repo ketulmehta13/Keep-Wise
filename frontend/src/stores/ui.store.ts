@@ -32,9 +32,20 @@ interface SidebarPrefs {
   /** The Collections dropdown in the sidebar. Closed by default to save space. */
   collectionsOpen: boolean;
   setCollectionsOpen: (open: boolean) => void;
+  /** Desktop: the sidebar is hidden (closed from beside the logo, reopened from the top bar). */
+  collapsed: boolean;
+  setCollapsed: (collapsed: boolean) => void;
 }
 
 /** Sidebar choices remembered on this device. */
 export const useSidebarPrefs = create<SidebarPrefs>()(
-  persist((set) => ({ collectionsOpen: false, setCollectionsOpen: (collectionsOpen) => set({ collectionsOpen }) }), { name: 'kw-sidebar' }),
+  persist(
+    (set) => ({
+      collectionsOpen: false,
+      setCollectionsOpen: (collectionsOpen) => set({ collectionsOpen }),
+      collapsed: false,
+      setCollapsed: (collapsed) => set({ collapsed }),
+    }),
+    { name: 'kw-sidebar' },
+  ),
 );

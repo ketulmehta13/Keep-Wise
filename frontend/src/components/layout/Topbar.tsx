@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { Menu } from 'lucide-react';
-import { useUiStore } from '@/stores/ui.store';
+import { Menu, PanelLeftOpen } from 'lucide-react';
+import { cn } from '@/lib/cn';
+import { useSidebarPrefs, useUiStore } from '@/stores/ui.store';
 import { ThemeToggle } from './ThemeToggle';
 import { UserMenu } from './UserMenu';
 import { AppIcon } from './Logo';
@@ -8,6 +9,8 @@ import { SearchBox } from './SearchBox';
 
 export function Topbar() {
   const setSidebarOpen = useUiStore((s) => s.setSidebarOpen);
+  const collapsed = useSidebarPrefs((s) => s.collapsed);
+  const setCollapsed = useSidebarPrefs((s) => s.setCollapsed);
 
   return (
     // Top padding clears the iPhone notch / status bar when installed as a PWA.
@@ -21,8 +24,20 @@ export function Topbar() {
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
+        {/* Computer, sidebar closed: bring it back. */}
+        {collapsed && (
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            className="hidden size-10 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-sunken hover:text-ink lg:grid"
+            aria-label="Open sidebar"
+            title="Open sidebar"
+          >
+            <PanelLeftOpen className="size-5" aria-hidden="true" />
+          </button>
+        )}
         {/* Logo = home, as in most apps. */}
-        <Link to="/app" aria-label="KeepWise library" className="grid shrink-0 place-items-center rounded-lg lg:hidden pointer-coarse:size-11">
+        <Link to="/app" aria-label="KeepWise library" className={cn('grid shrink-0 place-items-center rounded-lg pointer-coarse:size-11', !collapsed && 'lg:hidden')}>
           <AppIcon className="size-8" />
         </Link>
         <div className="min-w-0 flex-1">
