@@ -15,7 +15,7 @@ const ICONS: Record<MoreMenuKey, LucideIcon> = {
   admin: Shield,
 };
 
-/** Account and "More" menu: everything outside the five main sections lives here. */
+/** Account and "More" menu: everything outside the main sections lives here. */
 export function UserMenu() {
   const { data: user } = useMe();
   const logout = useLogout();

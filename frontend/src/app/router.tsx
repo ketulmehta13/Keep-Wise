@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 import { FullPageLoader, GuestOnly, RequireAuth } from '@/features/auth/RequireAuth';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { ITEM_GRID } from '@/features/items/components/layout';
@@ -20,7 +20,6 @@ const ItemDetailPage = lazy(() => import('@/features/items/ItemDetailPage'));
 const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
-const AskPage = lazy(() => import('@/features/chat/AskPage'));
 const SearchPage = lazy(() => import('@/features/search/SearchPage'));
 const CollectionsPage = lazy(() => import('@/features/collections/CollectionsPage'));
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
@@ -86,7 +85,8 @@ export const router = createBrowserRouter([
                   { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
                   { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },
                   { path: 'tags', element: inShell(<TagsPage />) },
-                  { path: 'ask', element: inShell(<AskPage />) },
+                  // Ask My Library was removed; old links land on Search.
+                  { path: 'ask', element: <Navigate to="/app/search" replace /> },
                   { path: 'share', element: inShell(<SharePage />) },
                   { path: 'review', element: inShell(<ReviewPage />) },
                   { path: 'offline', element: inShell(<OfflinePage />) },

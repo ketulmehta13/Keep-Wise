@@ -27,8 +27,7 @@ function topicVector(text: string): number[] {
 }
 
 const analyze = jest.fn();
-const answerQuestion = jest.fn();
-const fakeLlm = { id: 'fake-claude', analyzeItem: analyze, answerQuestion };
+const fakeLlm = { id: 'fake-claude', analyzeItem: analyze };
 const fakeEmbedder = { id: 'fake:topics', minScore: 0.6, embed: jest.fn(async (texts: string[]) => texts.map(topicVector)) };
 
 beforeAll(async () => {
@@ -48,7 +47,6 @@ afterEach(async () => {
   await waitForQueueIdle();
   await clearDb();
   analyze.mockReset();
-  answerQuestion.mockReset();
 });
 
 function enableAi() {
@@ -141,37 +139,6 @@ describe('Discover', () => {
   });
 });
 
-describe('Ask My Library', () => {
-  it('needs AI to be configured', async () => {
-    const { agent } = await signUp(app);
-    await agent.post('/api/chat').send({ question: 'what did I save?' }).expect(503);
-  });
-
-  it('answers from retrieved items and maps citations back to them', async () => {
-    enableAi();
-    const { agent } = await signUp(app);
-    const react = await saveNote(agent, 'React render tips\nUse memo to avoid wasted component renders.');
-    await saveNote(agent, 'Bread baking\ndough and yeast');
-    answerQuestion.mockImplementation(async (_q: string, sources: Array<{ title: string }>) => [
-      { text: 'Use memo.', citations: [{ sourceIndex: sources.findIndex((s) => s.title === react.title), quote: 'Use memo' }] },
-    ]);
-
-    const res = (await agent.post('/api/chat').send({ question: 'how do I speed up react components?' }).expect(200)).body;
-    expect(res.answer[0]).toEqual({ text: 'Use memo.', citations: [{ itemId: react.id, title: react.title, quote: 'Use memo' }] });
-    expect(res.sources[0].id).toBe(react.id);
-    const [, sources] = answerQuestion.mock.calls[0];
-    expect(sources[0].text).toContain('Use memo to avoid wasted component renders.');
-  });
-
-  it('does not call Claude when nothing relevant is saved', async () => {
-    enableAi();
-    const { agent } = await signUp(app);
-    const res = (await agent.post('/api/chat').send({ question: 'quantum chromodynamics' }).expect(200)).body;
-    expect(res.sources).toEqual([]);
-    expect(answerQuestion).not.toHaveBeenCalled();
-  });
-});
-
 describe('without Claude on the server', () => {
   it('never shows an AI error when only the on-server embedding step fails', async () => {
     const { AiPermanentError } = jest.requireActual('../src/services/ai/types');
@@ -180,8 +147,7 @@ describe('without Claude on the server', () => {
     const { agent } = await signUp(app);
     const item = await saveNote(agent, 'A note saved while embeddings are broken\nstill fine');
     expect(item).toMatchObject({ status: 'ready', aiStatus: 'skipped', aiError: null });
-    // Keyword search still finds it, and Ask is unavailable (503) rather than erroring.
+    // Keyword search still finds it.
     expect((await agent.get('/api/search?q=embeddings').expect(200)).body.items).toHaveLength(1);
-    await agent.post('/api/chat').send({ question: 'anything?' }).expect(503);
   });
 });

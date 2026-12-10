@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, FlaskConical, MessageCircleQuestion, Plus, Search, Share2, Sparkles, X } from 'lucide-react';
+import { Check, FlaskConical, Plus, Search, Share2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
@@ -54,7 +54,7 @@ export function WelcomePanel() {
           loading={add.isPending}
           onClick={() =>
             add.mutate(undefined, {
-              onSuccess: () => toast.success('Added 3 sample items — try searching or asking about them'),
+              onSuccess: () => toast.success('Added 3 sample items — try searching for them'),
               onError: (err) => toast.error(err.message),
             })
           }
@@ -133,16 +133,6 @@ export function GettingStarted() {
       action: (
         <Link to={`/app/search?q=${encodeURIComponent(MEANING_EXAMPLE)}`} className={buttonClasses('secondary', 'sm', 'h-9')}>
           <Search className="size-4" aria-hidden="true" /> Try it
-        </Link>
-      ),
-    },
-    {
-      done: o.asked,
-      title: 'Ask your library',
-      hint: 'Get an answer from your saves, with sources.',
-      action: (
-        <Link to="/app/ask" className={buttonClasses('secondary', 'sm', 'h-9')}>
-          <MessageCircleQuestion className="size-4" aria-hidden="true" /> Ask
         </Link>
       ),
     },

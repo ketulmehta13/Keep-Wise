@@ -24,30 +24,10 @@ export interface CallContext {
   itemId?: string;
 }
 
-export interface ChatSource {
-  title: string;
-  text: string;
-  url?: string | null;
-  savedAt: Date;
-}
-
-export interface ChatTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-/** One paragraph/segment of the answer and the source passages it cites. */
-export interface ChatAnswerPart {
-  text: string;
-  citations: Array<{ sourceIndex: number; quote: string }>;
-}
-
 /** Text model: swap implementations via AI_PROVIDER. */
 export interface LlmProvider {
   readonly id: string;
   analyzeItem(item: ItemForAnalysis, ctx: CallContext): Promise<ItemAnalysis>;
-  /** Answers strictly from `sources`, citing them. */
-  answerQuestion(question: string, sources: ChatSource[], history: ChatTurn[], ctx: CallContext): Promise<ChatAnswerPart[]>;
 }
 
 /** Embedding model: swap implementations via EMBEDDINGS_PROVIDER. */

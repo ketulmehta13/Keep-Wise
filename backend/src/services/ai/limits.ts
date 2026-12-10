@@ -8,7 +8,7 @@ import { UserModel } from '../../modules/users/user.model';
  * row there). Per-user limits reset at midnight in the user's time zone; the global cap
  * resets at midnight UTC. Cached results (unchanged items) make no call and cost nothing.
  */
-export type LimitedFeature = 'enrich' | 'chat';
+export type LimitedFeature = 'enrich';
 
 export interface Quota {
   allowed: boolean;
@@ -23,7 +23,7 @@ export interface Quota {
   retryAt?: Date;
 }
 
-const userLimit = (feature: LimitedFeature) => (feature === 'enrich' ? env.AI_DAILY_ENRICH_LIMIT : env.AI_DAILY_ASK_LIMIT);
+const userLimit = (_feature: LimitedFeature) => env.AI_DAILY_ENRICH_LIMIT;
 
 function validZone(tz: string | undefined | null): string {
   if (!tz) return 'UTC';
@@ -77,7 +77,7 @@ export async function checkQuota(userId: string, feature: LimitedFeature, now = 
 
   if (env.AI_GLOBAL_DAILY_LIMIT > 0) {
     const utc = localDay(now, 'UTC');
-    const all = await AiUsageModel.countDocuments({ feature: { $in: ['enrich', 'chat'] }, createdAt: { $gte: utc.start } });
+    const all = await AiUsageModel.countDocuments({ feature: 'enrich', createdAt: { $gte: utc.start } });
     if (all >= env.AI_GLOBAL_DAILY_LIMIT) return { ...quota, allowed: false, reason: 'global', retryAt: utc.end };
   }
   return quota;
@@ -85,7 +85,6 @@ export async function checkQuota(userId: string, feature: LimitedFeature, now = 
 
 /** For Settings: "AI used today: X of Y". */
 export async function usageToday(userId: string, now = new Date()) {
-  const [enrich, ask] = await Promise.all([checkQuota(userId, 'enrich', now), checkQuota(userId, 'chat', now)]);
-  const view = (q: Quota) => ({ used: q.used, limit: q.limit, blocked: !q.allowed, reason: q.reason ?? null });
-  return { summaries: view(enrich), questions: view(ask), resetsAt: enrich.resetsAt };
+  const enrich = await checkQuota(userId, 'enrich', now);
+  return { summaries: { used: enrich.used, limit: enrich.limit, blocked: !enrich.allowed, reason: enrich.reason ?? null }, resetsAt: enrich.resetsAt };
 }

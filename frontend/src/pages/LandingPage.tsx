@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { BellRing, Brain, MessageSquareQuote, Search, Share2, Sparkles, type LucideIcon } from 'lucide-react';
+import { BellRing, BookOpen, Brain, Search, Share2, Sparkles, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { buttonClasses } from '@/components/ui/Button';
@@ -9,7 +9,7 @@ const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   { icon: Sparkles, title: 'Save anything', body: 'Links, notes, screenshots, PDFs and YouTube videos from one quick-add box.' },
   { icon: Brain, title: 'Organised for you', body: 'AI writes tags, a short summary and a category for every save.' },
   { icon: Search, title: 'Search by meaning', body: '“That React performance article from last week” finds it.' },
-  { icon: MessageSquareQuote, title: 'Ask your library', body: 'Get answers drawn only from what you saved, with citations.' },
+  { icon: BookOpen, title: 'Read and highlight', body: 'A calm reader view with highlights and notes that stay where you put them.' },
   { icon: Share2, title: 'Share with people', body: 'Collections for friends and teams, with owner, editor and viewer roles.' },
   { icon: BellRing, title: 'Never forget', body: 'Old unread saves resurface, plus a weekly digest of what mattered.' },
 ];

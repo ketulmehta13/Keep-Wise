@@ -360,10 +360,7 @@ function AiUsagePanel() {
   const claude = useClaudeEnabled();
   const { data } = useAiUsage(claude);
   if (!claude || !data) return null;
-  const rows: Array<[string, AiUsageToday['summaries']]> = [
-    ['Summaries', data.summaries],
-    ['Ask questions', data.questions],
-  ];
+  const rows: Array<[string, AiUsageToday['summaries']]> = [['Summaries', data.summaries]];
   return (
     <div className="mb-5 rounded-xl border border-line p-4">
       <p className="text-sm font-medium">AI used today</p>
@@ -391,7 +388,7 @@ function AiUsagePanel() {
       </dl>
       <p className="mt-3 text-xs text-ink-muted">
         Resets {resetPhrase(data.resetsAt)}, in your time zone. Past the limit, new saves are kept and searchable; their summaries are written after the reset.
-        {(data.summaries.reason === 'global' || data.questions.reason === 'global') && ' KeepWise has reached its shared daily AI allowance.'}
+        {data.summaries.reason === 'global' && ' KeepWise has reached its shared daily AI allowance.'}
       </p>
     </div>
   );
@@ -437,7 +434,7 @@ function AiConsent({ user }: { user: User }) {
           <span className="font-medium">Use AI on my library</span>
           <span className="mt-0.5 block text-ink-muted">
             {claude
-              ? `Sends the text of your saves to ${ai?.llm.provider === 'anthropic' ? 'Claude (Anthropic)' : 'Gemini (Google)'} for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.`
+              ? `Sends the text of your saves to ${ai?.llm.provider === 'anthropic' ? 'Claude (Anthropic)' : 'Gemini (Google)'} for summaries and tags. When off, search is keyword-only and nothing is sent. Private notes are never sent.`
               : 'No AI model is set up on this server, so nothing is sent to any AI provider. This only controls search by meaning, which runs on the KeepWise server itself.'}
           </span>
         </span>

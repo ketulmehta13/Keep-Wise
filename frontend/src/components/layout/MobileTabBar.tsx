@@ -4,12 +4,12 @@ import { MAIN_NAV, isActiveSection } from '@/lib/nav';
 import { useUiStore } from '@/stores/ui.store';
 import { NAV_ICONS } from './navIcons';
 
-// Phones put Save in the middle, where the thumb rests.
-const ORDER = ['library', 'search', 'save', 'ask', 'collections'] as const;
+// Save sits in the middle of the bar, near where the thumb rests.
+const ORDER = ['library', 'search', 'save', 'collections'] as const;
 const TABS = ORDER.map((key) => MAIN_NAV.find((n) => n.key === key)!);
 
 /**
- * Bottom tab bar on phones and tablets (the sidebar takes over from `lg`) with the same five
+ * Bottom tab bar on phones and tablets (the sidebar takes over from `lg`) with the same
  * sections as the sidebar. Tapping the current tab scrolls to the top.
  */
 export function MobileTabBar() {
@@ -21,7 +21,7 @@ export function MobileTabBar() {
       aria-label="Quick navigation"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-4">
         {TABS.map(({ key, label, to }) => {
           const Icon = NAV_ICONS[key];
           if (!to) {

@@ -19,7 +19,7 @@ Total time: about 20 minutes.
 
 - This repo on GitHub (`main`).
 - [MongoDB Atlas](https://www.mongodb.com/atlas), [Render](https://render.com), [Vercel](https://vercel.com), [Cloudinary](https://cloudinary.com).
-- Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) — free tier, no card (optional — without an AI key, summaries and Ask are off; everything else works). Claude still works instead: set `ANTHROPIC_API_KEY` from [console.anthropic.com](https://console.anthropic.com).
+- Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey) — free tier, no card (optional — without an AI key, summaries and tags are off; everything else works). Claude still works instead: set `ANTHROPIC_API_KEY` from [console.anthropic.com](https://console.anthropic.com).
 
 ## 1. MongoDB Atlas (5 min)
 
@@ -95,7 +95,6 @@ Open the Vercel URL → **Create account** → save a link. Done.
   | Variable | Default | What happens at the limit |
   | --- | --- | --- |
   | `AI_DAILY_ENRICH_LIMIT` | 50 per user | New saves are kept, keyword-searchable and embedded (search by meaning still works); their summaries are written automatically after the user's midnight. |
-  | `AI_DAILY_ASK_LIMIT` | 20 per user | Ask explains the limit and when it resets. |
   | `AI_GLOBAL_DAILY_LIMIT` | 200, all users | Same as above for everyone, until midnight UTC. Keep it under your free daily quota. |
 
   Per-user counts use the time zone in the user's settings and come from `AIUsageLog`. Users see “AI used today: X of Y” in **Settings → AI**.
