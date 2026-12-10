@@ -31,6 +31,8 @@ const collectionSchema = new Schema(
     description: { type: String, trim: true, maxlength: 500, default: '' },
     emoji: { type: String, maxlength: 16 },
     color: { type: String, match: /^#[0-9a-f]{6}$/i },
+    /** Item whose image is the cover; without one the cover is a mosaic of recent images. */
+    coverItemId: { type: ObjectId, ref: 'Item' },
     ownerId: { type: ObjectId, ref: 'User', required: true },
     /** Includes the owner. Sharing (Phase 5) adds editors/viewers here. */
     members: { type: [memberSchema], default: [] },
