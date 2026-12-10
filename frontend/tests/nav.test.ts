@@ -42,16 +42,16 @@ test('sidebar: Favourites, Archive and Tags are their own pages; Library highlig
 
 test('More menu holds the moved features; Admin only for admins', () => {
   const user = moreMenu('user').map((i) => i.key);
-  assert.deepEqual(user, ['review', 'offline', 'trash', 'import', 'sharing', 'privacy', 'settings']);
+  assert.deepEqual(user, ['offline', 'trash', 'import', 'sharing', 'privacy', 'settings']);
   assert.ok(!user.includes('admin'));
   assert.equal(moreMenu('admin').at(-1)?.to, '/app/admin');
   assert.ok(!moreMenu(undefined).some((i) => i.key === 'admin'));
 });
 
-test('sidebar More list: the account pages under Collections, without Settings or Admin', () => {
+test('sidebar More list: only pages of their own (Settings sections stay in Settings)', () => {
   assert.deepEqual(
     sidebarMore().map((i) => i.label),
-    ['Highlight review', 'Offline reading', 'Trash', 'Import & export', 'Public & shared collections', 'Privacy'],
+    ['Offline reading', 'Trash'],
   );
 });
 

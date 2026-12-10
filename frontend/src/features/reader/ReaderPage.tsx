@@ -144,7 +144,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
       lastActivity = Date.now();
     };
 
-    // Opened from Daily review (?h=…): jump to that highlight instead of the saved position.
+    // Opened with ?h=… (a link to a highlight): jump to that highlight instead of the saved position.
     if (!new URLSearchParams(window.location.search).has('h') && current > 0.02 && current < 0.95) {
       const rect = el.getBoundingClientRect();
       window.scrollTo({ top: window.scrollY + rect.top + current * (rect.height - window.innerHeight * 0.6) - window.innerHeight * 0.4 });

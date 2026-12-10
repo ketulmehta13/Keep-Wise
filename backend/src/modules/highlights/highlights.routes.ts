@@ -4,7 +4,6 @@ import { requireAuth } from '../../middleware/auth';
 import { validate } from '../../middleware/validate';
 import { idParams, objectId, toObjectId } from '../../utils/objectId';
 import { ApiError } from '../../utils/ApiError';
-import { DAY_MS } from '../../utils/spacedRepetition';
 import { ItemModel } from '../items/item.model';
 import { loadItem } from '../items/items.service';
 import { HIGHLIGHT_COLORS, HighlightModel, toHighlightDTO } from './highlight.model';
@@ -46,7 +45,6 @@ itemHighlightsRouter.post('/', validate({ params: idParams, body: createSchema }
     note: req.body.note ?? '',
     color: req.body.color ?? 'yellow',
     selector: req.body.selector,
-    review: { dueAt: new Date(Date.now() + DAY_MS) },
   });
   await ItemModel.updateOne({ _id: item._id }, { $inc: { highlightCount: 1 } });
   res.status(201).json({ highlight: toHighlightDTO(h.toObject()) });

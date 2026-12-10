@@ -22,7 +22,6 @@ const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const CollectionsPage = lazy(() => import('@/features/collections/CollectionsPage'));
-const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
 const TrashPage = lazy(() => import('@/features/trash/TrashPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'));
@@ -98,7 +97,8 @@ export const router = createBrowserRouter([
                   // Ask My Library was removed; old links land on the Library.
                   { path: 'ask', element: <Navigate to="/app" replace /> },
                   { path: 'share', element: inShell(<SharePage />) },
-                  { path: 'review', element: inShell(<ReviewPage />) },
+                  // Highlight review was removed; old links land on the Library.
+                  { path: 'review', element: <Navigate to="/app" replace /> },
                   { path: 'trash', element: inShell(<TrashPage />) },
                   { path: 'offline', element: inShell(<OfflinePage />) },
                   { path: 'admin', element: inShell(<AdminPage />) },
