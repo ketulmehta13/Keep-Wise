@@ -1,3 +1,4 @@
+import { listReminders } from '../reminders/reminders.service';
 import type { Request, Response } from 'express';
 import * as service from './items.service';
 import {
@@ -28,6 +29,10 @@ export async function upload(req: Request, res: Response) {
 
 export async function list(req: Request, res: Response) {
   res.json(await service.listItems(req.user!.id, req.query as unknown as ListItemsQuery));
+}
+
+export async function reminders(req: Request, res: Response) {
+  res.json(await listReminders(req.user!.id));
 }
 
 export async function counts(req: Request, res: Response) {

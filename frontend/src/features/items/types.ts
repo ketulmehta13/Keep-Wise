@@ -37,6 +37,8 @@ export interface Item {
   isArchived: boolean;
   /** Pinned items lead every list they appear in. */
   isPinned: boolean;
+  /** "Remind me" time (ISO), or null. */
+  remindAt: string | null;
   readingProgress: number;
   linkHealth: 'unknown' | 'ok' | 'dead';
   highlightCount: number;
@@ -80,7 +82,7 @@ export interface ItemCounts {
 }
 
 export type ItemPatch = Partial<
-  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isPinned' | 'isRead' | 'content' | 'isPrivate'>
+  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isPinned' | 'remindAt' | 'isRead' | 'content' | 'isPrivate'>
 >;
 
 export type BulkRequest =

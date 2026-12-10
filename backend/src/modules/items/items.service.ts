@@ -350,6 +350,11 @@ export async function updateItem(userId: string, id: string, patch: UpdateItemIn
     item.isPinned = patch.isPinned;
     item.set('pinnedAt', patch.isPinned ? new Date() : undefined);
   }
+  if (patch.remindAt !== undefined) {
+    // A new time is a new reminder: it should be emailed again.
+    item.set('remindAt', patch.remindAt ?? undefined);
+    item.set('reminderSentAt', undefined);
+  }
   if (patch.isRead !== undefined && patch.isRead !== item.isRead) {
     item.isRead = patch.isRead;
     item.readAt = patch.isRead ? new Date() : undefined;

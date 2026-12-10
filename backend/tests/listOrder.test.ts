@@ -30,7 +30,7 @@ async function allTitles(agent: Agent, query: Record<string, string | number>) {
   const titles: string[] = [];
   let cursor: string | null = null;
   for (let i = 0; i < 20; i++) {
-    const res = (await agent.get('/api/items').query({ ...query, ...(cursor ? { cursor } : {}) }).expect(200)).body;
+    const res: { items: Array<{ title: string }>; nextCursor: string | null } = (await agent.get('/api/items').query({ ...query, ...(cursor ? { cursor } : {}) }).expect(200)).body;
     titles.push(...res.items.map((it: { title: string }) => it.title));
     cursor = res.nextCursor;
     if (!cursor) break;
