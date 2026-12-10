@@ -8,6 +8,7 @@ import {
   isFooterActive,
   moreMenu,
   sidebarFooter,
+  sidebarMore,
   searchPageRedirect,
   searchTarget,
 } from '../src/lib/nav.ts';
@@ -37,6 +38,13 @@ test('More menu holds the moved features; Admin only for admins', () => {
   assert.ok(!user.includes('admin'));
   assert.equal(moreMenu('admin').at(-1)?.to, '/app/admin');
   assert.ok(!moreMenu(undefined).some((i) => i.key === 'admin'));
+});
+
+test('sidebar More list: the account pages under Collections, without Settings or Admin', () => {
+  assert.deepEqual(
+    sidebarMore().map((i) => i.label),
+    ['Highlight review', 'Offline reading', 'Trash', 'Import & export', 'Public & shared collections', 'Privacy'],
+  );
 });
 
 test('sidebar footer: Settings for everyone, Admin only for admins', () => {
