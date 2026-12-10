@@ -73,7 +73,65 @@ Open the Vercel URL → **Create account** → save a link. Done.
 - **Make yourself admin:** from your computer, with `backend/.env` temporarily pointing `MONGODB_URI` at Atlas: `npm --prefix backend run make-admin -- you@example.com` (or use Render's Shell on paid plans).
 - **Durable job queue:** add Render **Key Value** (Redis) or Upstash and set `REDIS_URL`.
 - **Custom domain:** add it in Vercel, then update `CLIENT_URL`, `SERVER_URL` and the Google redirect URI.
-- **CI:** `.github/workflows/ci.yml` runs lint, type checks, tests and builds on every push; Render and Vercel auto-deploy `main`.
+- **CI:** `.github/workflows/ci.yml` runs lint, type checks, tests and builds on every push, plus Lighthouse (see [7.3](#73-lighthouse-ci)); Render and Vercel auto-deploy `main`.
+
+## 7. Monitoring (free)
+
+### 7.1 Uptime: UptimeRobot + `/api/health`
+
+`GET /api/health` needs no login, never touches secrets and costs almost nothing (no database query; queue counts are cached for 30 s):
+
+```json
+{ "status": "ok", "uptime": 5321, "db": "up",
+  "queue": { "driver": "inline", "status": "up", "waiting": 0, "active": 1, "failed": 0 } }
+```
+
+| Field | Meaning |
+| --- | --- |
+| HTTP status | `200` while MongoDB is connected, `503` when it isn't |
+| `status` | `ok`, `degraded` (queue/Redis unreachable — saves still work, processing waits) or `down` |
+| `queue.failed` | jobs that gave up after 3 tries (inline driver: since the last restart; BullMQ: kept 7 days) |
+
+Setup (free plan, 5-minute checks, 50 monitors):
+
+1. Sign up at [uptimerobot.com](https://uptimerobot.com) → **+ New monitor**.
+2. **Monitor type: HTTP(s)**. URL: `https://<your-vercel-app>/api/health` (through Vercel, so it also checks the rewrite). Interval: **5 minutes**. Timeout: **60 s** — a sleeping free Render service needs up to a minute to wake.
+3. Optional second monitor, **Keyword** type on the same URL, keyword `"status":"ok"`, alert when *not* found — this also catches `degraded`.
+4. **Alert contacts:** add your email (and the free mobile app if you like). Save.
+5. Optional: **Status pages → New** for a public status page.
+
+The API already pings itself every 10 minutes to stay awake (`KEEP_ALIVE`), so UptimeRobot adds no extra hours; it's what tells you when something is actually wrong (Render down, database unreachable, Vercel rewrite broken).
+
+### 7.2 Errors: Sentry (free Developer plan)
+
+Optional — without a DSN nothing is sent and the browser doesn't even download the SDK.
+
+1. Sign up at [sentry.io](https://sentry.io) → create **two projects**: *Node.js / Express* (API) and *React* (web).
+2. Render → service → **Environment**: `SENTRY_DSN` = the Node project's DSN. Optional: `SENTRY_ENVIRONMENT` (default `production`), `SENTRY_RELEASE` (e.g. the commit SHA), `SENTRY_TRACES_SAMPLE_RATE` (default `0.1`). The worker reads the same variables.
+3. Vercel → project → **Settings → Environment Variables**: `VITE_SENTRY_DSN` = the React project's DSN (optional `VITE_SENTRY_ENVIRONMENT`, `VITE_SENTRY_RELEASE`, `VITE_SENTRY_TRACES_SAMPLE_RATE`). These are read at build time, so **redeploy** afterwards.
+4. Check it: Sentry → project → **Issues** after the next real error, or temporarily throw in a dev build.
+
+What is reported: unhandled API errors (5xx), unhandled promise rejections, background jobs that fail for good (tagged `job.type` = `process`/`enrich`/`embed` and `job.item_id`; expected permanent failures such as an unreachable URL are not reported), React render crashes and route errors. 10 % of requests are traced for performance.
+
+What is **never** sent: emails, names, note or page text, request/response bodies, cookies, auth headers, search queries (query strings are cut from every URL), IP addresses, console output, click/typing breadcrumbs, AI prompts and answers. Users are identified only by their id. The scrubbing is in `backend/src/config/sentry.ts` and `frontend/src/lib/sentryScrub.ts`, with tests.
+
+The free plan has a monthly event quota. If you hit it, lower the sample rates or add an inbound filter in Sentry.
+
+### 7.3 Lighthouse CI
+
+The `lighthouse` job in `.github/workflows/ci.yml` builds the web app, serves it with `vite preview` (which proxies `/api` to a throwaway API on port 4000 with an in-memory database and one public collection, `backend/scripts/lhci-server.ts`), and audits three pages with the mobile and desktop presets:
+
+- `/` (landing), `/login`, `/c/lighthouse-demo` (public collection).
+
+Each page runs 3 times; the job fails if the median **performance, accessibility, best practices or SEO** score is below **90**. Reports are uploaded to Lighthouse's free temporary public storage (the links are printed in the job log and kept for about a week) and attached to the run as the `lighthouse-mobile` / `lighthouse-desktop` artifacts (open the `.html` files). Nothing is needed from you — no LHCI server or token.
+
+Run it locally:
+
+```bash
+npm --prefix backend run lhci:server          # terminal 1: API on :4000
+cd frontend && npm run build
+npx lhci collect --config=lighthouserc.mobile.json && npx lhci assert --config=lighthouserc.mobile.json
+```
 
 ## Free-plan notes
 
