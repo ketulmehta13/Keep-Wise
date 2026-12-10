@@ -199,7 +199,14 @@ function VirtualRows({ memoryKey, items, layout, selection, selectionMode, onTog
         >
           {rowItems.map((item, i) => (
             <div key={item.id} role="listitem" data-index={start + i} className="flex" aria-setsize={items.length} aria-posinset={start + i + 1}>
-              <ItemCard item={item} selected={selection.has(item.id)} selectionMode={selectionMode} onToggleSelect={onToggleSelect} layout={layout} />
+              <ItemCard
+                item={item}
+                selected={selection.has(item.id)}
+                dragSelection={selection.has(item.id) ? selection : undefined}
+                selectionMode={selectionMode}
+                onToggleSelect={onToggleSelect}
+                layout={layout}
+              />
             </div>
           ))}
         </div>
