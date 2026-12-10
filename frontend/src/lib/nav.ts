@@ -37,12 +37,11 @@ export function isActiveSection(key: MainNavKey, pathname: string): boolean {
   }
 }
 
-export type MoreMenuKey = 'review' | 'offline' | 'trash' | 'import' | 'sharing' | 'privacy' | 'settings' | 'admin';
+export type MoreMenuKey = 'offline' | 'trash' | 'import' | 'sharing' | 'privacy' | 'settings' | 'admin';
 
 /** Everything that isn't main navigation lives in the account ("More") menu. Admin only for admins. */
 export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreMenuKey; label: string; to: string }> {
   const items: Array<{ key: MoreMenuKey; label: string; to: string }> = [
-    { key: 'review', label: 'Highlight review', to: '/app/review' },
     { key: 'offline', label: 'Offline reading', to: '/app/offline' },
     { key: 'trash', label: 'Trash', to: '/app/trash' },
     { key: 'import', label: 'Import & export', to: '/app/settings#import' },
@@ -54,8 +53,12 @@ export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreM
   return items;
 }
 
-/** The sidebar's "More" list under Collections: the account menu's pages, minus Settings and Admin (pinned at the bottom). */
-export const sidebarMore = () => moreMenu('user').filter((i) => i.key !== 'settings');
+/**
+ * The sidebar's "More" list under Collections: pages of their own only. Import & export,
+ * sharing and privacy live in Settings (and the account menu); Settings and Admin are pinned
+ * at the bottom.
+ */
+export const sidebarMore = () => moreMenu('user').filter((i) => i.key === 'offline' || i.key === 'trash');
 
 /** Links pinned to the bottom of the sidebar: Settings for everyone, Admin only for admins. */
 export function sidebarFooter(role: 'user' | 'admin' | undefined): Array<{ key: 'settings' | 'admin'; label: string; to: string }> {

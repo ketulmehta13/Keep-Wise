@@ -1,4 +1,4 @@
-import { Archive, Brain, FolderOpen, Globe, HardDriveDownload, HardDriveUpload, Library, Plus, Settings, Shield, ShieldCheck, Star, Tags, Trash2, type LucideIcon } from 'lucide-react';
+import { Archive, FolderOpen, Globe, HardDriveDownload, HardDriveUpload, Library, Plus, Settings, Shield, ShieldCheck, Star, Tags, Trash2, type LucideIcon } from 'lucide-react';
 import type { LibraryViewKey, MainNavKey, MoreMenuKey } from '@/lib/nav';
 
 /** Icons for the main sections, shared by the sidebar and the mobile tab bar. */
@@ -10,7 +10,6 @@ export const NAV_ICONS: Record<MainNavKey, LucideIcon> = {
 
 /** Icons for the account menu and the sidebar's More list and footer. */
 export const MORE_ICONS: Record<MoreMenuKey, LucideIcon> = {
-  review: Brain,
   offline: HardDriveDownload,
   trash: Trash2,
   import: HardDriveUpload,

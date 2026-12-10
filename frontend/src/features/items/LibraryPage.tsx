@@ -43,7 +43,6 @@ import { ShareDialog } from '@/features/sharing/ShareDialog';
 import { CollectionCover } from '@/features/collections/CollectionCover';
 import { RemindersCard } from '@/features/reminders/RemindersCard';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
-import { DailyReviewCard } from '@/features/review/DailyReviewCard';
 import { CollectionSuggestions } from '@/features/discover/CollectionSuggestions';
 
 type View = 'all' | 'favourites' | 'archive' | 'collection';
@@ -178,7 +177,6 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
           {home && (
             <>
               <RemindersCard />
-              <DailyReviewCard />
               <ResurfaceCard />
               <CollectionSuggestions />
             </>

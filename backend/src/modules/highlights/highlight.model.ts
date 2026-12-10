@@ -17,10 +17,7 @@ const highlightSchema = new Schema(
       start: { type: Number, min: 0 },
       end: { type: Number, min: 0 },
     },
-    /**
-     * Daily review (spaced repetition). Highlights made before this feature have no dueAt and
-     * count as due one day after they were created.
-     */
+    /** From the removed daily highlight review; kept so older highlights still load. Unused. */
     review: {
       dueAt: { type: Date },
       step: { type: Number, min: 0, default: 0 },
@@ -36,8 +33,6 @@ const highlightSchema = new Schema(
 
 highlightSchema.index({ itemId: 1, userId: 1, createdAt: 1 });
 highlightSchema.index({ userId: 1, createdAt: -1 });
-highlightSchema.index({ userId: 1, 'review.retired': 1, 'review.dueAt': 1 });
-highlightSchema.index({ userId: 1, 'review.lastReviewedDay': 1 });
 
 export type Highlight = InferSchemaType<typeof highlightSchema>;
 export const HighlightModel = model('Highlight', highlightSchema);

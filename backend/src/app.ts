@@ -25,7 +25,6 @@ import { discoverRouter } from './modules/discover/discover.routes';
 import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { digestRouter } from './modules/digest/digest.routes';
-import { reviewRouter } from './modules/review/review.routes';
 import { healthHandler } from './modules/health/health';
 
 export function createApp(): Express {
@@ -89,7 +88,6 @@ export function createApp(): Express {
   app.use('/api/export', exportRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/digest', digestRouter);
-  app.use('/api/review', reviewRouter);
 
   app.use(notFound);
   app.use(errorHandler);
