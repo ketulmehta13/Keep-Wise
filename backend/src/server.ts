@@ -2,7 +2,7 @@ import './instrument';
 import http from 'node:http';
 import { env } from './config/env';
 import { logger } from './config/logger';
-import { connectDb, disconnectDb } from './config/db';
+import { connectDb, disconnectDb, ensureIndexes } from './config/db';
 import { logSecurityWarnings } from './config/securityCheck';
 import { startKeepAlive } from './config/keepAlive';
 import { createApp } from './app';
@@ -15,6 +15,8 @@ async function main() {
   logSecurityWarnings();
   if (env.runWorkerInProcess) await startWorkers();
   const app = createApp();
+  // Models are registered once the app is built; build missing indexes in the background.
+  if (env.isProd) void ensureIndexes();
   const server = http.createServer(app);
   initRealtime(server);
 
