@@ -17,6 +17,8 @@ export const updateCollectionSchema = z
     description: z.string().trim().max(500).optional(),
     emoji: z.string().trim().max(16).nullable().optional(),
     color: hexColor.nullable().optional(),
+    /** An item in this collection whose image becomes the cover; null goes back to automatic. */
+    coverItemId: z.string().regex(/^[0-9a-f]{24}$/i, 'Invalid item').nullable().optional(),
   })
   .strict();
 

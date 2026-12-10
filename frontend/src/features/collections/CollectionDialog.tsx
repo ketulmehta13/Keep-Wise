@@ -1,13 +1,17 @@
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog } from '@/components/ui/Dialog';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/lib/cn';
+import { SmartImage } from '@/components/ui/SmartImage';
+import { useItems } from '@/features/items/hooks';
+import type { Item } from '@/features/items/types';
 import { useCreateCollection, useUpdateCollection } from './hooks';
 import type { Collection } from './types';
 
@@ -61,16 +65,18 @@ function CollectionForm({ collection, onClose, onSaved }: Omit<CollectionDialogP
     },
   });
   const color = useWatch({ control, name: 'color' });
+  const [coverItemId, setCoverItemId] = useState<string | null>(collection?.coverItemId ?? null);
 
   const onSubmit = handleSubmit((values) => {
     const body = { ...values, emoji: values.emoji || null };
+    // Covers are picked from items already in the collection, so only when editing.
     const done = (saved: Collection) => {
       toast.success(collection ? 'Collection updated' : `Created “${saved.name}”`);
       onSaved?.(saved);
       onClose();
     };
     const fail = (err: Error) => toast.error(err.message);
-    if (collection) update.mutate({ id: collection.id, body }, { onSuccess: done, onError: fail });
+    if (collection) update.mutate({ id: collection.id, body: { ...body, coverItemId } }, { onSuccess: done, onError: fail });
     else create.mutate(body, { onSuccess: done, onError: fail });
   });
 
@@ -102,6 +108,7 @@ function CollectionForm({ collection, onClose, onSaved }: Omit<CollectionDialogP
           ))}
         </div>
       </fieldset>
+      {collection && <CoverPicker collectionId={collection.id} value={coverItemId} onChange={setCoverItemId} />}
       <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="secondary" onClick={onClose} className="w-full sm:w-auto">
           Cancel
@@ -111,5 +118,48 @@ function CollectionForm({ collection, onClose, onSaved }: Omit<CollectionDialogP
         </Button>
       </div>
     </form>
+  );
+}
+
+const imageOf = (item: Item) => (item.isPrivate ? null : item.type === 'image' ? item.file?.url : item.meta.coverImage) ?? null;
+
+/** Cover: automatic (newest images) or one of this collection's images. */
+function CoverPicker({ collectionId, value, onChange }: { collectionId: string; value: string | null; onChange: (id: string | null) => void }) {
+  const { data } = useItems({ collectionId });
+  const withImages = (data?.pages.flatMap((p) => p.items) ?? []).filter((i) => imageOf(i)).slice(0, 11);
+  if (!withImages.length && !value) return null;
+  const tile = (selected: boolean) =>
+    cn(
+      'relative grid aspect-[4/3] place-items-center overflow-hidden rounded-lg border border-line bg-sunken text-ink-muted ring-offset-2 ring-offset-surface transition',
+      selected && 'ring-2 ring-accent',
+    );
+  return (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium">Cover</legend>
+      <div className="grid grid-cols-4 gap-2">
+        <button type="button" onClick={() => onChange(null)} aria-pressed={value === null} className={tile(value === null)}>
+          <span className="flex flex-col items-center gap-0.5 text-[11px] font-medium">
+            <Sparkles className="size-4" aria-hidden="true" /> Automatic
+          </span>
+        </button>
+        {withImages.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            aria-pressed={value === item.id}
+            aria-label={`Use “${item.title || 'Untitled'}” as the cover`}
+            className={tile(value === item.id)}
+          >
+            <SmartImage src={imageOf(item)} width={120} height={90} className="size-full object-cover" />
+            {value === item.id && (
+              <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-on-accent">
+                <Check className="size-3" aria-hidden="true" />
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }

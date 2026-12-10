@@ -8,19 +8,20 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCollections } from './hooks';
 import { CollectionDialog } from './CollectionDialog';
+import { CollectionCover } from './CollectionCover';
 import type { Collection } from './types';
 
 function CollectionCard({ c }: { c: Collection }) {
   return (
-    <article className="group relative flex h-full items-start gap-3 rounded-2xl border border-line bg-surface p-4 transition-shadow hover:shadow-md">
-      <span
-        className="grid size-12 shrink-0 place-items-center rounded-xl bg-sunken text-2xl"
-        style={c.color && !c.emoji ? { backgroundColor: c.color } : undefined}
-        aria-hidden="true"
-      >
-        {c.emoji}
-      </span>
-      <div className="min-w-0 flex-1">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-shadow hover:shadow-md">
+      <CollectionCover collection={c} className="aspect-[16/7] w-full" />
+      <div className="flex items-start gap-3 p-4">
+        {c.coverImages.length > 0 && c.emoji && (
+          <span className="-mt-9 grid size-12 shrink-0 place-items-center rounded-xl border-2 border-surface bg-surface text-2xl shadow-sm" aria-hidden="true">
+            {c.emoji}
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
         <h2 className="truncate font-sans text-base font-semibold">
           <Link
             to={`/app/collections/${c.id}`}
@@ -45,6 +46,7 @@ function CollectionCard({ c }: { c: Collection }) {
           )}
         </p>
         {c.description && <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{c.description}</p>}
+        </div>
       </div>
     </article>
   );
@@ -74,7 +76,7 @@ export default function CollectionsPage() {
       {query.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Loading collections">
           {Array.from({ length: 3 }, (_, i) => (
-            <Skeleton key={i} className="h-24 rounded-2xl" />
+            <Skeleton key={i} className="h-52 rounded-2xl" />
           ))}
         </div>
       ) : query.isError ? (

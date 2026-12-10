@@ -41,6 +41,7 @@ import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
 import { LIST_SORTS, type Item, type ItemFilters, type ItemType } from './types';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
+import { CollectionCover } from '@/features/collections/CollectionCover';
 import { RemindersCard } from '@/features/reminders/RemindersCard';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
 import { DailyReviewCard } from '@/features/review/DailyReviewCard';
@@ -236,7 +237,11 @@ function CollectionHeader({ collection }: { collection: Collection | undefined }
   }
 
   return (
-    <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <>
+      {(collection.coverImages.length > 0 || collection.color) && (
+        <CollectionCover collection={{ ...collection, emoji: null }} width={1100} eager className="mb-5 h-28 w-full rounded-2xl sm:h-40" />
+      )}
+      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <span
           className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sunken text-2xl"
@@ -297,6 +302,7 @@ function CollectionHeader({ collection }: { collection: Collection | undefined }
         }
       />
     </header>
+    </>
   );
 }
 

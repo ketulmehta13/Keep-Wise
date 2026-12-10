@@ -6,6 +6,10 @@ export interface Collection {
   description: string;
   emoji: string | null;
   color: string | null;
+  /** Chosen cover item, or null for an automatic mosaic. */
+  coverItemId: string | null;
+  /** Up to four cover images (the chosen one, or the newest). */
+  coverImages: string[];
   ownerId: string;
   role: CollectionRole;
   memberCount: number;
@@ -21,6 +25,7 @@ export interface CollectionInput {
   description?: string;
   emoji?: string | null;
   color?: string | null;
+  coverItemId?: string | null;
 }
 
 export const canEdit = (c: Pick<Collection, 'role'>) => c.role === 'owner' || c.role === 'editor';
