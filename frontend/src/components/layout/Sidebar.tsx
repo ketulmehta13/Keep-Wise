@@ -1,6 +1,8 @@
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
-import { MAIN_NAV, isActiveSection } from '@/lib/nav';
+import { Settings, Shield } from 'lucide-react';
+import { MAIN_NAV, isActiveSection, isFooterActive, sidebarFooter } from '@/lib/nav';
+import { useMe } from '@/features/auth/hooks';
 import { NAV_ICONS } from './navIcons';
 import { useUiStore } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
@@ -12,6 +14,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: counts } = useItemCounts();
   const { pathname } = useLocation();
   const setSaveOpen = useUiStore((s) => s.setSaveOpen);
+  const { data: user } = useMe();
 
   return (
     <div className="flex h-full flex-col gap-4 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -64,6 +67,31 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           })}
         </ul>
         <SidebarCollections onNavigate={onNavigate} />
+      </nav>
+      {/* Pinned to the bottom: Settings for everyone, Admin only for admins. */}
+      <nav aria-label="Account" className="border-t border-line pt-3">
+        <ul className="flex flex-col gap-0.5">
+          {sidebarFooter(user?.role).map(({ key, label, to }) => {
+            const Icon = key === 'admin' ? Shield : Settings;
+            const active = isFooterActive(to, pathname);
+            return (
+              <li key={key}>
+                <Link
+                  to={to}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                    active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                  )}
+                >
+                  <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </div>
   );

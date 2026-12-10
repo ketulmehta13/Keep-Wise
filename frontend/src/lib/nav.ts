@@ -47,6 +47,17 @@ export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreM
   return items;
 }
 
+/** Links pinned to the bottom of the sidebar: Settings for everyone, Admin only for admins. */
+export function sidebarFooter(role: 'user' | 'admin' | undefined): Array<{ key: 'settings' | 'admin'; label: string; to: string }> {
+  return [
+    { key: 'settings' as const, label: 'Settings', to: '/app/settings' },
+    ...(role === 'admin' ? [{ key: 'admin' as const, label: 'Admin', to: '/app/admin' }] : []),
+  ];
+}
+
+/** Whether a sidebar footer link is the current page (Settings includes its #sections). */
+export const isFooterActive = (to: string, pathname: string) => pathname === to || pathname.startsWith(`${to}/`);
+
 /**
  * The old Search page (/app/search?q=…) now lands on the Library filtered by the same words.
  * Drops its `mode` param (meaning vs exact words), which the Library doesn't use.
