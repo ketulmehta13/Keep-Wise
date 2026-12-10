@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { LIBRARY_VIEWS, MAIN_NAV, isActiveSection, isFooterActive, isSidebarLibraryActive, sidebarFooter, sidebarMore } from '@/lib/nav';
 import { useMe } from '@/features/auth/hooks';
 import { LIBRARY_VIEW_ICONS, MORE_ICONS, NAV_ICONS } from './navIcons';
-import { useSidebarPrefs, useUiStore } from '@/stores/ui.store';
+import { useSidebarPrefs } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
 import { SidebarCollections } from '@/features/collections/SidebarCollections';
 import { Logo } from './Logo';
@@ -14,7 +14,6 @@ import { Logo } from './Logo';
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: counts } = useItemCounts();
   const { pathname } = useLocation();
-  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
   const { data: user } = useMe();
   const collectionsOpen = useSidebarPrefs((s) => s.collectionsOpen);
   const setCollectionsOpen = useSidebarPrefs((s) => s.setCollectionsOpen);
@@ -33,25 +32,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <ul className="flex flex-col gap-0.5">
           {MAIN_NAV.map(({ key, label, to }) => {
             const Icon = NAV_ICONS[key];
-            if (!to) {
-              return (
-                <li key={key} className="mb-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigate?.();
-                      setSaveOpen(true);
-                    }}
-                    aria-keyshortcuts="n"
-                    className="flex min-h-10 w-full items-center gap-3 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent shadow-sm transition-colors hover:bg-accent-hover pointer-coarse:min-h-11"
-                  >
-                    <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                    <span className="flex-1 text-left">{label}</span>
-                    <kbd className="hidden rounded border border-on-accent/30 px-1.5 font-sans text-xs opacity-80 lg:inline">n</kbd>
-                  </button>
-                </li>
-              );
-            }
+            // Save lives in the page header (and the "n" key), not the sidebar.
+            if (!to) return null;
             const active = key === 'library' ? isSidebarLibraryActive(pathname) : isActiveSection(key, pathname);
             return (
               <Fragment key={key}>
