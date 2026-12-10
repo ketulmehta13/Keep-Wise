@@ -56,3 +56,63 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  lighthouse:
+    # Builds the web app, serves it with `vite preview` against a seeded throwaway API, and
+    # fails if performance, accessibility, best practices or SEO drop below 90.
+    name: Lighthouse (${{ matrix.preset }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [mobile, desktop]
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Start API with a public demo collection (/c/lighthouse-demo)
+        working-directory: backend
+        run: |
+          npm run lhci:server > lhci-api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:4000/api/health && exit 0
+            sleep 2
+          done
+          cat lhci-api.log
+          exit 1
+      - name: Run Lighthouse (landing, /login, /c/:slug)
+        working-directory: frontend
+        run: npx lhci collect --config=lighthouserc.${{ matrix.preset }}.json
+      - name: Upload reports to temporary public storage
+        if: always()
+        continue-on-error: true
+        working-directory: frontend
+        run: npx lhci upload --config=lighthouserc.${{ matrix.preset }}.json
+      - name: Keep reports as a CI artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-${{ matrix.preset }}
+          path: frontend/.lighthouseci/
+          if-no-files-found: ignore
+      - name: Check scores (all four categories ≥ 90)
+        working-directory: frontend
+        run: npx lhci assert --config=lighthouserc.${{ matrix.preset }}.json

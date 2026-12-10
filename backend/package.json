@@ -20,7 +20,8 @@
     "worker": "node dist/worker.js",
     "reembed": "tsx scripts/reembed.ts",
     "make-admin": "tsx scripts/make-admin.ts",
-    "reset-password": "tsx scripts/reset-password.ts"
+    "reset-password": "tsx scripts/reset-password.ts",
+    "lhci:server": "tsx scripts/lhci-server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
