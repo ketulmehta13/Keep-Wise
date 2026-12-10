@@ -66,6 +66,8 @@ export const updateItemSchema = z
     isFavourite: z.boolean().optional(),
     isArchived: z.boolean().optional(),
     isPinned: z.boolean().optional(),
+    /** "Remind me" time; null clears it. */
+    remindAt: z.coerce.date().nullable().optional(),
     isRead: z.boolean().optional(),
     readingProgress: z.number().min(0).max(1).optional(),
     isPrivate: z.boolean().optional(),

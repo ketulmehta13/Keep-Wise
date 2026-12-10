@@ -104,6 +104,7 @@ export function placeholderItem(input: { title: string; type: Item['type']; url?
     isFavourite: false,
     isArchived: false,
     isPinned: false,
+    remindAt: null,
     readingProgress: 0,
     linkHealth: 'unknown',
     highlightCount: 0,

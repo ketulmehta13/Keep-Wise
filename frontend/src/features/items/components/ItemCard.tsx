@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Pin, PinOff, Play, Sparkles, Star } from 'lucide-react';
+import { Archive, ArchiveRestore, Bell, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Pin, PinOff, Play, Sparkles, Star } from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
@@ -14,6 +14,8 @@ import { isPlaceholder } from '../optimistic';
 import { useClaudeEnabled } from '@/features/search/hooks';
 import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../types';
 import { TypeIcon } from './TypeIcon';
+import { RemindDialog } from '@/features/reminders/RemindDialog';
+import { formatReminder, isDue } from '@/lib/reminders';
 
 const MAX_TAGS = 2;
 
@@ -105,7 +107,7 @@ function FailedThumb({ onFail }: { onFail: () => void }) {
 }
 
 /** Pin / favourite / read / archive, tucked into a "⋯" menu so the card stays quiet. */
-function CardMenu({ item, onPatch }: { item: Item; onPatch: (p: ItemPatch) => void }) {
+function CardMenu({ item, onPatch, onRemind }: { item: Item; onPatch: (p: ItemPatch) => void; onRemind: () => void }) {
   return (
     <Menu
       label={`Actions for “${item.title || 'Untitled'}”`}
@@ -130,6 +132,18 @@ function CardMenu({ item, onPatch }: { item: Item; onPatch: (p: ItemPatch) => vo
             >
               {item.isPinned ? <PinOff className="size-4 text-ink-muted" aria-hidden="true" /> : <Pin className="size-4 text-ink-muted" aria-hidden="true" />}
               {item.isPinned ? 'Unpin' : 'Pin to top'}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={() => {
+                close();
+                onRemind();
+              }}
+            >
+              <Bell className="size-4 text-ink-muted" aria-hidden="true" />
+              {item.remindAt ? 'Change reminder…' : 'Remind me…'}
             </button>
             <button type="button" role="menuitem" className={menuItemClass} onClick={act({ isFavourite: !item.isFavourite })}>
               <Star className={cn('size-4', item.isFavourite ? 'fill-accent text-accent' : 'text-ink-muted')} aria-hidden="true" />
@@ -182,6 +196,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
   const offline = useOfflineState((s) => s.ids.has(item.id));
   const [faviconFailed, setFaviconFailed] = useState(false);
   const prefetch = usePrefetchItem();
+  const [reminding, setReminding] = useState(false);
 
   const patch = (p: ItemPatch) => update.mutate({ id: item.id, patch: p }, { onError: toastUndone });
 
@@ -241,6 +256,13 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           )}
           <span className="truncate">{source}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {item.remindAt && (
+              <Bell
+                className={cn('size-3.5', isDue(item.remindAt) ? 'fill-accent text-accent' : 'text-ink-muted')}
+                aria-label={`Reminder: ${formatReminder(new Date(item.remindAt), new Date())}`}
+                role="img"
+              />
+            )}
             {item.isPinned && <Pin className="size-3.5 fill-accent text-accent" aria-label="Pinned" role="img" />}
             {item.isFavourite && <Star className="size-3.5 fill-accent text-accent" aria-label="Favourite" role="img" />}
             {offline && <HardDriveDownload className="size-3.5" aria-label="Available offline" role="img" />}
@@ -288,7 +310,8 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
             )}
           </div>
           <div className="relative z-20 -mr-1.5 shrink-0">
-            <CardMenu item={item} onPatch={patch} />
+            <CardMenu item={item} onPatch={patch} onRemind={() => setReminding(true)} />
+            {reminding && <RemindDialog item={item} open onClose={() => setReminding(false)} />}
           </div>
         </div>
       </div>

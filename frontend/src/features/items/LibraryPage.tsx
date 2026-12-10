@@ -41,6 +41,7 @@ import { ItemGrid } from './components/ItemGrid';
 import { BulkBar } from './components/BulkBar';
 import { LIST_SORTS, type Item, type ItemFilters, type ItemType } from './types';
 import { ShareDialog } from '@/features/sharing/ShareDialog';
+import { RemindersCard } from '@/features/reminders/RemindersCard';
 import { ResurfaceCard } from '@/features/discover/ResurfaceCard';
 import { DailyReviewCard } from '@/features/review/DailyReviewCard';
 import { CollectionSuggestions } from '@/features/discover/CollectionSuggestions';
@@ -175,6 +176,7 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
         <>
           {home && (
             <>
+              <RemindersCard />
               <DailyReviewCard />
               <ResurfaceCard />
               <CollectionSuggestions />

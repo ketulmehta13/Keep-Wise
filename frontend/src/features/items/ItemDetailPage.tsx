@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { Archive, ArchiveRestore, ArrowLeft, BookOpen, BookOpenCheck, Clock, ExternalLink, FileQuestion, FileText, Loader2, Lock, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, Bell, BookOpen, BookOpenCheck, Clock, ExternalLink, FileQuestion, FileText, Loader2, Lock, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { resetPhrase } from '@/lib/aiLimits';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -15,6 +15,8 @@ import { assetUrl, formatBytes, formatDate, formatDuration, hostname, timeAgo } 
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { TagInput } from '@/features/tags/TagInput';
 import { useMovedToTrashToast } from '@/features/trash/api';
+import { RemindDialog } from '@/features/reminders/RemindDialog';
+import { formatReminder } from '@/lib/reminders';
 import { toastUndone, useDeleteItem, useItem, useReprocessItem, useUpdateItem } from './hooks';
 import { TYPE_LABELS, type Item, type ItemPatch } from './types';
 import { TypeIcon } from './components/TypeIcon';
@@ -71,6 +73,7 @@ function ItemDetail({ item }: { item: Item }) {
   const del = useDeleteItem();
   const movedToTrash = useMovedToTrashToast();
   const reprocess = useReprocessItem();
+  const [reminding, setReminding] = useState(false);
 
   const patch = (p: ItemPatch, success?: string) =>
     update.mutate(
@@ -164,6 +167,14 @@ function ItemDetail({ item }: { item: Item }) {
                 <Archive className="size-4" aria-hidden="true" />
               )}
             </ToggleButton>
+            <ToggleButton
+              pressed={!!item.remindAt}
+              onClick={() => setReminding(true)}
+              label={item.remindAt ? formatReminder(new Date(item.remindAt), new Date()) : 'Remind me'}
+            >
+              <Bell className={cn('size-4', item.remindAt && 'fill-accent text-accent')} aria-hidden="true" />
+            </ToggleButton>
+            {reminding && <RemindDialog item={item} open onClose={() => setReminding(false)} />}
             <Button variant="ghost" className="h-11 text-danger hover:text-danger" onClick={() =>
                 del.mutate(item.id, {
                   onSuccess: () => {
