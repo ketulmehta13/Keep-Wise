@@ -25,7 +25,7 @@ type Agent = Awaited<ReturnType<typeof signUp>>['agent'];
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 const analyze = jest.fn();
 const embed = jest.fn(async (texts: string[]) => texts.map(() => [1, 0, 0]));
-const fakeLlm = { id: 'fake', analyzeItem: analyze, answerQuestion: jest.fn() };
+const fakeLlm = { id: 'fake', analyzeItem: analyze };
 const fakeEmbedder = { id: 'fake:e', minScore: 0.5, embed };
 
 beforeAll(async () => {
@@ -211,7 +211,6 @@ describe('AI opt-out', () => {
     await agent.get('/api/search?q=cooking').expect(200);
     expect(analyze.mock.calls.length).toBe(callsBefore);
     expect(embed.mock.calls.length).toBe(embedsBefore); // not even the search query
-    await agent.post('/api/chat').send({ question: 'what about databases?' }).expect(403);
     await agent.post(`/api/items/${before.id}/reprocess`).expect(400);
 
     const wiped = (await agent.post('/api/users/me/ai-data/delete').expect(200)).body;

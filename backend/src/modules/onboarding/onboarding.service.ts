@@ -8,7 +8,7 @@ import { UserModel } from '../users/user.model';
 import { emitLibraryChanged } from '../../realtime';
 import { SAMPLE_KEYS, SEED_ITEMS, seedItemFields } from './samples';
 
-export type OnboardingStep = 'saved' | 'searched' | 'asked';
+export type OnboardingStep = 'saved' | 'searched';
 
 /**
  * Ticks a checklist step the first time the user does it. Fire-and-forget: never

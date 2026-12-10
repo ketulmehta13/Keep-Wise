@@ -22,7 +22,7 @@ export function useAiStatus() {
 }
 
 /**
- * Whether an AI text model (Gemini or Claude) is configured on the server. AI-branded UI (Ask, AI costs, summaries,
+ * Whether an AI text model (Gemini or Claude) is configured on the server. AI-branded UI (AI costs, summaries,
  * AI settings) is hidden while it isn't, and reappears automatically once it is.
  */
 export function useClaudeEnabled(): boolean {

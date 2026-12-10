@@ -17,7 +17,7 @@ How KeepWise protects user data, and the steps operators must take when deployin
 | Export | JSON / CSV / bookmarks / Markdown export of everything the user owns, including decrypted private notes. |
 | Network fetches | Saving a link fetches it server-side through an SSRF guard (private/loopback/link-local addresses blocked, redirects re-checked). |
 | Uploads | Type checked by magic bytes, size-limited, stored under random keys; local keys are validated so they can't escape the upload directory. |
-| Headers & limits | `helmet` security headers, rate limits on auth, chat and import, request body limits. |
+| Headers & limits | `helmet` security headers, rate limits on auth and import, request body limits. |
 
 ## Required production settings
 

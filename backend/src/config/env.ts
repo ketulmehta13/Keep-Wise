@@ -76,7 +76,6 @@ const envSchema = z.object({
   // Daily limits (0 = no limit). Per user, counted in the user's time zone; the global cap
   // (all users, UTC day) protects the provider's free quota.
   AI_DAILY_ENRICH_LIMIT: z.coerce.number().int().min(0).default(50),
-  AI_DAILY_ASK_LIMIT: z.coerce.number().int().min(0).default(20),
   AI_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
 
   // Embeddings (Anthropic has no embeddings API) — semantic search

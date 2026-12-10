@@ -21,7 +21,6 @@ import { highlightsRouter } from './modules/highlights/highlights.routes';
 import { collectionSharingRouter, invitesRouter, publicRouter } from './modules/collections/sharing.routes';
 import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
 import { discoverRouter } from './modules/discover/discover.routes';
-import { chatRouter } from './modules/chat/chat.routes';
 import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { digestRouter } from './modules/digest/digest.routes';
@@ -84,7 +83,6 @@ export function createApp(): Express {
   app.use('/api/invites', invitesRouter);
   app.use('/api/public', publicRouter);
   app.use('/api/discover', discoverRouter);
-  app.use('/api/chat', chatRouter);
   app.use('/api/import', importRouter);
   app.use('/api/export', exportRouter);
   app.use('/api/admin', adminRouter);

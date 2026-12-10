@@ -13,7 +13,7 @@ afterAll(stopDb);
 afterEach(clearDb);
 
 /** markStep is fire-and-forget; poll briefly until the write lands. */
-async function onboardingOf(userId: string, key: 'saved' | 'searched' | 'asked') {
+async function onboardingOf(userId: string, key: 'saved' | 'searched') {
   for (let i = 0; i < 50; i++) {
     const user = await UserModel.findById(userId).lean();
     if (user?.onboarding?.[key]) return user.onboarding;
@@ -26,7 +26,7 @@ describe('onboarding state', () => {
   it('new accounts start with an active, empty checklist', async () => {
     const { agent } = await signUp(app);
     const res = await agent.get('/api/auth/me').expect(200);
-    expect(res.body.user.onboarding).toEqual({ active: true, saved: false, searched: false, asked: false, dismissed: false });
+    expect(res.body.user.onboarding).toEqual({ active: true, saved: false, searched: false, dismissed: false });
   });
 
   it('accounts created before onboarding existed read as inactive', async () => {
@@ -49,11 +49,11 @@ describe('onboarding state', () => {
     expect((await onboardingOf(userId, 'searched'))?.searched).toBe(true);
   });
 
-  it('markStep records "asked" and is idempotent', async () => {
+  it('markStep is idempotent', async () => {
     const { userId } = await signUp(app);
-    markStep(userId, 'asked');
-    markStep(userId, 'asked');
-    expect((await onboardingOf(userId, 'asked'))?.asked).toBe(true);
+    markStep(userId, 'searched');
+    markStep(userId, 'searched');
+    expect((await onboardingOf(userId, 'searched'))?.searched).toBe(true);
   });
 
   it('lets the user dismiss the checklist, and nothing else', async () => {

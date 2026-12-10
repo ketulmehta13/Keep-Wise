@@ -1,13 +1,12 @@
 // Navigation structure. Pure data and helpers (no React) so Node's test runner can import it.
 
-export type MainNavKey = 'save' | 'library' | 'search' | 'ask' | 'collections';
+export type MainNavKey = 'save' | 'library' | 'search' | 'collections';
 
-/** The five main sections, in order. "save" is a button that opens the Save dialog, not a route. */
+/** The main sections, in order. "save" is a button that opens the Save dialog, not a route. */
 export const MAIN_NAV: ReadonlyArray<{ key: MainNavKey; label: string; to?: string }> = [
   { key: 'save', label: 'Save' },
   { key: 'library', label: 'Library', to: '/app' },
   { key: 'search', label: 'Search', to: '/app/search' },
-  { key: 'ask', label: 'Ask', to: '/app/ask' },
   { key: 'collections', label: 'Collections', to: '/app/collections' },
 ];
 
@@ -27,8 +26,6 @@ export function isActiveSection(key: MainNavKey, pathname: string): boolean {
       return /^\/app(\/(favourites|archive|tags|items\/[^/]+(\/read)?))?$/.test(path);
     case 'search':
       return path === '/app/search';
-    case 'ask':
-      return path === '/app/ask';
     case 'collections':
       return /^\/app\/collections(\/[^/]+)?$/.test(path);
     default:
@@ -80,14 +77,13 @@ export interface OnboardingState {
   active: boolean;
   saved: boolean;
   searched: boolean;
-  asked: boolean;
   dismissed: boolean;
 }
 
 /** Whether the getting-started checklist should show, and how far along it is. */
 export function checklistStatus(o: OnboardingState | undefined): { show: boolean; done: number; total: number } {
-  const total = 3;
+  const total = 2;
   if (!o) return { show: false, done: 0, total };
-  const done = [o.saved, o.searched, o.asked].filter(Boolean).length;
+  const done = [o.saved, o.searched].filter(Boolean).length;
   return { show: o.active && !o.dismissed && done < total, done, total };
 }

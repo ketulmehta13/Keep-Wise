@@ -32,7 +32,6 @@ export const getAiStatus = () => api<AiStatus>('/ai/status');
 export interface AiUsageToday {
   enabled: boolean;
   summaries: { used: number; limit: number; blocked: boolean; reason: 'user' | 'global' | null };
-  questions: { used: number; limit: number; blocked: boolean; reason: 'user' | 'global' | null };
   resetsAt: string;
 }
 

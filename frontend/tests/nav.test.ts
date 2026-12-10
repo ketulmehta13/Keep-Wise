@@ -10,10 +10,10 @@ import {
   searchTarget,
 } from '../src/lib/nav.ts';
 
-test('main navigation is exactly the five sections, in order', () => {
+test('main navigation is exactly the four sections, in order (no Ask)', () => {
   assert.deepEqual(
     MAIN_NAV.map((n) => n.label),
-    ['Save', 'Library', 'Search', 'Ask', 'Collections'],
+    ['Save', 'Library', 'Search', 'Collections'],
   );
 });
 
@@ -55,10 +55,10 @@ test('top-bar search stays scoped on favourites/archive/collections, otherwise o
 });
 
 test('checklist shows for active users until done or dismissed', () => {
-  const base = { active: true, saved: false, searched: false, asked: false, dismissed: false };
-  assert.deepEqual(checklistStatus(base), { show: true, done: 0, total: 3 });
-  assert.equal(checklistStatus({ ...base, saved: true, searched: true }).done, 2);
-  assert.equal(checklistStatus({ ...base, saved: true, searched: true, asked: true }).show, false);
+  const base = { active: true, saved: false, searched: false, dismissed: false };
+  assert.deepEqual(checklistStatus(base), { show: true, done: 0, total: 2 });
+  assert.equal(checklistStatus({ ...base, saved: true }).done, 1);
+  assert.equal(checklistStatus({ ...base, saved: true, searched: true }).show, false);
   assert.equal(checklistStatus({ ...base, dismissed: true }).show, false);
   assert.equal(checklistStatus({ ...base, active: false }).show, false);
   assert.equal(checklistStatus(undefined).show, false);

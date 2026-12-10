@@ -155,7 +155,7 @@ export const SEED_ITEMS: SeedItem[] = [
     key: 'side-project',
     type: 'note',
     title: 'Ideas for the side project',
-    content: 'Ideas for the side project\n\n- Weekly digest email of saved links\n- Browser extension with highlight capture\n- "Ask my library" chat with citations',
+    content: 'Ideas for the side project\n\n- Weekly digest email of saved links\n- Browser extension with highlight capture\n- Reading streaks on the review page',
     tags: ['ideas'],
     age: 0,
   },

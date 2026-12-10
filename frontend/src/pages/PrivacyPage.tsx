@@ -89,9 +89,9 @@ export default function PrivacyPage() {
 
         <Section id="ai" title="AI processing">
           <p>
-            When AI is on, the text (and images) of your saves are sent to <strong>Anthropic’s Claude API</strong> to write summaries, suggest tags and
-            categories, and answer questions in “Ask your library”. Anthropic’s commercial API terms state that API inputs and outputs aren’t used to train
-            their models.
+            When AI is on, the text (and images) of your saves are sent to the AI provider this server uses — <strong>Google’s Gemini API</strong> or{' '}
+            <strong>Anthropic’s Claude API</strong> (Settings → AI shows which) — to write summaries and suggest tags and categories. Anthropic’s commercial
+            API terms state that inputs and outputs aren’t used to train their models; on Gemini’s free tier, Google may use them to improve its products.
           </p>
           <p>
             “Search by meaning” turns text into numeric vectors (embeddings). By default this runs <strong>on our own server</strong>; if an operator configures

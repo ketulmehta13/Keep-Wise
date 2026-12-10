@@ -35,7 +35,6 @@ flowchart LR
   C --> DB
   A --> CL
   J --> AI
-  A -->|Ask My Library| AI
   C --> M
 ```
 
@@ -109,7 +108,7 @@ Every save is processed in the background: `pending → processing → ready` (o
 All AI calls go through one service layer (`backend/src/services/ai`), with providers chosen in `.env`.
 
 - **Summaries and tags (Gemini or Claude):** after a save is processed, the model writes a 2–3 sentence summary, picks a category from a fixed list, and suggests 3–6 tags — reusing your existing tags where they fit. Screenshots and photos are read with the model's vision. Output is schema-validated; page text is treated as untrusted data, never as instructions. `AI_PROVIDER=auto` (default) uses **Gemini** (`gemini-flash-latest`, free tier) when `GEMINI_API_KEY` is set, else **Claude** (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set; `AI_MODEL` overrides the model. Without either key everything else still works.
-- **Reliability and limits:** transient failures retry with exponential backoff; if the provider is still down the item shows *Summary pending* with a *Retry now* button and the server retries within the hour. Each user gets `AI_DAILY_ENRICH_LIMIT` summaries and `AI_DAILY_ASK_LIMIT` questions per day (reset at midnight in their own time zone), under a global `AI_GLOBAL_DAILY_LIMIT`; Settings → AI shows *AI used today: X of Y*. Identical content is summarised once (cached by content hash).
+- **Reliability and limits:** transient failures retry with exponential backoff; if the provider is still down the item shows *Summary pending* with a *Retry now* button and the server retries within the hour. Each user gets `AI_DAILY_ENRICH_LIMIT` summaries per day (reset at midnight in their own time zone), under a global `AI_GLOBAL_DAILY_LIMIT`; Settings → AI shows *AI used today: X of Y*. Identical content is summarised once (cached by content hash).
 - **Embeddings (search by meaning):** Anthropic has no embeddings API, so this is a separate provider — by default a small open model (`bge-small-en-v1.5`) running in-process with no key or per-call cost, or Voyage AI (`EMBEDDINGS_PROVIDER=voyage`). Run `npm --prefix backend run reembed` after seeding or switching provider.
 - **Search:** the top-bar search combines keyword matching (MongoDB text index) and meaning (vectors) with reciprocal-rank fusion. Phrases like *"from last week"* or *"past 3 days"* become date filters. Uses **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
 - **Cost tracking:** every AI call (provider, model, tokens, latency, estimated cost) is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
@@ -122,9 +121,8 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Public collections:** owners can publish a read-only page at `/c/<slug>` — titles, links and summaries only, never notes or full text. Signed-in visitors can report a page (reviewed in the admin dashboard).
 - **Live updates:** Socket.io pushes "item/collection changed" signals to your other tabs and to collaborators; clients refetch through the normal permission-checked API (no data is sent over the socket). Authenticated by the session cookie; with Redis, a Redis adapter/emitter lets several API instances and the standalone worker share sockets. Polling is only a fallback when disconnected.
 
-## Ask, discover & automate
+## Discover & automate
 
-- **Ask My Library** (`/app/ask`, `POST /api/chat`): hybrid search picks your most relevant saves, then the AI model answers using *only* those items. Every claim links back to the item it came from (with Claude, to the exact passage via the Citations API); if your library doesn’t cover the question, it says so instead of guessing. Needs `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`, and counts toward the daily Ask limit.
 - **Related items:** the item page lists the nearest saves by meaning (falls back to shared tags without embeddings).
 - **Smart collections:** an unfiled item whose closest neighbours mostly live in one collection gets a “Move it to …” suggestion; clusters of related unfiled items are offered as new collections on the Library page. Both are plain vector maths, no extra AI calls.
 - **Duplicates:** saving a URL you already have still saves it, but warns you and links to the earlier copy (`GET /api/discover/duplicates`).
@@ -208,7 +206,7 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
 - [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
-- [x] **Phase 6** — Ask My Library (RAG), smart collections, duplicates, resurface
+- [x] **Phase 6** — Smart collections, duplicates, resurface (Ask My Library was later removed: KeepWise is for saving, not chatting; `/app/ask` redirects to Search)
 - [x] **Phase 7** — PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
 - [x] **Phase 9** — Admin dashboard (stats only), link health, weekly digest
