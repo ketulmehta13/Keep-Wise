@@ -5,6 +5,7 @@ import * as authApi from './api';
 import { useThemeStore } from '@/stores/theme.store';
 import type { User } from '@/types/api';
 import { clearOfflineData, flushOutbox, rememberUser } from '@/lib/offline';
+import { setMonitoringUser } from '@/lib/monitoring';
 
 export const meKey = ['me'] as const;
 
@@ -49,6 +50,7 @@ export function useLogout() {
     },
     onSettled: () => {
       void clearOfflineData();
+      setMonitoringUser(null);
       qc.setQueryData(meKey, null);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
       navigate('/', { replace: true });
@@ -66,6 +68,7 @@ export function useLogoutAll() {
     },
     onSuccess: () => {
       void clearOfflineData();
+      setMonitoringUser(null);
       qc.setQueryData(meKey, null);
       toast.success('Signed out of all devices');
       navigate('/login', { replace: true });
