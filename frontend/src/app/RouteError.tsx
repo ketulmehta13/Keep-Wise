@@ -3,6 +3,7 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { reportError } from '@/lib/monitoring';
+import { STALE_RELOAD_KEY, shouldAutoReload } from '@/lib/staleReload';
 
 /** A lazy route chunk that no longer exists on the server (a new version was deployed). */
 function isStaleChunk(error: unknown) {
@@ -21,6 +22,18 @@ export function RouteError({ inShell = false }: { inShell?: boolean }) {
   useEffect(() => {
     if (!notFound && !stale) reportError(error, { source: 'route' });
   }, [error, notFound, stale]);
+
+  // A new version was deployed: reload once by ourselves (the screen below is the fallback).
+  useEffect(() => {
+    if (!stale) return;
+    try {
+      if (!shouldAutoReload(sessionStorage.getItem(STALE_RELOAD_KEY), Date.now())) return;
+      sessionStorage.setItem(STALE_RELOAD_KEY, String(Date.now()));
+    } catch {
+      return; // No storage (private mode): let the person press Reload.
+    }
+    window.location.reload();
+  }, [stale]);
 
   const body = (
     <div role="alert" className="mx-auto max-w-md py-16 text-center">
