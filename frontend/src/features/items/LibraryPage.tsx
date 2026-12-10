@@ -196,19 +196,28 @@ function ViewHeader({ view }: { view: Exclude<View, 'collection'> }) {
   const { data: user } = useMe();
   const { data: counts } = useItemCounts();
   const v = VIEWS[view];
+  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
 
   return (
-    <header className="mb-6">
-      {view === 'all' && user && (
-        <p className="text-sm text-ink-muted">
-          {greeting()}, {user.name.split(' ')[0]}
-        </p>
-      )}
-      <h1 className="text-3xl font-semibold sm:text-4xl">{v.title}</h1>
-      {view === 'all' && counts && counts.all > 0 && (
-        <p className="mt-1 text-sm text-ink-muted">
-          {counts.all} saved · {counts.unread} unread
-        </p>
+    <header className="mb-6 flex items-end justify-between gap-4">
+      <div className="min-w-0">
+        {view === 'all' && user && (
+          <p className="text-sm text-ink-muted">
+            {greeting()}, {user.name.split(' ')[0]}
+          </p>
+        )}
+        <h1 className="text-3xl font-semibold sm:text-4xl">{v.title}</h1>
+        {view === 'all' && counts && counts.all > 0 && (
+          <p className="mt-1 text-sm text-ink-muted">
+            {counts.all} saved · {counts.unread} unread
+          </p>
+        )}
+      </div>
+      {/* Save, opposite the title (the sidebar button and "n" do the same). Not in Archive. */}
+      {view !== 'archive' && (
+        <Button size="lg" className="shrink-0 max-sm:h-11 max-sm:px-4" onClick={() => setSaveOpen(true)} aria-keyshortcuts="n">
+          <Plus className="size-5" aria-hidden="true" /> Save
+        </Button>
       )}
     </header>
   );
