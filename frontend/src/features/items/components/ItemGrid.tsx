@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
 import { CardSkeleton } from '@/components/ui/Skeleton';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorState } from '@/components/ui/ErrorState';
 import { Button } from '@/components/ui/Button';
+import type { LibraryLayout } from '@/stores/ui.store';
 import { useItems } from '../hooks';
 import type { Item, ItemFilters } from '../types';
 import { ItemCard } from './ItemCard';
+import { itemListClass } from './layout';
 
 /** 1 column on phones → 2 on tablets/laptops → 3 on desktops → 4 on wide monitors. */
 export const ITEM_GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
@@ -17,9 +18,10 @@ interface ItemGridProps {
   onToggleSelect: (id: string) => void;
   onItemsChange?: (items: Item[]) => void;
   empty: ReactNode;
+  layout?: LibraryLayout;
 }
 
-export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, onItemsChange, empty }: ItemGridProps) {
+export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, onItemsChange, empty, layout = 'grid' }: ItemGridProps) {
   const query = useItems(filters);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const items = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
@@ -43,7 +45,7 @@ export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, on
 
   if (query.isPending) {
     return (
-      <div className={ITEM_GRID} aria-busy="true" aria-label="Loading items">
+      <div className={itemListClass(layout)} aria-busy="true" aria-label="Loading items">
         {Array.from({ length: 6 }, (_, i) => (
           <CardSkeleton key={i} />
         ))}
@@ -52,18 +54,7 @@ export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, on
   }
 
   if (query.isError) {
-    return (
-      <EmptyState
-        icon={AlertTriangle}
-        title="Couldn’t load your library"
-        description={query.error.message}
-        action={
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            Try again
-          </Button>
-        }
-      />
-    );
+    return <ErrorState title="Couldn’t load your library" error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   }
 
   if (!items.length) return <>{empty}</>;
@@ -73,7 +64,7 @@ export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, on
       <p className="sr-only" aria-live="polite">
         {items.length} {items.length === 1 ? 'item' : 'items'} shown
       </p>
-      <ul className={ITEM_GRID}>
+      <ul className={itemListClass(layout)}>
         {items.map((item) => (
           <li key={item.id} className="flex">
             <ItemCard
@@ -81,6 +72,7 @@ export function ItemGrid({ filters, selection, selectionMode, onToggleSelect, on
               selected={selection.has(item.id)}
               selectionMode={selectionMode}
               onToggleSelect={onToggleSelect}
+              layout={layout}
             />
           </li>
         ))}

@@ -1,20 +1,39 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpenCheck, BookOpen, FileText, HardDriveDownload, Lock, Play, Sparkles, Star } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  BookOpen,
+  BookOpenCheck,
+  FileText,
+  HardDriveDownload,
+  Lock,
+  MoreHorizontal,
+  Play,
+  Sparkles,
+  Star,
+} from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
-import { assetUrl, hostname, timeAgo } from '@/lib/format';
+import { assetUrl, hostname } from '@/lib/format';
 import { TagChip } from '@/components/ui/TagChip';
+import { Menu, menuItemClass } from '@/components/ui/Menu';
+import type { LibraryLayout } from '@/stores/ui.store';
 import { useUpdateItem } from '../hooks';
 import { useClaudeEnabled } from '@/features/search/hooks';
 import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../types';
 import { TypeIcon } from './TypeIcon';
 
+const MAX_TAGS = 2;
+
 function StatusBadge({ status, aiPending }: { status: ItemStatus; aiPending: boolean }) {
   if (status === 'ready' && aiPending) {
     return (
-      <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[0.7rem] font-medium text-ink-muted" title="Claude is summarising and tagging this">
+      <span
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[0.7rem] font-medium text-ink-muted"
+        title="Summarising and tagging"
+      >
         <Sparkles className="size-3 animate-pulse" aria-hidden="true" /> AI
       </span>
     );
@@ -24,7 +43,7 @@ function StatusBadge({ status, aiPending }: { status: ItemStatus; aiPending: boo
   return (
     <span
       className={cn(
-        'ml-auto inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-medium',
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[0.7rem] font-medium',
         failed ? 'bg-danger/10 text-danger' : 'bg-accent-soft text-accent',
       )}
     >
@@ -34,28 +53,92 @@ function StatusBadge({ status, aiPending }: { status: ItemStatus; aiPending: boo
   );
 }
 
-function CardAction({
-  label,
-  pressed,
-  onClick,
-  children,
-}: {
-  label: string;
-  pressed?: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
+/** Cover image, or a calm placeholder with the item's type, at a fixed aspect ratio. */
+function Thumbnail({ item, layout }: { item: Item; layout: LibraryLayout }) {
+  const [failed, setFailed] = useState(false);
+  const src = failed ? undefined : item.type === 'image' ? assetUrl(item.file?.url) : assetUrl(item.meta.coverImage);
+  const box = cn(
+    'relative shrink-0 overflow-hidden bg-sunken',
+    layout === 'grid' ? 'aspect-[16/9] w-full rounded-t-2xl' : 'aspect-[4/3] w-20 rounded-lg sm:aspect-[16/10] sm:w-32',
+  );
+
+  if (!src) {
+    return (
+      // On phones (one column) a full 16:9 placeholder is mostly empty space; keep it slim there.
+      <div className={cn(box, layout === 'grid' && 'max-sm:aspect-[3/1]', 'grid place-items-center', item.type === 'pdf' ? 'bg-accent-soft text-accent' : 'text-ink-faint')} aria-hidden="true">
+        {item.type === 'pdf' ? <FileText className="size-8" /> : <TypeIcon type={item.type} className={layout === 'grid' ? 'size-8' : 'size-6'} />}
+      </div>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      aria-pressed={pressed}
-      title={label}
-      className="grid size-10 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink pointer-coarse:size-11"
+    <div className={box}>
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+      />
+      {item.type === 'youtube' && (
+        <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+          <span className={cn('grid place-items-center rounded-full bg-ink/70 text-paper backdrop-blur-sm', layout === 'grid' ? 'size-12' : 'size-8')}>
+            <Play className={cn('translate-x-px fill-current', layout === 'grid' ? 'size-5' : 'size-3.5')} />
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Favourite / read / archive, tucked into a "⋯" menu so the card stays quiet. */
+function CardMenu({ item, onPatch }: { item: Item; onPatch: (p: ItemPatch) => void }) {
+  return (
+    <Menu
+      label={`Actions for “${item.title || 'Untitled'}”`}
+      menuLabel="Item actions"
+      className="w-52"
+      buttonClassName="grid size-9 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-sunken hover:text-ink pointer-coarse:size-11"
+      button={<MoreHorizontal className="size-[18px]" aria-hidden="true" />}
     >
-      {children}
-    </button>
+      {(close) => {
+        const act = (p: ItemPatch, message?: string) => () => {
+          onPatch(p);
+          if (message) toast.success(message);
+          close();
+        };
+        return (
+          <>
+            <button type="button" role="menuitem" className={menuItemClass} onClick={act({ isFavourite: !item.isFavourite })}>
+              <Star className={cn('size-4', item.isFavourite ? 'fill-accent text-accent' : 'text-ink-muted')} aria-hidden="true" />
+              {item.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
+            </button>
+            <button type="button" role="menuitem" className={menuItemClass} onClick={act({ isRead: !item.isRead })}>
+              {item.isRead ? (
+                <BookOpen className="size-4 text-ink-muted" aria-hidden="true" />
+              ) : (
+                <BookOpenCheck className="size-4 text-ink-muted" aria-hidden="true" />
+              )}
+              {item.isRead ? 'Mark as unread' : 'Mark as read'}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={act({ isArchived: !item.isArchived }, item.isArchived ? 'Moved back to library' : 'Archived')}
+            >
+              {item.isArchived ? (
+                <ArchiveRestore className="size-4 text-ink-muted" aria-hidden="true" />
+              ) : (
+                <Archive className="size-4 text-ink-muted" aria-hidden="true" />
+              )}
+              {item.isArchived ? 'Move back to library' : 'Archive'}
+            </button>
+          </>
+        );
+      }}
+    </Menu>
   );
 }
 
@@ -64,28 +147,34 @@ interface ItemCardProps {
   selected: boolean;
   selectionMode: boolean;
   onToggleSelect: (id: string) => void;
+  layout?: LibraryLayout;
 }
 
-export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect }: ItemCardProps) {
+/**
+ * One card for grid and list views: thumbnail, title, site, up to two tags and a status
+ * pill while processing. The summary appears on hover/focus (mouse devices) and in the
+ * detail view, not on every card.
+ */
+export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect, layout = 'grid' }: ItemCardProps) {
   const update = useUpdateItem();
   const claude = useClaudeEnabled();
   const offline = useOfflineState((s) => s.ids.has(item.id));
-  const [coverFailed, setCoverFailed] = useState(false);
   const [faviconFailed, setFaviconFailed] = useState(false);
 
   const patch = (p: ItemPatch) => update.mutate({ id: item.id, patch: p }, { onError: (err) => toast.error(err.message) });
 
-  const cover = !coverFailed ? (item.type === 'image' ? assetUrl(item.file?.url) : assetUrl(item.meta.coverImage)) : undefined;
   const source = item.meta.siteName ?? hostname(item.url) ?? TYPE_LABELS[item.type];
-  const preview = item.summary || item.note || item.description || item.excerpt;
+  const summary = item.summary || item.description || item.excerpt;
   const titleId = `item-title-${item.id}`;
-  const extraTags = item.tags.length - 3;
+  const extraTags = item.tags.length - MAX_TAGS;
+  const grid = layout === 'grid';
 
   return (
     <article
       aria-labelledby={titleId}
       className={cn(
-        'group relative flex w-full flex-col overflow-hidden rounded-2xl border bg-surface transition-shadow hover:shadow-md',
+        'group relative flex w-full rounded-2xl border bg-surface transition-shadow hover:shadow-md',
+        grid ? 'flex-col' : 'items-center gap-3 p-2.5 sm:gap-4',
         selected ? 'border-accent ring-2 ring-accent/40' : 'border-line',
       )}
     >
@@ -107,43 +196,16 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
         </span>
       </label>
 
-      {cover ? (
-        <div className="relative aspect-[16/9] overflow-hidden bg-sunken">
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setCoverFailed(true)}
-            className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-          />
-          {item.type === 'youtube' && (
-            <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-              <span className="grid size-12 place-items-center rounded-full bg-ink/70 text-paper backdrop-blur-sm">
-                <Play className="size-5 translate-x-px fill-current" />
-              </span>
-            </span>
-          )}
-        </div>
-      ) : item.type === 'pdf' ? (
-        <div className="grid aspect-[16/9] place-items-center bg-accent-soft text-accent" aria-hidden="true">
-          <FileText className="size-10" />
-        </div>
-      ) : null}
+      <Thumbnail item={item} layout={layout} />
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div
-          className={cn(
-            'flex min-w-0 items-center gap-1.5 text-xs text-ink-muted',
-            // The selection checkbox sits top-left; without a cover/PDF band above, it would cover this row.
-            (selectionMode || selected) && !cover && item.type !== 'pdf' && 'pl-8',
-          )}
-        >
+      <div className={cn('flex min-w-0 flex-1 flex-col gap-1.5', grid && 'p-4 pt-3')}>
+        <div className="flex min-w-0 items-center gap-1.5 text-xs text-ink-muted">
           {item.meta.favicon && !faviconFailed ? (
             <img
               src={item.meta.favicon}
               alt=""
+              width={14}
+              height={14}
               loading="lazy"
               referrerPolicy="no-referrer"
               onError={() => setFaviconFailed(true)}
@@ -153,30 +215,20 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
             <TypeIcon type={item.type} />
           )}
           <span className="truncate">{source}</span>
-          <span aria-hidden="true">·</span>
-          <time dateTime={item.createdAt} className="shrink-0">
-            {timeAgo(item.createdAt)}
-          </time>
-          {offline && (
-            <span title="Available offline on this device" className="shrink-0 text-ink-muted">
-              <HardDriveDownload className="size-3.5" aria-hidden="true" />
-              <span className="sr-only">Available offline</span>
-            </span>
-          )}
-          <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} />
-          {item.linkHealth === 'dead' && (
-            <span className="inline-flex shrink-0 items-center rounded-full bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger" title="This link no longer works">
-              Broken link
-            </span>
-          )}
-          {item.isPrivate && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-1.5 py-0.5 text-[11px] font-medium text-ink-muted" title="Private — encrypted, only you can see it">
-              <Lock className="size-3" aria-hidden="true" /> Private
-            </span>
-          )}
+          <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {item.isFavourite && <Star className="size-3.5 fill-accent text-accent" aria-label="Favourite" role="img" />}
+            {offline && <HardDriveDownload className="size-3.5" aria-label="Available offline" role="img" />}
+            {item.isPrivate && <Lock className="size-3.5" aria-label="Private — encrypted, only you can see it" role="img" />}
+            {item.linkHealth === 'dead' && (
+              <span className="rounded-full bg-danger/10 px-1.5 py-0.5 text-[11px] font-medium text-danger" title="This link no longer works">
+                Broken link
+              </span>
+            )}
+            <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} />
+          </span>
         </div>
 
-        <h3 id={titleId} className="line-clamp-2 text-[1.05rem] font-semibold leading-snug">
+        <h3 id={titleId} className={cn('font-semibold leading-snug', grid ? 'line-clamp-2 text-[1.05rem]' : 'line-clamp-2 text-[0.95rem] sm:line-clamp-1')}>
           <Link
             to={`/app/items/${item.id}`}
             onClick={(e) => {
@@ -189,58 +241,42 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           >
             {item.title || 'Untitled'}
           </Link>
-        </h3>
-
-        {preview && <p className="line-clamp-3 text-sm leading-relaxed text-ink-muted">{preview}</p>}
-
-        {item.tags.length > 0 && (
-          <div className="relative z-20 flex flex-wrap gap-1.5 pointer-coarse:gap-2">
-            {item.tags.slice(0, 3).map((t) => (
-              <TagChip key={t} name={t} to={`/app?tag=${encodeURIComponent(t)}`} />
-            ))}
-            {extraTags > 0 && <span className="px-1 text-xs text-ink-muted">+{extraTags}</span>}
-          </div>
-        )}
-
-        <div className="relative z-20 -mb-1 -ml-2 mt-auto flex items-center pt-1">
-          <CardAction
-            label={item.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
-            pressed={item.isFavourite}
-            onClick={() => patch({ isFavourite: !item.isFavourite })}
-          >
-            <Star className={cn('size-[18px]', item.isFavourite && 'fill-accent text-accent')} aria-hidden="true" />
-          </CardAction>
-          <CardAction
-            label={item.isRead ? 'Mark as unread' : 'Mark as read'}
-            pressed={item.isRead}
-            onClick={() => patch({ isRead: !item.isRead })}
-          >
-            {item.isRead ? (
-              <BookOpenCheck className="size-[18px] text-success" aria-hidden="true" />
-            ) : (
-              <BookOpen className="size-[18px]" aria-hidden="true" />
-            )}
-          </CardAction>
-          <CardAction
-            label={item.isArchived ? 'Move back to library' : 'Archive'}
-            onClick={() => {
-              patch({ isArchived: !item.isArchived });
-              toast.success(item.isArchived ? 'Moved back to library' : 'Archived');
-            }}
-          >
-            {item.isArchived ? (
-              <ArchiveRestore className="size-[18px]" aria-hidden="true" />
-            ) : (
-              <Archive className="size-[18px]" aria-hidden="true" />
-            )}
-          </CardAction>
           {!item.isRead && (
-            <span className="ml-auto mr-1 size-2 rounded-full bg-accent" title="Unread">
-              <span className="sr-only">Unread</span>
+            <span className="ml-1.5 inline-block size-2 rounded-full bg-accent align-middle" title="Unread">
+              <span className="sr-only">(unread)</span>
             </span>
           )}
+        </h3>
+
+        <div className={cn('flex min-h-9 items-center gap-2', grid && 'mt-auto pt-1')}>
+          <div className="relative z-20 flex min-w-0 flex-1 flex-wrap gap-1.5 pointer-coarse:gap-2">
+            {item.tags.slice(0, MAX_TAGS).map((t) => (
+              <TagChip key={t} name={t} to={`/app?tag=${encodeURIComponent(t)}`} />
+            ))}
+            {extraTags > 0 && (
+              <span className="self-center px-1 text-xs text-ink-muted" title={item.tags.slice(MAX_TAGS).join(', ')}>
+                +{extraTags}
+              </span>
+            )}
+          </div>
+          <div className="relative z-20 -mr-1.5 shrink-0">
+            <CardMenu item={item} onPatch={patch} />
+          </div>
         </div>
       </div>
+
+      {/* Summary preview on hover / keyboard focus (mouse devices). The detail view always shows it. */}
+      {summary && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-x-3 top-full z-40 mt-1 hidden rounded-xl border border-line bg-surface p-3 text-sm leading-relaxed text-ink-muted opacity-0 shadow-lg transition-opacity duration-150',
+            'pointer-fine:block pointer-fine:group-hover:opacity-100 pointer-fine:group-hover:delay-500 pointer-fine:group-has-[a:focus-visible]:opacity-100',
+          )}
+        >
+          <p className="line-clamp-5">{summary}</p>
+        </div>
+      )}
     </article>
   );
 });

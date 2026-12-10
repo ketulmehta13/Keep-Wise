@@ -1,10 +1,13 @@
-import { AlertTriangle, CalendarRange, SearchX, Sparkles, Type, X } from 'lucide-react';
+import { CalendarRange, SearchX, Sparkles, Type, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { ItemCard } from '@/features/items/components/ItemCard';
 import { ITEM_GRID } from '@/features/items/components/ItemGrid';
+import { itemListClass } from '@/features/items/components/layout';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { useLayoutStore } from '@/stores/ui.store';
 import type { ItemFilters } from '@/features/items/types';
 import { useSearch } from './hooks';
 import type { SearchMode } from './api';
@@ -21,6 +24,7 @@ interface SearchResultsProps {
 export function SearchResults({ filters, mode, setParam }: SearchResultsProps) {
   const query = useSearch({ ...filters, mode });
   const data = query.data;
+  const layout = useLayoutStore((s) => s.layout);
 
   return (
     <section aria-labelledby="search-heading">
@@ -67,7 +71,7 @@ export function SearchResults({ filters, mode, setParam }: SearchResultsProps) {
           ))}
         </div>
       ) : query.isError ? (
-        <EmptyState icon={AlertTriangle} title="Search failed" description={query.error.message} />
+        <ErrorState title="Search didn’t finish" error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : !data?.items.length ? (
         <EmptyState
           icon={SearchX}
@@ -86,10 +90,10 @@ export function SearchResults({ filters, mode, setParam }: SearchResultsProps) {
           {!data.query.semantic && mode !== 'keyword' && (
             <p className="mb-3 text-sm text-ink-muted">Showing keyword matches — meaning-based search isn’t available right now.</p>
           )}
-          <ul className={ITEM_GRID}>
+          <ul className={itemListClass(layout)}>
             {data.items.map((item) => (
               <li key={item.id} className="flex">
-                <ItemCard item={item} selected={false} selectionMode={false} onToggleSelect={noop} />
+                <ItemCard item={item} selected={false} selectionMode={false} onToggleSelect={noop} layout={layout} />
               </li>
             ))}
           </ul>
