@@ -4,6 +4,7 @@ import { ItemModel, toItemDTO, type Item, type ItemDTO, type ItemDoc } from './i
 import { CollectionModel, type CollectionRole } from '../collections/collection.model';
 import { collectionIdsWithRole, hasRole, requireCollectionRole, roleOf } from '../collections/access';
 import { ensureTags } from '../tags/tags.service';
+import { markStep } from '../onboarding/onboarding.service';
 import { normalizeTags } from '../tags/tag.model';
 import { logActivity } from '../activity/activity.service';
 import { aiActive, enqueueItem } from '../../jobs';
@@ -148,6 +149,7 @@ export async function createItem(userId: string, input: CreateItemInput): Promis
   if (item.status === 'pending') enqueueItem(String(item._id));
   else if (item.aiStatus === 'pending') enqueueItem(String(item._id), 'enrich');
   logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: item.type } });
+  if (item.source !== 'seed') markStep(userId, 'saved');
   announce(item, 'created');
   return dto(item, true);
 }
@@ -187,6 +189,7 @@ export async function createFromUpload(userId: string, file: UploadedFile, field
     await ensureTags(userId, tags);
     enqueueItem(String(item._id));
     logActivity({ userId, action: 'item.created', entityType: 'item', entityId: item._id, collectionId: item.collectionId, meta: { type: kind } });
+    markStep(userId, 'saved');
     announce(item, 'created');
     return dto(item, true);
   } catch (err) {

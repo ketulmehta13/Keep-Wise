@@ -32,6 +32,9 @@ export const deleteAccountSchema = z
   })
   .strict();
 
+/** The only client-settable onboarding field: hiding the checklist. Steps are ticked by the server. */
+export const onboardingSchema = z.object({ dismissed: z.literal(true) }).strict();
+
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;
 export type UpdateMeInput = z.infer<typeof updateMeSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
