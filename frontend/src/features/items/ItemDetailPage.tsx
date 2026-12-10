@@ -1,22 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  BookOpen,
-  BookOpenCheck,
-  ExternalLink,
-  FileQuestion,
-  FileText,
-  Loader2,
-  Lock,
-  RotateCw,
-  Sparkles,
-  Star,
-  Trash2,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, BookOpen, BookOpenCheck, Clock, ExternalLink, FileQuestion, FileText, Loader2, Lock, RotateCw, Sparkles, Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { resetPhrase } from '@/lib/aiLimits';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button, buttonClasses } from '@/components/ui/Button';
@@ -214,11 +200,34 @@ function ItemDetail({ item }: { item: Item }) {
               </div>
             )}
 
-            {item.status === 'ready' && item.aiStatus === 'pending' && (
+            {item.status === 'ready' && item.aiStatus === 'pending' && !item.aiRetryAt && (
               <p className="flex items-start gap-3 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-ink-muted" role="status">
                 <Sparkles className="mt-0.5 size-4 shrink-0 animate-pulse text-accent" aria-hidden="true" />
-                Claude is reading this to write a summary and suggest tags…
+                AI is reading this to write a summary and suggest tags…
               </p>
+            )}
+            {item.status === 'ready' && item.aiStatus === 'pending' && item.aiRetryAt && (
+              <div
+                role="status"
+                className="flex flex-col gap-3 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="flex items-start gap-3">
+                  <Clock className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+                  <span>
+                    <span className="font-medium text-ink">Summary pending.</span> {item.aiError ?? 'AI is busy right now.'} It’ll be
+                    written automatically {resetPhrase(item.aiRetryAt)}. The item is saved and searchable meanwhile.
+                  </span>
+                </p>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="h-10 shrink-0"
+                  loading={reprocess.isPending}
+                  onClick={() => reprocess.mutate(item.id, { onError: (err) => toast.error(err.message) })}
+                >
+                  <RotateCw className="size-4" aria-hidden="true" /> Retry now
+                </Button>
+              </div>
             )}
             {item.aiStatus === 'failed' && (
               <div className="flex flex-col gap-3 rounded-xl border border-line bg-sunken px-4 py-3 text-sm text-ink-muted sm:flex-row sm:items-center sm:justify-between">

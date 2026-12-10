@@ -37,7 +37,10 @@ function mapListItems(qc: QueryClient, fn: (items: Item[]) => Item[]) {
 }
 
 const isProcessing = (item: Item) =>
-  item.status === 'pending' || item.status === 'processing' || (item.status === 'ready' && item.aiStatus === 'pending');
+  item.status === 'pending' ||
+  item.status === 'processing' ||
+  // A summary waiting for the AI limit to reset isn't "in progress": don't poll for it.
+  (item.status === 'ready' && item.aiStatus === 'pending' && !item.aiRetryAt);
 
 /** Polls while anything on screen is still being processed; stops once all are ready/failed. */
 export function useItems(filters: ItemFilters) {
