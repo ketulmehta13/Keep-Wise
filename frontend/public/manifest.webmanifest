@@ -17,7 +17,7 @@
     { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ],
   "shortcuts": [
-    { "name": "Ask your library", "short_name": "Ask", "url": "/app/ask", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Collections", "url": "/app/collections", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Favourites", "url": "/app/favourites", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ],
   "share_target": {
