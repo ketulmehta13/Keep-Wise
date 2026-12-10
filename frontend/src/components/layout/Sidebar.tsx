@@ -1,8 +1,9 @@
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
-import { MAIN_NAV, isActiveSection, isFooterActive, sidebarFooter, sidebarMore } from '@/lib/nav';
+import { Fragment } from 'react';
+import { LIBRARY_VIEWS, MAIN_NAV, isActiveSection, isFooterActive, isSidebarLibraryActive, sidebarFooter, sidebarMore } from '@/lib/nav';
 import { useMe } from '@/features/auth/hooks';
-import { MORE_ICONS, NAV_ICONS } from './navIcons';
+import { LIBRARY_VIEW_ICONS, MORE_ICONS, NAV_ICONS } from './navIcons';
 import { useUiStore } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
 import { SidebarCollections } from '@/features/collections/SidebarCollections';
@@ -43,9 +44,10 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 </li>
               );
             }
-            const active = isActiveSection(key, pathname);
+            const active = key === 'library' ? isSidebarLibraryActive(pathname) : isActiveSection(key, pathname);
             return (
-              <li key={key}>
+              <Fragment key={key}>
+              <li>
                 <Link
                   to={to}
                   onClick={onNavigate}
@@ -62,6 +64,31 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   )}
                 </Link>
               </li>
+              {/* Favourites, Archive and Tags: the Library's other pages, right under it. */}
+              {key === 'library' &&
+                LIBRARY_VIEWS.map((v) => {
+                  const ViewIcon = LIBRARY_VIEW_ICONS[v.key];
+                  const viewActive = isFooterActive(v.to, pathname);
+                  const count = v.key === 'favourites' ? counts?.favourites : v.key === 'archive' ? counts?.archived : undefined;
+                  return (
+                    <li key={v.key}>
+                      <Link
+                        to={v.to}
+                        onClick={onNavigate}
+                        aria-current={viewActive ? 'page' : undefined}
+                        className={cn(
+                          'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                          viewActive ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                        )}
+                      >
+                        <ViewIcon className="size-[18px] shrink-0" aria-hidden="true" />
+                        <span className="flex-1">{v.label}</span>
+                        {!!count && <span className="text-xs font-normal tabular-nums text-ink-faint">{count}</span>}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </Fragment>
             );
           })}
         </ul>

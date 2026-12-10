@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   MAIN_NAV,
   checklistStatus,
+  LIBRARY_VIEWS,
   isActiveSection,
+  isSidebarLibraryActive,
   isFooterActive,
   moreMenu,
   sidebarFooter,
@@ -30,6 +32,12 @@ test('Library stays active on its tabs and item pages, not elsewhere', () => {
   assert.equal(isActiveSection('collections', '/app/collections'), true);
   assert.equal(isActiveSection('collections', '/app/collections/123'), true);
   assert.equal(isActiveSection('save', '/app'), false);
+});
+
+test('sidebar: Favourites, Archive and Tags are their own pages; Library highlights only its list and items', () => {
+  assert.deepEqual(LIBRARY_VIEWS.map((v) => v.to), ['/app/favourites', '/app/archive', '/app/tags']);
+  for (const p of ['/app', '/app/', '/app/items/abc', '/app/items/abc/read']) assert.equal(isSidebarLibraryActive(p), true, p);
+  for (const p of ['/app/favourites', '/app/archive', '/app/tags', '/app/collections']) assert.equal(isSidebarLibraryActive(p), false, p);
 });
 
 test('More menu holds the moved features; Admin only for admins', () => {

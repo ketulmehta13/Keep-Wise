@@ -9,13 +9,20 @@ export const MAIN_NAV: ReadonlyArray<{ key: MainNavKey; label: string; to?: stri
   { key: 'collections', label: 'Collections', to: '/app/collections' },
 ];
 
-/** Library sub-views; all of these used to be top-level navigation and keep their URLs. */
-export const LIBRARY_TABS: ReadonlyArray<{ label: string; to: string }> = [
-  { label: 'All', to: '/app' },
-  { label: 'Favourites', to: '/app/favourites' },
-  { label: 'Archive', to: '/app/archive' },
-  { label: 'Tags', to: '/app/tags' },
+export type LibraryViewKey = 'favourites' | 'archive' | 'tags';
+
+/** The Library's other pages, listed under Library in the sidebar. */
+export const LIBRARY_VIEWS: ReadonlyArray<{ key: LibraryViewKey; label: string; to: string }> = [
+  { key: 'favourites', label: 'Favourites', to: '/app/favourites' },
+  { key: 'archive', label: 'Archive', to: '/app/archive' },
+  { key: 'tags', label: 'Tags', to: '/app/tags' },
 ];
+
+/** In the sidebar, Library is current on the main list and item pages; Favourites, Archive and Tags highlight themselves. */
+export function isSidebarLibraryActive(pathname: string): boolean {
+  const path = pathname.replace(/\/$/, '') || '/';
+  return /^\/app(\/items\/[^/]+(\/read)?)?$/.test(path);
+}
 
 /** Whether a main nav item is the current section. Library covers its tabs and item pages. */
 export function isActiveSection(key: MainNavKey, pathname: string): boolean {
