@@ -21,6 +21,8 @@ import type { Item } from '@/features/items/types';
 import { useHighlightMutations, useHighlights, useReader } from './hooks';
 import { saveProgress, saveProgressOnExit, type Highlight, type HighlightColor, type ReaderContent } from './api';
 import { applyHighlights, selectionToSelector, textToHtml } from './highlighting';
+import { ListenButton, ReadAloudBar } from './ReadAloud';
+import { useReadAloud } from './useReadAloud';
 
 const SIZES = ['text-base', 'text-[1.075rem]', 'text-[1.2rem]', 'text-[1.35rem]'] as const;
 const useReaderPrefs = create<{ size: number; setSize: (n: number) => void }>()(
@@ -82,6 +84,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
   const [activeId, setActiveId] = useState<string | null>(null);
   const [listOpen, setListOpen] = useState(false);
   const [progress, setProgress] = useState(content.readingProgress);
+  const readAloud = useReadAloud(articleRef, item.title);
 
   // Sanitise again in the browser (defence in depth) — the server already cleaned it.
   // Offline: text only. Media can't load and links can't open, so they're dropped (a link keeps its text).
@@ -250,6 +253,7 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
             <Plus className="size-4" aria-hidden="true" />
           </Button>
         </div>
+        {html && <ListenButton control={readAloud} />}
         <Button variant="secondary" size="sm" className="h-10 lg:hidden" onClick={() => setListOpen(true)}>
           <Highlighter className="size-4" aria-hidden="true" /> {highlights.length}
           <span className="sr-only">highlights</span>
@@ -303,6 +307,8 @@ function ReaderView({ item, content, highlights }: { item: Item; content: Reader
           </div>
         </aside>
       </div>
+
+      <ReadAloudBar control={readAloud} hidden={!!selection} />
 
       {selection && (
         <div
