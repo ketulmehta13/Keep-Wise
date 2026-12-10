@@ -1,13 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, Navigate } from 'react-router';
+import { Link } from 'react-router';
 import { motion } from 'framer-motion';
-import { ArrowUp, MessageCircleQuestion, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowUp, BookmarkPlus, MessageCircleQuestion, PlugZap, RotateCcw, RotateCw, Sparkles } from 'lucide-react';
 import { PageTransition } from '@/components/layout/PageTransition';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClasses } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { cn } from '@/lib/cn';
 import { hostname } from '@/lib/format';
 import { useAiStatus } from '@/features/search/hooks';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { useItemCounts } from '@/features/items/hooks';
+import { useUiStore } from '@/stores/ui.store';
 import type { Item } from '@/features/items/types';
 import { askLibrary, type AnswerPart, type ChatTurn } from './api';
 
@@ -18,6 +21,8 @@ interface Message {
   parts?: AnswerPart[];
   sources?: Item[];
   error?: boolean;
+  /** For failed answers: the question, so it can be retried. */
+  retry?: { question: string; history: ChatTurn[] };
 }
 
 const EXAMPLES = [
@@ -38,8 +43,13 @@ export default function AskPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const disabled = ai ? !ai.llm.enabled : false;
+  const { data: counts } = useItemCounts();
+  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [messages, pending]);
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and an effect must return nothing.
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, pending]);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -48,11 +58,14 @@ export default function AskPage() {
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   }, [question]);
 
-  const ask = async (text: string) => {
+  const ask = async (text: string, retryOf?: { history: ChatTurn[] }) => {
     const q = text.trim();
     if (q.length < 2 || pending) return;
-    const history: ChatTurn[] = messages.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text.slice(0, 4000) })).slice(-6);
-    setMessages((prev) => [...prev, { id: nextId++, role: 'user', text: q }]);
+    const history: ChatTurn[] =
+      retryOf?.history ?? messages.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.text.slice(0, 4000) })).slice(-6);
+    // A retry replaces the failed answer instead of repeating the question.
+    if (retryOf) setMessages((prev) => prev.filter((m) => !(m.error && m.retry?.question === q)));
+    else setMessages((prev) => [...prev, { id: nextId++, role: 'user', text: q }]);
     setQuestion('');
     setPending(true);
     try {
@@ -62,7 +75,10 @@ export default function AskPage() {
         { id: nextId++, role: 'assistant', text: res.answer.map((p) => p.text).join(''), parts: res.answer, sources: res.sources },
       ]);
     } catch (err) {
-      setMessages((prev) => [...prev, { id: nextId++, role: 'assistant', text: (err as Error).message, error: true }]);
+      setMessages((prev) => [
+        ...prev,
+        { id: nextId++, role: 'assistant', text: (err as Error).message, error: true, retry: { question: q, history } },
+      ]);
     } finally {
       setPending(false);
       inputRef.current?.focus();
@@ -74,8 +90,44 @@ export default function AskPage() {
     void ask(question);
   };
 
-  // Opened directly while Claude isn't configured on the server: go back to the library.
-  if (disabled) return <Navigate to="/app" replace />;
+  if (disabled) {
+    return (
+      <PageTransition>
+        <h1 className="mb-6 text-3xl font-semibold sm:text-4xl">Ask your library</h1>
+        <EmptyState
+          icon={PlugZap}
+          title="Ask isn’t switched on yet"
+          description="Answering questions needs an AI provider on the server. Saving, search and everything else work as normal — the person who runs this KeepWise can turn Ask on."
+          action={
+            <Link to="/app/search" className={buttonClasses('secondary')}>
+              Search your library instead
+            </Link>
+          }
+        />
+      </PageTransition>
+    );
+  }
+
+  if (counts?.all === 0 && messages.length === 0) {
+    return (
+      <PageTransition>
+        <h1 className="mb-6 text-3xl font-semibold sm:text-4xl">Ask your library</h1>
+        <EmptyState
+          icon={BookmarkPlus}
+          title="Nothing to ask about yet"
+          description="Answers come only from what you’ve saved. Save a few links or notes first — or add the sample items from your library page."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={() => setSaveOpen(true)}>Save something</Button>
+              <Link to="/app" className={buttonClasses('secondary')}>
+                Go to library
+              </Link>
+            </div>
+          }
+        />
+      </PageTransition>
+    );
+  }
 
   return (
     <PageTransition>
@@ -91,12 +143,6 @@ export default function AskPage() {
             </Button>
           )}
         </header>
-
-        {disabled && (
-          <p role="status" className="mb-6 rounded-xl border border-line bg-sunken p-4 text-sm text-ink-muted">
-            Ask My Library needs Claude. Add <code className="font-mono text-ink">ANTHROPIC_API_KEY</code> to the server’s environment and restart it.
-          </p>
-        )}
 
         <div className="flex-1" aria-live="polite">
           {messages.length === 0 ? (
@@ -124,7 +170,11 @@ export default function AskPage() {
             <ol className="flex flex-col gap-6">
               {messages.map((m) => (
                 <motion.li key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-                  {m.role === 'user' ? <UserBubble text={m.text} /> : <AnswerBlock message={m} />}
+                  {m.role === 'user' ? (
+                    <UserBubble text={m.text} />
+                  ) : (
+                    <AnswerBlock message={m} onRetry={m.retry ? () => void ask(m.retry!.question, m.retry) : undefined} retryDisabled={pending} />
+                  )}
                 </motion.li>
               ))}
               {pending && (
@@ -175,9 +225,18 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-function AnswerBlock({ message }: { message: Message }) {
+function AnswerBlock({ message, onRetry, retryDisabled }: { message: Message; onRetry?: () => void; retryDisabled?: boolean }) {
   if (message.error) {
-    return <p className="rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm text-danger">{message.text}</p>;
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm">
+        <p className="min-w-0 flex-1 text-danger">{message.text}</p>
+        {onRetry && (
+          <Button variant="secondary" size="sm" className="h-9" onClick={onRetry} disabled={retryDisabled}>
+            <RotateCw className="size-4" aria-hidden="true" /> Try again
+          </Button>
+        )}
+      </div>
+    );
   }
   // Number each cited item once, in order of first citation.
   const order: string[] = [];
