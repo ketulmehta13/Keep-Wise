@@ -121,11 +121,11 @@ function AiPanel() {
       data.llm.enabled ? `${data.llm.provider === 'anthropic' ? 'Claude' : 'Gemini'} (${data.llm.model})` : 'Not set up on this server',
     ],
     [
-      'Search by meaning',
+      'Related items & collection suggestions',
       data.embeddings.enabled,
       data.embeddings.enabled
         ? `${data.vectorSearch === 'atlas' ? 'Atlas Vector Search' : 'In-memory similarity'} · ${data.embeddings.model}`
-        : 'Off — keyword search only',
+        : 'Off',
     ],
   ];
   return (
@@ -434,8 +434,8 @@ function AiConsent({ user }: { user: User }) {
           <span className="font-medium">Use AI on my library</span>
           <span className="mt-0.5 block text-ink-muted">
             {claude
-              ? `Sends the text of your saves to ${ai?.llm.provider === 'anthropic' ? 'Claude (Anthropic)' : 'Gemini (Google)'} for summaries and tags. When off, search is keyword-only and nothing is sent. Private notes are never sent.`
-              : 'No AI model is set up on this server, so nothing is sent to any AI provider. This only controls search by meaning, which runs on the KeepWise server itself.'}
+              ? `Sends the text of your saves to ${ai?.llm.provider === 'anthropic' ? 'Claude (Anthropic)' : 'Gemini (Google)'} for summaries and tags. When off, nothing is sent. Private notes are never sent.`
+              : 'No AI model is set up on this server, so nothing is sent to any AI provider. This only controls related items and collection suggestions, which run on the KeepWise server itself.'}
           </span>
         </span>
       </label>
@@ -446,7 +446,7 @@ function AiConsent({ user }: { user: User }) {
         open={confirmWipe}
         onClose={() => setConfirmWipe(false)}
         title="Delete AI data?"
-        message="Removes AI summaries, categories, suggestions and search vectors from all your items. Your items, notes and tags stay."
+        message="Removes AI summaries, categories, suggestions and similarity vectors from all your items. Your items, notes and tags stay."
         confirmLabel="Delete AI data"
         danger
         loading={wipe.isPending}
@@ -513,7 +513,7 @@ function PrivacyPanel() {
       <div className="rounded-xl border border-danger/40 p-4">
         <p className="text-sm font-medium">Delete account</p>
         <p className="mt-1 text-sm text-ink-muted">
-          Permanently deletes your items, notes, uploaded files, search vectors, highlights, collections you own, rules and tags. Export first if you want a
+          Permanently deletes your items, notes, uploaded files, similarity vectors, highlights, collections you own, rules and tags. Export first if you want a
           copy.
         </p>
         <Button variant="danger" size="sm" className="mt-3" onClick={() => setDeleting(true)}>

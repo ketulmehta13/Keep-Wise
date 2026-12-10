@@ -2,7 +2,7 @@
   "id": "/app",
   "name": "KeepWise",
   "short_name": "KeepWise",
-  "description": "Save anything. Find it by meaning.",
+  "description": "Save anything. Find it fast.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

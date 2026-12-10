@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { BellRing, BookOpen, Brain, Search, Share2, Sparkles, type LucideIcon } from 'lucide-react';
+import { BellRing, BookOpen, Brain, Filter, Share2, Sparkles, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { buttonClasses } from '@/components/ui/Button';
@@ -8,7 +8,7 @@ import { useMe } from '@/features/auth/hooks';
 const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   { icon: Sparkles, title: 'Save anything', body: 'Links, notes, screenshots, PDFs and YouTube videos from one quick-add box.' },
   { icon: Brain, title: 'Organised for you', body: 'AI writes tags, a short summary and a category for every save.' },
-  { icon: Search, title: 'Search by meaning', body: '“That React performance article from last week” finds it.' },
+  { icon: Filter, title: 'Find it fast', body: 'Filter by type, tag, collection, date or a word to get back to any save.' },
   { icon: BookOpen, title: 'Read and highlight', body: 'A calm reader view with highlights and notes that stay where you put them.' },
   { icon: Share2, title: 'Share with people', body: 'Collections for friends and teams, with owner, editor and viewer roles.' },
   { icon: BellRing, title: 'Never forget', body: 'Old unread saves resurface, plus a weekly digest of what mattered.' },
@@ -45,14 +45,14 @@ export default function LandingPage() {
           <h1 className="kw-rise text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl">
             Save anything.
             <br />
-            <span className="italic text-accent">Find it by meaning.</span>
+            <span className="italic text-accent">Find it fast.</span>
           </h1>
           <p
             className="kw-rise mx-auto mt-6 max-w-xl text-lg text-ink-muted"
             style={{ animationDelay: '80ms' }}
           >
-            KeepWise is a calm home for everything you mean to read, watch or remember — organised by AI, searchable by
-            meaning, and ready when you need it.
+            KeepWise is a calm home for everything you mean to read, watch or remember — organised by AI, easy to filter,
+            and ready when you need it.
           </p>
           <div
             className="kw-rise mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row"

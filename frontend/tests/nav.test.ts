@@ -1,19 +1,19 @@
-// Navigation helpers: active section, More menu, old search URLs, onboarding checklist.
+// Navigation helpers: active section, More menu, old Search page URLs, onboarding checklist.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MAIN_NAV,
   checklistStatus,
   isActiveSection,
-  legacySearchRedirect,
   moreMenu,
+  searchPageRedirect,
   searchTarget,
 } from '../src/lib/nav.ts';
 
-test('main navigation is exactly the four sections, in order (no Ask)', () => {
+test('main navigation is exactly Save, Library and Collections (no Search or Ask)', () => {
   assert.deepEqual(
     MAIN_NAV.map((n) => n.label),
-    ['Save', 'Library', 'Search', 'Collections'],
+    ['Save', 'Library', 'Collections'],
   );
 });
 
@@ -37,28 +37,26 @@ test('More menu holds the moved features; Admin only for admins', () => {
   assert.ok(!moreMenu(undefined).some((i) => i.key === 'admin'));
 });
 
-test('old /app?q= links redirect to the search page, keeping other params', () => {
-  assert.equal(legacySearchRedirect('/app', '?q=react&mode=keyword'), '/app/search?q=react&mode=keyword');
-  assert.equal(legacySearchRedirect('/app/', '?q=x'), '/app/search?q=x');
-  assert.equal(legacySearchRedirect('/app', '?tag=dev'), null);
-  assert.equal(legacySearchRedirect('/app', ''), null);
-  assert.equal(legacySearchRedirect('/app/favourites', '?q=x'), null);
+test('old Search page links open the Library filtered by the same words', () => {
+  assert.equal(searchPageRedirect('?q=react&mode=keyword'), '/app?q=react');
+  assert.equal(searchPageRedirect('?q=x&type=link'), '/app?q=x&type=link');
+  assert.equal(searchPageRedirect(''), '/app');
 });
 
-test('top-bar search stays scoped on favourites/archive/collections, otherwise opens /app/search', () => {
-  assert.equal(searchTarget('/app', '', 'sleep'), '/app/search?q=sleep');
-  assert.equal(searchTarget('/app/ask', '?x=1', 'sleep'), '/app/search?q=sleep');
+test('top-bar search filters the current list on Library/favourites/archive/collections, otherwise the Library', () => {
+  assert.equal(searchTarget('/app', '?type=link', 'sleep'), '/app?type=link&q=sleep');
+  assert.equal(searchTarget('/app/', '', 'sleep'), '/app/?q=sleep');
+  assert.equal(searchTarget('/app/ask', '?x=1', 'sleep'), '/app?q=sleep');
   assert.equal(searchTarget('/app/favourites', '?type=link', 'sleep'), '/app/favourites?type=link&q=sleep');
   assert.equal(searchTarget('/app/collections/42', '?q=old', ''), '/app/collections/42');
-  assert.equal(searchTarget('/app/search', '?q=a&mode=keyword', 'b'), '/app/search?q=b&mode=keyword');
-  assert.equal(searchTarget('/app/tags', '', ''), '/app/search');
+  assert.equal(searchTarget('/app/tags', '', ''), '/app');
+  assert.equal(searchTarget('/app/items/9', '', 'bread'), '/app?q=bread');
 });
 
 test('checklist shows for active users until done or dismissed', () => {
-  const base = { active: true, saved: false, searched: false, dismissed: false };
-  assert.deepEqual(checklistStatus(base), { show: true, done: 0, total: 2 });
-  assert.equal(checklistStatus({ ...base, saved: true }).done, 1);
-  assert.equal(checklistStatus({ ...base, saved: true, searched: true }).show, false);
+  const base = { active: true, saved: false, dismissed: false };
+  assert.deepEqual(checklistStatus(base), { show: true, done: 0, total: 1 });
+  assert.equal(checklistStatus({ ...base, saved: true }).show, false);
   assert.equal(checklistStatus({ ...base, dismissed: true }).show, false);
   assert.equal(checklistStatus({ ...base, active: false }).show, false);
   assert.equal(checklistStatus(undefined).show, false);

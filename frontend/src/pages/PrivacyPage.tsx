@@ -94,7 +94,7 @@ export default function PrivacyPage() {
             API terms state that inputs and outputs aren’t used to train their models; on Gemini’s free tier, Google may use them to improve its products.
           </p>
           <p>
-            “Search by meaning” turns text into numeric vectors (embeddings). By default this runs <strong>on our own server</strong>; if an operator configures
+            “Related items” and collection suggestions turn text into numeric vectors (embeddings). By default this runs <strong>on our own server</strong>; if an operator configures
             Voyage AI instead, text is sent to Voyage for this step.
           </p>
           <p>

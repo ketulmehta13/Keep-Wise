@@ -1,6 +1,6 @@
 # Keep-Wise
 
-**KeepWise** is an AI-powered "save everything" app — links, notes, screenshots, PDFs and YouTube videos — that organises itself and lets you search by meaning, chat with your library, and share collections.
+**KeepWise** is an AI-powered "save everything" app — links, notes, screenshots, PDFs and YouTube videos — that organises itself, finds related saves, and lets you share collections.
 
 Built with the MERN stack (MongoDB, Express, React, Node) in TypeScript.
 
@@ -17,7 +17,7 @@ flowchart LR
     S["Static app + rewrites<br/>/api · /socket.io"]
   end
   subgraph Render["Render (Node 22)"]
-    A["Express API<br/>auth · items · search · chat · admin"]
+    A["Express API<br/>auth · items · collections · admin"]
     Q["Job queue<br/>BullMQ or in-process"]
     J["Workers<br/>fetch · OCR · PDF · AI · embed"]
     C["Scheduler<br/>link health · weekly digest"]
@@ -109,8 +109,8 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 
 - **Summaries and tags (Gemini or Claude):** after a save is processed, the model writes a 2–3 sentence summary, picks a category from a fixed list, and suggests 3–6 tags — reusing your existing tags where they fit. Screenshots and photos are read with the model's vision. Output is schema-validated; page text is treated as untrusted data, never as instructions. `AI_PROVIDER=auto` (default) uses **Gemini** (`gemini-flash-latest`, free tier) when `GEMINI_API_KEY` is set, else **Claude** (`claude-opus-5-5`) when `ANTHROPIC_API_KEY` is set; `AI_MODEL` overrides the model. Without either key everything else still works.
 - **Reliability and limits:** transient failures retry with exponential backoff; if the provider is still down the item shows *Summary pending* with a *Retry now* button and the server retries within the hour. Each user gets `AI_DAILY_ENRICH_LIMIT` summaries per day (reset at midnight in their own time zone), under a global `AI_GLOBAL_DAILY_LIMIT`; Settings → AI shows *AI used today: X of Y*. Identical content is summarised once (cached by content hash).
-- **Embeddings (search by meaning):** Anthropic has no embeddings API, so this is a separate provider — by default a small open model (`bge-small-en-v1.5`) running in-process with no key or per-call cost, or Voyage AI (`EMBEDDINGS_PROVIDER=voyage`). Run `npm --prefix backend run reembed` after seeding or switching provider.
-- **Search:** the top-bar search combines keyword matching (MongoDB text index) and meaning (vectors) with reciprocal-rank fusion. Phrases like *"from last week"* or *"past 3 days"* become date filters. Uses **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
+- **Embeddings (related items and collection suggestions):** Anthropic has no embeddings API, so this is a separate provider — by default a small open model (`bge-small-en-v1.5`) running in-process with no key or per-call cost, or Voyage AI (`EMBEDDINGS_PROVIDER=voyage`). Run `npm --prefix backend run reembed` after seeding or switching provider.
+- **Finding saves:** the top-bar box filters the Library (or the favourites, archive or collection you're on) by words, using the MongoDB text index, alongside the type, tag, read and date filters. There is no separate search page any more; old `/app/search?q=…` links open the Library filtered the same way. Vectors use **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
 - **Cost tracking:** every AI call (provider, model, tokens, latency, estimated cost) is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
 
 ## Reading, sharing & live updates
@@ -204,9 +204,9 @@ The full profile builds `backend/Dockerfile` (API + workers) and `frontend/Docke
 - [x] **Phase 1** — Setup, auth (register/login/refresh/logout, Google OAuth), base layout, theme system
 - [x] **Phase 2** — Items CRUD, collections, tags, quick-add, item list + detail
 - [x] **Phase 3** — Background jobs: scraping, OCR, PDF text, YouTube transcripts
-- [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings, semantic search
+- [x] **Phase 4** — AI layer: tags, summaries, categories, embeddings (a separate search page was later removed)
 - [x] **Phase 5** — Reader view, highlights, sharing + roles, public collections, live updates
-- [x] **Phase 6** — Smart collections, duplicates, resurface (Ask My Library was later removed: KeepWise is for saving, not chatting; `/app/ask` redirects to Search)
+- [x] **Phase 6** — Smart collections, duplicates, resurface (Ask My Library was later removed: KeepWise is for saving, not chatting; `/app/ask` redirects to the Library)
 - [x] **Phase 7** — PWA share target, import/export
 - [x] **Phase 8** — Privacy & security: ownership audit (IDOR), encrypted private notes, AI opt-out, full account deletion, admin access audit log, Atlas network access, Privacy Policy page
 - [x] **Phase 9** — Admin dashboard (stats only), link health, weekly digest
