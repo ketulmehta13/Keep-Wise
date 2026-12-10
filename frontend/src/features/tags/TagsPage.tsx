@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { LibraryTabs } from '@/features/items/components/LibraryTabs';
 import { useDeleteTag, useRenameTag, useTags } from './hooks';
 import type { Tag } from './api';
 
@@ -42,8 +41,6 @@ export default function TagsPage() {
 
   return (
     <PageTransition>
-      <p className="mb-1 text-sm text-ink-muted">Library</p>
-      <LibraryTabs />
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-semibold sm:text-4xl">Tags</h1>

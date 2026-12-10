@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { Select } from '@/components/ui/Select';
 
@@ -13,14 +14,16 @@ const TYPES: Array<[string, string]> = [
 interface FilterBarProps {
   params: URLSearchParams;
   setParam: (key: string, value: string | null) => void;
+  /** Shown at the end of the row (layout and Select buttons). */
+  actions?: ReactNode;
 }
 
 /** Type chips scroll sideways on phones; selects use the native OS picker. */
-export function FilterBar({ params, setParam }: FilterBarProps) {
+export function FilterBar({ params, setParam, actions }: FilterBarProps) {
   const type = params.get('type') ?? '';
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+    <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
       <div
         role="group"
         aria-label="Filter by type"
@@ -44,14 +47,14 @@ export function FilterBar({ params, setParam }: FilterBarProps) {
           );
         })}
       </div>
-      <div className="grid grid-cols-2 gap-2 md:ml-auto md:flex">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:ml-auto xl:flex-nowrap">
         <Select
           label="Read status"
           hideLabel
           size="sm"
           value={params.get('read') ?? ''}
           onChange={(e) => setParam('read', e.target.value || null)}
-          className="md:w-44"
+          className="sm:w-36"
         >
           <option value="">Read & unread</option>
           <option value="unread">Unread</option>
@@ -63,7 +66,7 @@ export function FilterBar({ params, setParam }: FilterBarProps) {
           size="sm"
           value={params.get('days') ?? ''}
           onChange={(e) => setParam('days', e.target.value || null)}
-          className="md:w-44"
+          className="sm:w-32"
         >
           <option value="">Any time</option>
           <option value="7">Past week</option>
@@ -76,13 +79,14 @@ export function FilterBar({ params, setParam }: FilterBarProps) {
           size="sm"
           value={params.get('sort') ?? ''}
           onChange={(e) => setParam('sort', e.target.value || null)}
-          className="col-span-2 md:col-span-1 md:w-44"
+          className="sm:w-36"
         >
           <option value="">Newest first</option>
           <option value="oldest">Oldest first</option>
           <option value="title">Title A–Z</option>
           <option value="shortest">Shortest read</option>
         </Select>
+        {actions && <div className="flex justify-end sm:ml-auto xl:ml-0">{actions}</div>}
       </div>
     </div>
   );

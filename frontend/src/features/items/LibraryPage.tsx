@@ -29,7 +29,6 @@ import { ApiError } from '@/lib/api';
 import { useLayoutStore, useUiStore } from '@/stores/ui.store';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { GettingStarted, SamplesBanner, WelcomePanel } from '@/features/onboarding/Onboarding';
-import { LibraryTabs } from './components/LibraryTabs';
 import { useMe } from '@/features/auth/hooks';
 import { useCollection, useDeleteCollection } from '@/features/collections/hooks';
 import { CollectionDialog } from '@/features/collections/CollectionDialog';
@@ -54,7 +53,7 @@ const VIEWS: Record<Exclude<View, 'collection'>, { title: string; icon: LucideIc
     title: 'Library',
     icon: BookmarkPlus,
     empty: 'Nothing saved yet',
-    hint: 'Paste a link above, write a quick note, or drop in a screenshot or PDF. Press “n” any time to start.',
+    hint: 'Click Save (or press “n”) to add a link, a note, a screenshot or a PDF.',
   },
   favourites: {
     title: 'Favourites',
@@ -147,7 +146,8 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
   const home = view === 'all' && !params.toString();
   // A brand-new, empty library gets the welcome screen with one clear action instead.
   const firstRun = home && counts?.all === 0;
-  const showQuickAdd = view !== 'archive' && writable && !firstRun;
+  // Library pages use the sidebar's Save button; a collection keeps its own box that saves straight into it.
+  const showQuickAdd = view === 'collection' && writable && !firstRun;
 
   return (
     <PageTransition>
@@ -184,12 +184,8 @@ export default function LibraryPage({ view = 'all' }: { view?: View }) {
             </>
           )}
 
-          <div className="mb-5">
-            <FilterBar params={params} setParam={setParam} />
-          </div>
-
           {/* Keyed by filters so selection resets whenever the visible set changes. */}
-          <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} setParam={setParam} writable={writable} />
+          <LibraryBody key={JSON.stringify(filters)} view={view} filters={filters} params={params} setParam={setParam} writable={writable} />
         </>
       )}
     </PageTransition>
@@ -214,9 +210,6 @@ function ViewHeader({ view }: { view: Exclude<View, 'collection'> }) {
           {counts.all} saved · {counts.unread} unread
         </p>
       )}
-      <div className="mt-5">
-        <LibraryTabs />
-      </div>
     </header>
   );
 }
@@ -310,10 +303,11 @@ interface LibraryBodyProps {
   view: View;
   writable: boolean;
   filters: ItemFilters;
+  params: URLSearchParams;
   setParam: (key: string, value: string | null) => void;
 }
 
-function LibraryBody({ view, filters, setParam, writable }: LibraryBodyProps) {
+function LibraryBody({ view, filters, params, setParam, writable }: LibraryBodyProps) {
   const setSaveOpen = useUiStore((s) => s.setSaveOpen);
   const layout = useLayoutStore((s) => s.layout);
   const setLayout = useLayoutStore((s) => s.setLayout);
@@ -385,10 +379,13 @@ function LibraryBody({ view, filters, setParam, writable }: LibraryBodyProps) {
 
   return (
     <>
-      <div className="mb-4 flex min-h-10 flex-wrap items-center gap-2">
-        {filters.q && <ActiveChip label={`“${filters.q}”`} kind="Search" onClear={() => setParam('q', null)} />}
-        {filters.tag && <ActiveChip label={`#${filters.tag}`} kind="Tag" onClear={() => setParam('tag', null)} />}
-        <div className="ml-auto flex items-center gap-2">
+      {/* Type chips, filters, sort, layout and Select: one row on wide screens. */}
+      <div className="mb-4">
+        <FilterBar
+          params={params}
+          setParam={setParam}
+          actions={
+        <div className="flex items-center gap-2">
           <div role="group" aria-label="Layout" className="flex rounded-lg border border-line bg-surface p-0.5">
             {(
               [
@@ -433,7 +430,15 @@ function LibraryBody({ view, filters, setParam, writable }: LibraryBodyProps) {
             {active ? 'Done' : 'Select'}
           </Button>
         </div>
+          }
+        />
       </div>
+      {(filters.q || filters.tag) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {filters.q && <ActiveChip label={`“${filters.q}”`} kind="Search" onClear={() => setParam('q', null)} />}
+          {filters.tag && <ActiveChip label={`#${filters.tag}`} kind="Tag" onClear={() => setParam('tag', null)} />}
+        </div>
+      )}
 
       <div className={cn(active && 'pb-28')}>
         <ItemGrid
