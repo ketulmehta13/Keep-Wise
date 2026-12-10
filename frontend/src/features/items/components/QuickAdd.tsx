@@ -20,13 +20,15 @@ interface QuickAddProps {
   /** Called after a successful save (the Save dialog closes itself). */
   onSaved?: () => void;
   autoFocus?: boolean;
+  /** Starting height of the text box in lines (the dialog uses more room). */
+  minRows?: number;
 }
 
 /**
  * One box for everything: paste a URL (link / YouTube), type a note, paste a
  * screenshot, drop a file or attach one. Also shown in the Save dialog ("n" anywhere).
  */
-export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = null, onSaved, autoFocus }: QuickAddProps) {
+export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = null, onSaved, autoFocus, minRows = 1 }: QuickAddProps) {
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [pickedCollection, setPickedCollection] = useState<string | null>(defaultCollectionId);
@@ -53,12 +55,13 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
     return () => cancelAnimationFrame(frame);
   }, [autoFocus]);
 
-  // Grow with content up to ~6 lines.
+  // Grow with content up to ~6 lines; scroll only beyond that (no stray scrollbar when short).
   useLayoutEffect(() => {
     const el = textRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    el.style.overflowY = el.scrollHeight > 240 ? 'auto' : 'hidden';
   }, [text]);
 
   const saved = (item: Item) => {
@@ -133,7 +136,7 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
         }}
         onDrop={onDrop}
         className={cn(
-          'relative rounded-2xl border bg-surface shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30',
+          '@container relative rounded-2xl border bg-surface shadow-sm transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/30',
           dragging ? 'border-accent ring-2 ring-accent/30' : 'border-line',
         )}
       >
@@ -143,7 +146,7 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
         <textarea
           id={inputId}
           ref={textRef}
-          rows={1}
+          rows={minRows}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onPaste={onPaste}
@@ -211,8 +214,8 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
               className="w-40 sm:w-48"
             />
           )}
-          <span className="ml-auto hidden text-xs text-ink-muted lg:inline">Enter to save · Shift+Enter for a new line</span>
-          <Button type="submit" size="sm" loading={busy} disabled={!text.trim() && !busy} className="ml-auto h-10 px-5 lg:ml-0">
+          <span className="ml-auto hidden text-xs text-ink-muted @3xl:inline">Enter to save · Shift+Enter for a new line</span>
+          <Button type="submit" size="sm" loading={busy} disabled={!text.trim() && !busy} className="ml-auto h-10 px-5 @3xl:ml-0">
             Save
           </Button>
         </div>

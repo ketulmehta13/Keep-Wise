@@ -30,6 +30,7 @@ export function SaveDialog() {
         defaultCollectionId={defaultCollectionId}
         onSaved={() => setOpen(false)}
         autoFocus
+        minRows={3}
       />
     </Dialog>
   );
