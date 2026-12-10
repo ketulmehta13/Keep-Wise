@@ -11,6 +11,11 @@ const PRICES: Record<string, [number, number]> = {
   'claude-sonnet-5': [2, 10],
   'claude-haiku-5-5': [0.1, 0.5],
   'claude-haiku-4-5': [1, 5],
+  // Gemini paid-tier list prices; the free tier costs nothing (estimates are an upper bound).
+  'gemini-flash-latest': [0.3, 2.5],
+  'gemini-2.5-flash': [0.3, 2.5],
+  'gemini-2.5-flash-lite': [0.1, 0.4],
+  'gemini-flash-lite-latest': [0.1, 0.4],
   'voyage-3.5': [0.06, 0],
   'voyage-3.5-lite': [0.02, 0],
 };
@@ -26,5 +31,20 @@ type UsageInput = Partial<Omit<AiUsage, 'createdAt' | 'userId' | 'itemId'>> &
 
 /** Fire-and-forget: usage logging never fails the user's request. */
 export function logAiUsage(entry: UsageInput): void {
+  logger.info(
+    {
+      ai: {
+        feature: entry.feature,
+        provider: entry.provider,
+        model: entry.model,
+        inputTokens: entry.inputTokens ?? 0,
+        outputTokens: entry.outputTokens ?? 0,
+        latencyMs: entry.latencyMs ?? 0,
+        costUsd: entry.costUsd ?? 0,
+        success: entry.success ?? true,
+      },
+    },
+    'AI call',
+  );
   AiUsageModel.create(entry).catch((err) => logger.warn({ err }, 'Failed to log AI usage'));
 }
