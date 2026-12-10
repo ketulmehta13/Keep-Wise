@@ -12,7 +12,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { TagChip } from '@/components/ui/TagChip';
-import { assetUrl, hostname, timeAgo } from '@/lib/format';
+import { hostname, timeAgo } from '@/lib/format';
+import { SmartImage } from '@/components/ui/SmartImage';
 import { useMe } from '@/features/auth/hooks';
 import { ITEM_GRID } from '@/features/items/components/layout';
 import { getPublicCollection, reportCollection } from '@/features/sharing/api';
@@ -70,11 +71,14 @@ export default function PublicCollectionPage() {
             ) : (
               <ul className={ITEM_GRID}>
                 {page.data.items.map((item) => {
-                  const cover = assetUrl(item.coverImage);
                   return (
                     <li key={item.id} className="flex">
                       <article className="flex w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface">
-                        {cover && <img src={cover} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[16/9] w-full bg-sunken object-cover" />}
+                        {item.coverImage && (
+                          <div className="aspect-[16/9] w-full overflow-hidden bg-sunken">
+                            <SmartImage src={item.coverImage} width={480} height={270} className="size-full object-cover" />
+                          </div>
+                        )}
                         <div className="flex flex-1 flex-col gap-2 p-4">
                           <p className="truncate text-xs text-ink-muted">
                             {item.siteName ?? hostname(item.url) ?? item.type} · {timeAgo(item.createdAt)}
