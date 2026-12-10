@@ -32,3 +32,6 @@ backend/uploads/
 
 # OCR language data cache
 backend/.cache/
+
+# Lighthouse CI reports
+.lighthouseci/
