@@ -4,6 +4,8 @@ import { Plus, Users } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCollections } from './hooks';
+import { useCollectionDrop } from './useCollectionDrop';
+import type { Collection } from './types';
 import { CollectionDialog } from './CollectionDialog';
 
 export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) {
@@ -45,25 +47,7 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
       ) : (
         <ul className="flex flex-col gap-0.5">
           {collections.map((c) => (
-            <li key={c.id}>
-              <NavLink
-                to={`/app/collections/${c.id}`}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cn(
-                    'flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
-                    isActive ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
-                  )
-                }
-              >
-                <span className="grid size-[18px] shrink-0 place-items-center text-base leading-none" aria-hidden="true">
-                  {c.emoji || <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color ?? 'currentColor' }} />}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                {c.memberCount > 1 && <Users className="size-3.5 shrink-0 text-ink-faint" aria-label="Shared" />}
-                <span className="text-xs tabular-nums text-ink-faint">{c.itemCount}</span>
-              </NavLink>
-            </li>
+            <SidebarCollection key={c.id} c={c} onNavigate={onNavigate} />
           ))}
         </ul>
       )}
@@ -77,5 +61,32 @@ export function SidebarCollections({ onNavigate }: { onNavigate?: () => void }) 
         }}
       />
     </div>
+  );
+}
+
+/** One sidebar link; also a drop target for dragged library cards. */
+function SidebarCollection({ c, onNavigate }: { c: Collection; onNavigate?: () => void }) {
+  const { isOver, dropProps } = useCollectionDrop(c);
+  return (
+    <li {...dropProps}>
+      <NavLink
+        to={`/app/collections/${c.id}`}
+        onClick={onNavigate}
+        className={({ isActive }) =>
+          cn(
+            'flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors',
+            isActive ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+            isOver && 'bg-accent-soft text-accent ring-2 ring-accent',
+          )
+        }
+      >
+        <span className="grid size-[18px] shrink-0 place-items-center text-base leading-none" aria-hidden="true">
+          {c.emoji || <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color ?? 'currentColor' }} />}
+        </span>
+        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+        {c.memberCount > 1 && <Users className="size-3.5 shrink-0 text-ink-faint" aria-label="Shared" />}
+        <span className="text-xs tabular-nums text-ink-faint">{c.itemCount}</span>
+      </NavLink>
+    </li>
   );
 }

@@ -16,6 +16,7 @@ import { TYPE_LABELS, type Item, type ItemPatch, type ItemStatus } from '../type
 import { TypeIcon } from './TypeIcon';
 import { RemindDialog } from '@/features/reminders/RemindDialog';
 import { formatReminder, isDue } from '@/lib/reminders';
+import { ITEMS_MIME, dragIds, encodeDragIds } from '@/lib/dragItems';
 
 const MAX_TAGS = 2;
 
@@ -180,6 +181,8 @@ function CardMenu({ item, onPatch, onRemind }: { item: Item; onPatch: (p: ItemPa
 interface ItemCardProps {
   item: Item;
   selected: boolean;
+  /** The whole selection, passed to selected cards so dragging one moves them all. */
+  dragSelection?: ReadonlySet<string>;
   selectionMode: boolean;
   onToggleSelect: (id: string) => void;
   layout?: LibraryLayout;
@@ -190,7 +193,7 @@ interface ItemCardProps {
  * pill while processing. The summary appears on hover/focus (mouse devices) and in the
  * detail view, not on every card.
  */
-export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, onToggleSelect, layout = 'grid' }: ItemCardProps) {
+export const ItemCard = memo(function ItemCard({ item, selected, dragSelection, selectionMode, onToggleSelect, layout = 'grid' }: ItemCardProps) {
   const update = useUpdateItem();
   const claude = useClaudeEnabled();
   const offline = useOfflineState((s) => s.ids.has(item.id));
@@ -211,6 +214,14 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
       aria-labelledby={titleId}
       // A just-saved card shown before the server answers: visible, not yet clickable.
       aria-busy={isPlaceholder(item.id) || undefined}
+      // Drag onto a collection in the sidebar or on the Collections page to file it there.
+      draggable={!isPlaceholder(item.id)}
+      onDragStart={(e) => {
+        const ids = dragIds(item.id, selected, dragSelection);
+        e.dataTransfer.setData(ITEMS_MIME, encodeDragIds(ids));
+        e.dataTransfer.effectAllowed = 'copyMove';
+        if (ids.length > 1) setCountDragImage(e.dataTransfer, ids.length);
+      }}
       className={cn(
         'group relative flex w-full rounded-2xl border bg-surface transition-shadow hover:shadow-md',
         isPlaceholder(item.id) && 'pointer-events-none animate-pulse',
@@ -331,3 +342,14 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
     </article>
   );
 });
+
+/** A small "3 items" chip as the drag image when several cards move together. */
+function setCountDragImage(dt: DataTransfer, count: number) {
+  const chip = document.createElement('div');
+  chip.textContent = `${count} items`;
+  chip.style.cssText =
+    'position:fixed;top:-100px;left:-100px;padding:6px 12px;border-radius:9999px;background:#c2410c;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.2)';
+  document.body.appendChild(chip);
+  dt.setDragImage(chip, 16, 16);
+  setTimeout(() => chip.remove(), 0);
+}
