@@ -63,13 +63,21 @@ const envSchema = z.object({
   OCR_LANG: z.string().regex(/^[a-z_+]+$/).default('eng'),
   OCR_CACHE_DIR: optionalString,
 
-  // AI (Claude) — tags, summaries, categories
-  AI_PROVIDER: z.enum(['auto', 'anthropic', 'none']).default('auto'),
+  // AI — summaries, categories, tags, image understanding and Ask My Library.
+  // auto = Gemini when GEMINI_API_KEY is set, else Claude when ANTHROPIC_API_KEY is set, else off.
+  AI_PROVIDER: z.enum(['auto', 'gemini', 'anthropic', 'none']).default('auto'),
+  GEMINI_API_KEY: optionalString,
   ANTHROPIC_API_KEY: optionalString,
-  AI_MODEL: z.string().min(1).default('claude-opus-5-5'),
+  /** Model name, passed to the provider as-is. Default: gemini-flash-latest (Gemini) / claude-opus-5-5 (Claude). */
+  AI_MODEL: optionalString,
   AI_EFFORT: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).default('low'),
   AI_REFUSAL_FALLBACK: z.enum(['default', 'off']).default('default'),
   AI_MAX_INPUT_CHARS: z.coerce.number().int().min(2000).max(400_000).default(24_000),
+  // Daily limits (0 = no limit). Per user, counted in the user's time zone; the global cap
+  // (all users, UTC day) protects the provider's free quota.
+  AI_DAILY_ENRICH_LIMIT: z.coerce.number().int().min(0).default(50),
+  AI_DAILY_ASK_LIMIT: z.coerce.number().int().min(0).default(20),
+  AI_GLOBAL_DAILY_LIMIT: z.coerce.number().int().min(0).default(200),
 
   // Embeddings (Anthropic has no embeddings API) — semantic search
   EMBEDDINGS_PROVIDER: z.enum(['local', 'voyage', 'none']).default('local'),
@@ -123,6 +131,11 @@ if (
   process.exit(1);
 }
 
+if (raw.AI_PROVIDER === 'gemini' && !raw.GEMINI_API_KEY) {
+  console.error('AI_PROVIDER=gemini requires GEMINI_API_KEY (free key: https://aistudio.google.com/apikey).');
+  process.exit(1);
+}
+
 if (raw.EMBEDDINGS_PROVIDER === 'voyage' && !raw.VOYAGE_API_KEY) {
   console.error('EMBEDDINGS_PROVIDER=voyage requires VOYAGE_API_KEY.');
   process.exit(1);
@@ -134,6 +147,17 @@ if (queueDriver === 'bullmq' && !raw.REDIS_URL) {
   process.exit(1);
 }
 
+const aiProvider: 'gemini' | 'anthropic' | null =
+  raw.AI_PROVIDER === 'gemini' || raw.AI_PROVIDER === 'anthropic'
+    ? raw.AI_PROVIDER
+    : raw.AI_PROVIDER === 'auto'
+      ? raw.GEMINI_API_KEY
+        ? 'gemini'
+        : raw.ANTHROPIC_API_KEY
+          ? 'anthropic'
+          : null
+      : null;
+
 export const env = {
   ...raw,
   /** bullmq when Redis is configured; otherwise an in-process queue (dev / single instance). */
@@ -142,8 +166,11 @@ export const env = {
   runWorkerInProcess: raw.RUN_WORKER_IN_PROCESS ?? true,
   SCHEDULER_ENABLED: raw.SCHEDULER_ENABLED ?? true,
   KEEP_ALIVE: raw.KEEP_ALIVE ?? true,
-  /** Claude analysis runs when explicitly enabled, or (auto) when an API key is configured. */
-  aiEnabled: raw.AI_PROVIDER === 'anthropic' || (raw.AI_PROVIDER === 'auto' && Boolean(raw.ANTHROPIC_API_KEY)),
+  /** Which text model backs AI features, or null when AI is off. */
+  aiProvider,
+  aiEnabled: aiProvider !== null,
+  /** The model name, only ever from config (AI_MODEL) or the provider's default. */
+  aiModel: raw.AI_MODEL ?? (aiProvider === 'anthropic' ? 'claude-opus-5-5' : 'gemini-flash-latest'),
   isProd: raw.NODE_ENV === 'production',
   isTest: raw.NODE_ENV === 'test',
   // SameSite=None requires Secure; default Secure on in production.

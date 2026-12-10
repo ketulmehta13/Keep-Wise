@@ -1,5 +1,6 @@
 import { env } from '../../config/env';
 import { AnthropicProvider } from './anthropic';
+import { GeminiProvider } from './gemini';
 import { LocalEmbeddings } from './embeddings/local';
 import { VoyageEmbeddings } from './embeddings/voyage';
 import type { EmbeddingProvider, LlmProvider } from './types';
@@ -12,7 +13,9 @@ let llm: LlmProvider | null | undefined;
 let embedder: EmbeddingProvider | null | undefined;
 
 export function getLlm(): LlmProvider | null {
-  if (llm === undefined) llm = env.aiEnabled ? new AnthropicProvider() : null;
+  if (llm === undefined) {
+    llm = env.aiProvider === 'gemini' ? new GeminiProvider() : env.aiProvider === 'anthropic' ? new AnthropicProvider() : null;
+  }
   return llm;
 }
 
@@ -30,10 +33,11 @@ export function getEmbedder(): EmbeddingProvider | null {
 
 export function aiStatus() {
   return {
-    llm: env.aiEnabled ? { enabled: true, provider: 'anthropic', model: env.AI_MODEL } : { enabled: false },
+    llm: env.aiProvider ? { enabled: true, provider: env.aiProvider, model: env.aiModel } : { enabled: false },
     embeddings: getEmbedder() ? { enabled: true, model: getEmbedder()!.id } : { enabled: false },
   };
 }
 
 export * from './types';
+export { AiUnavailableError } from './retry';
 export { CATEGORIES, type Category } from './categories';
