@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Lock, LockOpen, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
-import { useHotkey } from '@/lib/useHotkey';
 import { Button } from '@/components/ui/Button';
 import { CollectionSelect } from '@/features/collections/CollectionSelect';
 import { useCreateItem, useUploadItem } from '../hooks';
@@ -16,16 +15,21 @@ const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
 interface QuickAddProps {
   /** When set, saves go into this collection and the picker is hidden. */
   collectionId?: string;
+  /** Pre-selects a collection in the picker (still changeable). */
+  defaultCollectionId?: string | null;
+  /** Called after a successful save (the Save dialog closes itself). */
+  onSaved?: () => void;
+  autoFocus?: boolean;
 }
 
 /**
  * One box for everything: paste a URL (link / YouTube), type a note, paste a
- * screenshot, drop a file or attach one. Press "n" anywhere to focus it.
+ * screenshot, drop a file or attach one. Also shown in the Save dialog ("n" anywhere).
  */
-export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
+export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = null, onSaved, autoFocus }: QuickAddProps) {
   const navigate = useNavigate();
   const [text, setText] = useState('');
-  const [pickedCollection, setPickedCollection] = useState<string | null>(null);
+  const [pickedCollection, setPickedCollection] = useState<string | null>(defaultCollectionId);
   const [dragging, setDragging] = useState(false);
   const [makePrivate, setMakePrivate] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -39,7 +43,15 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
   // Only notes can be private; private notes never join a collection.
   const privateNote = makePrivate && detected === 'note' && !fixedCollection;
 
-  useHotkey('n', () => textRef.current?.focus());
+  // Unique per instance: the Save dialog and the library page can both show a quick-add box.
+  const inputId = useId();
+
+  // In the Save dialog: focus the box once the dialog has opened (showModal moves focus itself).
+  useEffect(() => {
+    if (!autoFocus) return;
+    const frame = requestAnimationFrame(() => textRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [autoFocus]);
 
   // Grow with content up to ~6 lines.
   useLayoutEffect(() => {
@@ -49,10 +61,12 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [text]);
 
-  const saved = (item: Item) =>
+  const saved = (item: Item) => {
+    onSaved?.();
     toast.success(`Saved ${TYPE_LABELS[item.type].toLowerCase()}`, {
       action: { label: 'Open', onClick: () => navigate(`/app/items/${item.id}`) },
     });
+  };
 
   const save = () => {
     const input = text.trim();
@@ -63,6 +77,7 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
         onSuccess: ({ item, duplicateOf }) => {
           setText('');
           if (duplicateOf) {
+            onSaved?.();
             toast.warning('You’ve saved this link before', {
               description: duplicateOf.title,
               action: { label: 'Open earlier', onClick: () => navigate(`/app/items/${duplicateOf.id}`) },
@@ -122,11 +137,11 @@ export function QuickAdd({ collectionId: fixedCollection }: QuickAddProps) {
           dragging ? 'border-accent ring-2 ring-accent/30' : 'border-line',
         )}
       >
-        <label htmlFor="quick-add" className="sr-only">
+        <label htmlFor={inputId} className="sr-only">
           Save a link, note, image or PDF
         </label>
         <textarea
-          id="quick-add"
+          id={inputId}
           ref={textRef}
           rows={1}
           value={text}

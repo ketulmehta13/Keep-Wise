@@ -18,6 +18,8 @@ const TagsPage = lazy(() => import('@/features/tags/TagsPage'));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'));
 const AskPage = lazy(() => import('@/features/chat/AskPage'));
+const SearchPage = lazy(() => import('@/features/search/SearchPage'));
+const CollectionsPage = lazy(() => import('@/features/collections/CollectionsPage'));
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'));
 const OfflinePage = lazy(() => import('@/features/offline/OfflinePage'));
 const AdminPage = lazy(() => import('@/features/admin/AdminPage'));
@@ -67,6 +69,8 @@ export const router = createBrowserRouter([
           { index: true, element: inShell(<LibraryPage />) },
           { path: 'favourites', element: inShell(<LibraryPage view="favourites" />) },
           { path: 'archive', element: inShell(<LibraryPage view="archive" />) },
+          { path: 'search', element: inShell(<SearchPage />) },
+          { path: 'collections', element: inShell(<CollectionsPage />) },
           { path: 'collections/:collectionId', element: inShell(<LibraryPage view="collection" />) },
           { path: 'items/:itemId', element: inShell(<ItemDetailPage />) },
           { path: 'items/:itemId/read', element: inShell(<ReaderPage />) },

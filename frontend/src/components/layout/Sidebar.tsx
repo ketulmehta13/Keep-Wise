@@ -1,69 +1,17 @@
-import { NavLink } from 'react-router';
-import { Archive, Brain, HardDriveDownload, Hash, Library, MessageCircleQuestion, Settings, Shield, Star, type LucideIcon } from 'lucide-react';
-import { useMe } from '@/features/auth/hooks';
-import { useAiStatus } from '@/features/search/hooks';
+import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
+import { MAIN_NAV, isActiveSection } from '@/lib/nav';
+import { NAV_ICONS } from './navIcons';
+import { useUiStore } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
-import type { ItemCounts } from '@/features/items/types';
 import { SidebarCollections } from '@/features/collections/SidebarCollections';
 import { Logo } from './Logo';
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-  end?: boolean;
-  count?: keyof ItemCounts;
-}
-
-const PRIMARY: NavItem[] = [
-  { to: '/app', label: 'Library', icon: Library, end: true, count: 'all' },
-  { to: '/app/ask', label: 'Ask', icon: MessageCircleQuestion },
-  { to: '/app/review', label: 'Review', icon: Brain },
-  { to: '/app/offline', label: 'Offline', icon: HardDriveDownload },
-  { to: '/app/favourites', label: 'Favourites', icon: Star, count: 'favourites' },
-  { to: '/app/archive', label: 'Archive', icon: Archive, count: 'archived' },
-  { to: '/app/tags', label: 'Tags', icon: Hash },
-];
-
-const SECONDARY: NavItem[] = [{ to: '/app/settings', label: 'Settings', icon: Settings }];
-
-function NavList({ items, onNavigate, counts }: { items: NavItem[]; onNavigate?: () => void; counts?: ItemCounts }) {
-  return (
-    <ul className="flex flex-col gap-0.5">
-      {items.map(({ to, label, icon: Icon, end, count }) => (
-        <li key={to}>
-          <NavLink
-            to={to}
-            end={end}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              cn(
-                'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
-                isActive ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
-              )
-            }
-          >
-            <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-            <span className="flex-1">{label}</span>
-            {count && counts && counts[count] > 0 && (
-              <span className="text-xs font-normal tabular-nums text-ink-faint">{counts[count]}</span>
-            )}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 /** Sidebar content, shared by the fixed desktop rail and the mobile/tablet drawer. */
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { data: counts } = useItemCounts();
-  const { data: me } = useMe();
-  const { data: ai } = useAiStatus();
-  // Ask needs Claude on the server; hide it until it's configured.
-  const primary = ai?.llm.enabled ? PRIMARY : PRIMARY.filter((i) => i.to !== '/app/ask');
-  const secondary = me?.role === 'admin' ? [{ to: '/app/admin', label: 'Admin', icon: Shield }, ...SECONDARY] : SECONDARY;
+  const { pathname } = useLocation();
+  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
 
   return (
     <div className="flex h-full flex-col gap-4 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -71,11 +19,51 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <Logo />
       </div>
       <nav aria-label="Main" className="-mx-3 flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3">
-        <NavList items={primary} onNavigate={onNavigate} counts={counts} />
+        <ul className="flex flex-col gap-0.5">
+          {MAIN_NAV.map(({ key, label, to }) => {
+            const Icon = NAV_ICONS[key];
+            if (!to) {
+              return (
+                <li key={key} className="mb-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate?.();
+                      setSaveOpen(true);
+                    }}
+                    aria-keyshortcuts="n"
+                    className="flex min-h-10 w-full items-center gap-3 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent shadow-sm transition-colors hover:bg-accent-hover pointer-coarse:min-h-11"
+                  >
+                    <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                    <span className="flex-1 text-left">{label}</span>
+                    <kbd className="hidden rounded border border-on-accent/30 px-1.5 font-sans text-xs opacity-80 lg:inline">n</kbd>
+                  </button>
+                </li>
+              );
+            }
+            const active = isActiveSection(key, pathname);
+            return (
+              <li key={key}>
+                <Link
+                  to={to}
+                  onClick={onNavigate}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors pointer-coarse:min-h-11',
+                    active ? 'bg-accent-soft text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                  )}
+                >
+                  <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{label}</span>
+                  {key === 'library' && counts && counts.all > 0 && (
+                    <span className="text-xs font-normal tabular-nums text-ink-faint">{counts.all}</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
         <SidebarCollections onNavigate={onNavigate} />
-      </nav>
-      <nav aria-label="Account" className="border-t border-line pt-3">
-        <NavList items={secondary} onNavigate={onNavigate} />
       </nav>
     </div>
   );
