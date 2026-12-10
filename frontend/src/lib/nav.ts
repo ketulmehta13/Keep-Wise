@@ -1,0 +1,93 @@
+// Navigation structure. Pure data and helpers (no React) so Node's test runner can import it.
+
+export type MainNavKey = 'save' | 'library' | 'search' | 'ask' | 'collections';
+
+/** The five main sections, in order. "save" is a button that opens the Save dialog, not a route. */
+export const MAIN_NAV: ReadonlyArray<{ key: MainNavKey; label: string; to?: string }> = [
+  { key: 'save', label: 'Save' },
+  { key: 'library', label: 'Library', to: '/app' },
+  { key: 'search', label: 'Search', to: '/app/search' },
+  { key: 'ask', label: 'Ask', to: '/app/ask' },
+  { key: 'collections', label: 'Collections', to: '/app/collections' },
+];
+
+/** Library sub-views; all of these used to be top-level navigation and keep their URLs. */
+export const LIBRARY_TABS: ReadonlyArray<{ label: string; to: string }> = [
+  { label: 'All', to: '/app' },
+  { label: 'Favourites', to: '/app/favourites' },
+  { label: 'Archive', to: '/app/archive' },
+  { label: 'Tags', to: '/app/tags' },
+];
+
+/** Whether a main nav item is the current section. Library covers its tabs and item pages. */
+export function isActiveSection(key: MainNavKey, pathname: string): boolean {
+  const path = pathname.replace(/\/$/, '') || '/';
+  switch (key) {
+    case 'library':
+      return /^\/app(\/(favourites|archive|tags|items\/[^/]+(\/read)?))?$/.test(path);
+    case 'search':
+      return path === '/app/search';
+    case 'ask':
+      return path === '/app/ask';
+    case 'collections':
+      return /^\/app\/collections(\/[^/]+)?$/.test(path);
+    default:
+      return false;
+  }
+}
+
+export type MoreMenuKey = 'review' | 'offline' | 'import' | 'sharing' | 'privacy' | 'settings' | 'admin';
+
+/** Everything that isn't main navigation lives in the account ("More") menu. Admin only for admins. */
+export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreMenuKey; label: string; to: string }> {
+  const items: Array<{ key: MoreMenuKey; label: string; to: string }> = [
+    { key: 'review', label: 'Highlight review', to: '/app/review' },
+    { key: 'offline', label: 'Offline reading', to: '/app/offline' },
+    { key: 'import', label: 'Import & export', to: '/app/settings#import' },
+    { key: 'sharing', label: 'Public & shared collections', to: '/app/settings#sharing' },
+    { key: 'privacy', label: 'Privacy', to: '/app/settings#privacy' },
+    { key: 'settings', label: 'Settings', to: '/app/settings' },
+  ];
+  if (role === 'admin') items.push({ key: 'admin', label: 'Admin', to: '/app/admin' });
+  return items;
+}
+
+/**
+ * Library-wide search used to live at /app?q=…; it now has its own page. Returns the new
+ * URL for an old link, or null when no redirect is needed. Other params (mode, type, tag…) are kept.
+ */
+export function legacySearchRedirect(pathname: string, search: string): string | null {
+  if (pathname.replace(/\/$/, '') !== '/app') return null;
+  const params = new URLSearchParams(search);
+  if (!params.get('q')) return null;
+  return `/app/search?${params.toString()}`;
+}
+
+/** Pages that search within themselves; from anywhere else the top-bar search goes to /app/search. */
+const SCOPED_SEARCH = /^\/app(\/favourites|\/archive|\/collections\/[^/]+|\/search)$/;
+
+export function searchTarget(pathname: string, current: string, q: string): string {
+  const scoped = SCOPED_SEARCH.test(pathname);
+  const base = scoped ? pathname : '/app/search';
+  const next = new URLSearchParams(scoped ? current : undefined);
+  if (q) next.set('q', q);
+  else next.delete('q');
+  const qs = next.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
+export interface OnboardingState {
+  active: boolean;
+  saved: boolean;
+  searched: boolean;
+  asked: boolean;
+  dismissed: boolean;
+}
+
+/** Whether the getting-started checklist should show, and how far along it is. */
+export function checklistStatus(o: OnboardingState | undefined): { show: boolean; done: number; total: number } {
+  const total = 3;
+  if (!o) return { show: false, done: 0, total };
+  const done = [o.saved, o.searched, o.asked].filter(Boolean).length;
+  return { show: o.active && !o.dismissed && done < total, done, total };
+}

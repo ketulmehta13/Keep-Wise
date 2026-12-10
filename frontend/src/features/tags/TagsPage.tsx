@@ -8,11 +8,14 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ErrorState } from '@/components/ui/ErrorState';
+import { LibraryTabs } from '@/features/items/components/LibraryTabs';
 import { useDeleteTag, useRenameTag, useTags } from './hooks';
 import type { Tag } from './api';
 
 export default function TagsPage() {
-  const { data: tags = [], isPending } = useTags();
+  const tagsQuery = useTags();
+  const { data: tags = [], isPending } = tagsQuery;
   const rename = useRenameTag();
   const remove = useDeleteTag();
   const [filter, setFilter] = useState('');
@@ -39,6 +42,8 @@ export default function TagsPage() {
 
   return (
     <PageTransition>
+      <p className="mb-1 text-sm text-ink-muted">Library</p>
+      <LibraryTabs />
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-semibold sm:text-4xl">Tags</h1>
@@ -57,6 +62,8 @@ export default function TagsPage() {
             <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
+      ) : tagsQuery.isError ? (
+        <ErrorState title="Couldn’t load your tags" error={tagsQuery.error} onRetry={() => void tagsQuery.refetch()} retrying={tagsQuery.isFetching} />
       ) : tags.length === 0 ? (
         <EmptyState icon={Tags} title="No tags yet" description="Add tags to items and they’ll show up here. AI tagging arrives soon." />
       ) : (

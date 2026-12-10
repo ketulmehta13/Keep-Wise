@@ -1,11 +1,29 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export type LibraryLayout = 'grid' | 'list';
 
 interface UiState {
   sidebarOpen: boolean;
   setSidebarOpen: (open: boolean) => void;
+  /** The Save dialog, opened from the main navigation or the "n" shortcut. */
+  saveOpen: boolean;
+  setSaveOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
   sidebarOpen: false,
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+  saveOpen: false,
+  setSaveOpen: (saveOpen) => set({ saveOpen }),
 }));
+
+interface LayoutState {
+  layout: LibraryLayout;
+  setLayout: (layout: LibraryLayout) => void;
+}
+
+/** Grid or list view for item cards; remembered on this device. */
+export const useLayoutStore = create<LayoutState>()(
+  persist((set) => ({ layout: 'grid', setLayout: (layout) => set({ layout }) }), { name: 'kw-layout' }),
+);

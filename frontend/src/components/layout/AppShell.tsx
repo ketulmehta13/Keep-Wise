@@ -9,6 +9,8 @@ import { MobileTabBar } from './MobileTabBar';
 import { useRealtime } from '@/lib/realtime';
 import { useOfflineSync } from '@/lib/offline/sync';
 import { OfflineBanner } from './OfflineBanner';
+import { useHotkey } from '@/lib/useHotkey';
+import { SaveDialog } from '@/features/items/components/SaveDialog';
 
 const modalOpen = () => Boolean(document.querySelector('dialog[open]'));
 
@@ -100,6 +102,8 @@ export function AppShell() {
   // AppShell only renders for signed-in users (inside RequireAuth).
   useRealtime(true);
   useOfflineSync();
+  const setSaveOpen = useUiStore((s) => s.setSaveOpen);
+  useHotkey('n', () => setSaveOpen(true));
   return (
     <div className="min-h-dvh bg-paper">
       <a href="#main" className="skip-link">
@@ -121,6 +125,7 @@ export function AppShell() {
         </main>
       </div>
       <MobileTabBar />
+      <SaveDialog />
     </div>
   );
 }

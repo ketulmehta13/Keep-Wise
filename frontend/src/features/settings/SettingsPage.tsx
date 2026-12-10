@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Download, Moon, ShieldCheck, Smartphone, Sun, Trash2 } from 'lucide-react';
+import { Download, Globe, Moon, ShieldCheck, Smartphone, Sun, Trash2, Users } from 'lucide-react';
+import { useCollections } from '@/features/collections/hooks';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Input } from '@/components/ui/Input';
@@ -29,9 +30,9 @@ import {
 } from '@/features/auth/schemas';
 import type { ThemeMode, User } from '@/types/api';
 
-function Section({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function Section({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
   return (
-    <section className="grid gap-6 border-b border-line py-8 first:pt-0 last:border-0 md:grid-cols-[220px_1fr]">
+    <section id={id} className="grid scroll-mt-24 gap-6 border-b border-line py-8 first:pt-0 last:border-0 md:grid-cols-[220px_1fr]">
       <div>
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="mt-1 text-sm text-ink-muted">{description}</p>
@@ -200,46 +201,118 @@ function PasswordForm() {
   );
 }
 
+/** Collections that are public or shared with other people, with a link to manage each one. */
+function SharingPanel() {
+  const { data: collections, isPending, isError, refetch } = useCollections();
+  if (isPending) return <p className="text-sm text-ink-muted">Loading…</p>;
+  if (isError)
+    return (
+      <p className="text-sm text-ink-muted">
+        Couldn’t load your collections.{' '}
+        <button type="button" onClick={() => void refetch()} className="font-medium text-accent underline-offset-4 hover:underline">
+          Try again
+        </button>
+      </p>
+    );
+  const shared = collections.filter((c) => c.role === 'owner' && (c.isPublic || c.memberCount > 1));
+  if (!shared.length) {
+    return (
+      <p className="text-sm text-ink-muted">
+        Nothing is shared yet. Open a collection and choose <span className="font-medium text-ink">Share</span> to invite people or publish a
+        read-only page.{' '}
+        <Link to="/app/collections" className="font-medium text-accent underline-offset-4 hover:underline">
+          Your collections
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <ul className="flex flex-col divide-y divide-line rounded-xl border border-line">
+      {shared.map((c) => (
+        <li key={c.id} className="flex items-center gap-3 px-4 py-3">
+          <span className="text-lg" aria-hidden="true">
+            {c.emoji ?? '📁'}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{c.name}</p>
+            <p className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
+              {c.isPublic && (
+                <span className="inline-flex items-center gap-1">
+                  <Globe className="size-3" aria-hidden="true" /> Public link
+                </span>
+              )}
+              {c.memberCount > 1 && (
+                <span className="inline-flex items-center gap-1">
+                  <Users className="size-3" aria-hidden="true" /> {c.memberCount - 1} {c.memberCount === 2 ? 'person' : 'people'}
+                </span>
+              )}
+            </p>
+          </div>
+          <Link to={`/app/collections/${c.id}`} className="text-sm font-medium text-accent underline-offset-4 hover:underline">
+            Manage<span className="sr-only"> {c.name}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function SettingsPage() {
   const { data: user } = useMe();
   const claude = useClaudeEnabled();
   const logoutAll = useLogoutAll();
+  const { hash } = useLocation();
+
+  // Links from the More menu (e.g. /app/settings#import) land on their section.
+  useEffect(() => {
+    if (!hash || !user) return;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (!el) return;
+    el.scrollIntoView({ block: 'start' });
+    const heading = el.querySelector<HTMLElement>('h2');
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus({ preventScroll: true });
+  }, [hash, user]);
+
   if (!user) return null;
 
   return (
     <PageTransition>
       <h1 className="mb-8 text-3xl font-semibold sm:text-4xl">Settings</h1>
-      <Section title="Profile" description="How you appear to people you share collections with.">
+      <Section id="profile" title="Profile" description="How you appear to people you share collections with.">
         <ProfileForm user={user} />
       </Section>
-      <Section title="Appearance" description="Paper by day, ink by night.">
+      <Section id="appearance" title="Appearance" description="Paper by day, ink by night.">
         <ThemePicker />
       </Section>
       {claude && (
-        <Section title="AI" description="What happens to your saves after they’re processed.">
+        <Section id="ai" title="AI" description="What happens to your saves after they’re processed.">
           <AiConsent user={user} />
           <AiPanel />
         </Section>
       )}
-      <Section title="Weekly digest" description="A short email on your chosen day: new saves, forgotten gems and broken links.">
+      <Section id="digest" title="Weekly digest" description="A short email on your chosen day: new saves, forgotten gems and broken links.">
         <DigestPanel user={user} />
       </Section>
-      <Section title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
+      <Section id="app" title="App" description="Install KeepWise for one-tap saving from your phone’s Share menu.">
         <InstallPanel />
       </Section>
-      <Section title="Offline reading" description="Your newest unread articles, ready on a flight or underground.">
+      <Section id="offline" title="Offline reading" description="Your newest unread articles, ready on a flight or underground.">
         <OfflineSettings />
       </Section>
-      <Section title="Import" description="Bring in bookmarks and saves from other apps.">
+      <Section id="import" title="Import" description="Bring in bookmarks and saves from other apps.">
         <ImportPanel />
       </Section>
-      <Section title="Export" description="Your data is yours — download it any time.">
+      <Section id="export" title="Export" description="Your data is yours — download it any time.">
         <ExportPanel />
       </Section>
-      <Section title="Privacy" description="Who has touched your account, and how to leave with everything.">
+      <Section id="sharing" title="Sharing" description="Collections you’ve shared with people or published as a public page.">
+        <SharingPanel />
+      </Section>
+      <Section id="privacy" title="Privacy" description="Who has touched your account, and how to leave with everything.">
         <PrivacyPanel />
       </Section>
-      <Section title="Security" description="Change your password or sign out everywhere.">
+      <Section id="security" title="Security" description="Change your password or sign out everywhere.">
         <PasswordForm />
         <div className="mt-8 rounded-xl border border-line p-4">
           <p className="text-sm font-medium">Sign out of all devices</p>

@@ -2,11 +2,9 @@ import { useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { Search } from 'lucide-react';
 import { useHotkey } from '@/lib/useHotkey';
+import { searchTarget } from '@/lib/nav';
 
-// Pages that understand ?q=; elsewhere a search goes to the main library.
-const SEARCHABLE = /^\/app(\/favourites|\/archive|\/collections\/[^/]+)?$/;
-
-/** Keyword search in the top bar. Press "/" to focus. */
+/** Search in the top bar: opens the Search page (or searches within favourites/archive/a collection). Press "/" to focus. */
 export function SearchBox() {
   const [params] = useSearchParams();
   const { pathname } = useLocation();
@@ -30,13 +28,7 @@ export function SearchBox() {
       className="relative w-full max-w-xl"
       onSubmit={(e) => {
         e.preventDefault();
-        const q = value.trim();
-        const base = SEARCHABLE.test(pathname) ? pathname : '/app';
-        const next = new URLSearchParams(SEARCHABLE.test(pathname) ? params : undefined);
-        if (q) next.set('q', q);
-        else next.delete('q');
-        const qs = next.toString();
-        navigate(qs ? `${base}?${qs}` : base);
+        navigate(searchTarget(pathname, params.toString(), value.trim()));
         inputRef.current?.blur();
       }}
     >
