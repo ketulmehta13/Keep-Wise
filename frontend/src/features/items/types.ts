@@ -35,6 +35,8 @@ export interface Item {
   isRead: boolean;
   isFavourite: boolean;
   isArchived: boolean;
+  /** Pinned items lead every list they appear in. */
+  isPinned: boolean;
   readingProgress: number;
   linkHealth: 'unknown' | 'ok' | 'dead';
   highlightCount: number;
@@ -63,7 +65,12 @@ export interface ItemFilters {
   read?: 'read' | 'unread';
   q?: string;
   from?: string;
+  sort?: ListSort;
 }
+
+/** Library orders; `newest` is the default. */
+export const LIST_SORTS = ['newest', 'oldest', 'title', 'shortest'] as const;
+export type ListSort = (typeof LIST_SORTS)[number];
 
 export interface ItemCounts {
   all: number;
@@ -73,7 +80,7 @@ export interface ItemCounts {
 }
 
 export type ItemPatch = Partial<
-  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isRead' | 'content' | 'isPrivate'>
+  Pick<Item, 'title' | 'note' | 'tags' | 'collectionId' | 'isFavourite' | 'isArchived' | 'isPinned' | 'isRead' | 'content' | 'isPrivate'>
 >;
 
 export type BulkRequest =

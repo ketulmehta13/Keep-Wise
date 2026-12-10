@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Archive, ArchiveRestore, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Play, Sparkles, Star } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Pin, PinOff, Play, Sparkles, Star } from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
@@ -104,7 +104,7 @@ function FailedThumb({ onFail }: { onFail: () => void }) {
   return null;
 }
 
-/** Favourite / read / archive, tucked into a "⋯" menu so the card stays quiet. */
+/** Pin / favourite / read / archive, tucked into a "⋯" menu so the card stays quiet. */
 function CardMenu({ item, onPatch }: { item: Item; onPatch: (p: ItemPatch) => void }) {
   return (
     <Menu
@@ -122,6 +122,15 @@ function CardMenu({ item, onPatch }: { item: Item; onPatch: (p: ItemPatch) => vo
         };
         return (
           <>
+            <button
+              type="button"
+              role="menuitem"
+              className={menuItemClass}
+              onClick={act({ isPinned: !item.isPinned }, item.isPinned ? 'Unpinned' : 'Pinned to the top')}
+            >
+              {item.isPinned ? <PinOff className="size-4 text-ink-muted" aria-hidden="true" /> : <Pin className="size-4 text-ink-muted" aria-hidden="true" />}
+              {item.isPinned ? 'Unpin' : 'Pin to top'}
+            </button>
             <button type="button" role="menuitem" className={menuItemClass} onClick={act({ isFavourite: !item.isFavourite })}>
               <Star className={cn('size-4', item.isFavourite ? 'fill-accent text-accent' : 'text-ink-muted')} aria-hidden="true" />
               {item.isFavourite ? 'Remove from favourites' : 'Add to favourites'}
@@ -232,6 +241,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
           )}
           <span className="truncate">{source}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1.5">
+            {item.isPinned && <Pin className="size-3.5 fill-accent text-accent" aria-label="Pinned" role="img" />}
             {item.isFavourite && <Star className="size-3.5 fill-accent text-accent" aria-label="Favourite" role="img" />}
             {offline && <HardDriveDownload className="size-3.5" aria-label="Available offline" role="img" />}
             {item.isPrivate && <Lock className="size-3.5" aria-label="Private — encrypted, only you can see it" role="img" />}

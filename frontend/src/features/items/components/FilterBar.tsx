@@ -70,6 +70,19 @@ export function FilterBar({ params, setParam }: FilterBarProps) {
           <option value="30">Past month</option>
           <option value="365">Past year</option>
         </Select>
+        <Select
+          label="Sort"
+          hideLabel
+          size="sm"
+          value={params.get('sort') ?? ''}
+          onChange={(e) => setParam('sort', e.target.value || null)}
+          className="col-span-2 md:col-span-1 md:w-44"
+        >
+          <option value="">Newest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="title">Title A–Z</option>
+          <option value="shortest">Shortest read</option>
+        </Select>
       </div>
     </div>
   );

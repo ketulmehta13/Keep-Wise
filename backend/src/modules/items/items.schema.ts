@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { objectId } from '../../utils/objectId';
 import { ITEM_STATUSES, ITEM_TYPES } from './item.model';
 
+/** Library orders. `newest` is the default and the only one before sorting existed. */
+export const LIST_SORTS = ['newest', 'oldest', 'title', 'shortest'] as const;
+export type ListSort = (typeof LIST_SORTS)[number];
+
 const tagList = z.array(z.string().max(60)).max(50);
 const boolParam = z.enum(['true', 'false']).transform((v) => v === 'true');
 const clientSource = z.enum(['web', 'extension', 'share', 'api']);
@@ -49,6 +53,7 @@ export const listItemsQuery = z.object({
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
   q: z.string().trim().max(200).optional(),
+  sort: z.enum(LIST_SORTS).default('newest'),
 });
 
 export const updateItemSchema = z
@@ -60,6 +65,7 @@ export const updateItemSchema = z
     collectionId: objectId.nullable().optional(),
     isFavourite: z.boolean().optional(),
     isArchived: z.boolean().optional(),
+    isPinned: z.boolean().optional(),
     isRead: z.boolean().optional(),
     readingProgress: z.number().min(0).max(1).optional(),
     isPrivate: z.boolean().optional(),
