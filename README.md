@@ -113,9 +113,19 @@ All AI calls go through one service layer (`backend/src/services/ai`), with prov
 - **Finding saves:** the top-bar box filters the Library (or the favourites, archive or collection you're on) by words, using the MongoDB text index, alongside the type, tag, read and date filters. There is no separate search page any more; old `/app/search?q=…` links open the Library filtered the same way. Vectors use **Atlas Vector Search** when available (the index is created automatically) and exact in-memory similarity on plain MongoDB.
 - **Cost tracking:** every AI call (provider, model, tokens, latency, estimated cost) is logged to `AIUsageLog` with tokens, cost and latency (for the admin dashboard). AI runs as its own background job, so an AI outage never blocks saving.
 
+## Organising your library
+
+- **Pin to top:** a card's ⋯ menu → *Pin to top*. Pinned items lead the Library (and every filtered list they fit), most recently pinned first.
+- **Sort:** the filter bar sorts by newest, oldest, title A–Z or shortest read (`GET /api/items?sort=newest|oldest|title|shortest`), with stable paging.
+- **Remind me:** a card's ⋯ menu or the item page → *Remind me* (later today, tomorrow, this weekend, next week or any date and time). Due reminders appear in a **Reminders** card at the top of the Library with *Snooze* and *Done* (`GET /api/items/reminders`), as a browser notification while KeepWise is open (if allowed), and as **one email per person** from the scheduler when SMTP is configured.
+- **Trash:** deleting moves items (with their highlights and files) to Trash (`/app/trash`) for 30 days, with an *Undo* toast. Restore puts them back where they were; the scheduler empties expired Trash.
+- **Collection covers:** each collection shows a mosaic of its newest images (or one picked in *Edit collection*), tinted with its colour.
+- **Drag and drop:** drag a card onto a collection in the sidebar to file it there; dragging a selected card moves the whole selection.
+- **Save from your browser:** Settings → *Save from your browser* has a **bookmarklet** (drag it to the bookmarks bar) and a **Chrome/Edge/Brave extension** (`frontend/extension/`, packed to `/downloads/keepwise-extension.zip` at build time with the deployment's address: `KEEPWISE_URL`, else Vercel's production domain). Both open a small *Save to KeepWise* window (`/app/clip`) using your normal sign-in, with no tokens; the extension adds right-click *Save page / link / image / selection* and **Alt+Shift+S**.
+
 ## Reading, sharing & live updates
 
-- **Reader view** (`/app/items/:id/read`): distraction-free article text (sanitised on the server and again in the browser), adjustable text size, resumes where you stopped, tracks reading time, and marks items read at the end.
+- **Reader view** (`/app/items/:id/read`): distraction-free article text (sanitised on the server and again in the browser), adjustable text size, resumes where you stopped, tracks reading time, and marks items read at the end. **Listen** reads the article aloud with the browser's own voices (free, no server): it starts at the paragraph on screen, follows along, and has pause, stop and 0.8×–2× speed.
 - **Highlights:** select text → pick a colour or add a note. Stored as text-quote selectors (exact text + surrounding context) so they re-attach after small changes. Highlights are personal, even on shared items.
 - **Sharing:** invite by email or link as **editor** or **viewer**; owners change roles and remove members; members can leave. Email invites can only be accepted by that address; re-creating a link revokes the old one. Without SMTP, invite links are shown in the app to copy.
 - **Public collections:** owners can publish a read-only page at `/c/<slug>` — titles, links and summaries only, never notes or full text. Signed-in visitors can report a page (reviewed in the admin dashboard).

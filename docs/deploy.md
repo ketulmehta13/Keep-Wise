@@ -8,7 +8,7 @@ Browser ──► Vercel (React app)
                ├──► MongoDB Atlas (data + Vector Search)
                ├──► Cloudinary (uploaded images / PDFs)
                ├──► Google Gemini (AI; or Anthropic Claude)
-               └──► SMTP (invites, weekly digest) — optional
+               └──► SMTP (invites, weekly digest, reminders) — optional
 ```
 
 Vercel forwards `/api` to Render, so the browser only ever talks to your Vercel domain. That keeps login cookies first-party (no third-party-cookie problems in Safari/Chrome) and needs no CORS setup.
@@ -67,7 +67,7 @@ Only turn on `VITE_CLOUDINARY_FETCH` after Cloudinary → Settings → Security 
 1. If your Render URL isn't exactly `https://keepwise-api.onrender.com`, change both rewrite destinations in [`frontend/vercel.json`](../frontend/vercel.json), commit and push.
 2. Vercel → **Add New → Project** → import the repo.
 3. **Root Directory: `frontend`** (important). Vite is auto-detected (build `npm run build`, output `dist`).
-4. Environment variables: leave `VITE_API_URL` **unset**. Optional: `VITE_PRIVACY_CONTACT`.
+4. Environment variables: leave `VITE_API_URL` **unset**. Optional: `VITE_PRIVACY_CONTACT`; `KEEPWISE_URL` (for example a custom domain) sets the address built into the browser extension download. By default it uses the project's production `*.vercel.app` domain.
 5. **Deploy** and note the URL.
 
 ## 5. Connect them (1 min)
@@ -79,7 +79,7 @@ Open the Vercel URL → **Create account** → save a link. Done.
 ## 6. Optional extras
 
 - **Google sign-in:** Google Cloud Console → OAuth client (Web) → redirect URI `https://<your-vercel-app>/api/auth/google/callback` → set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on Render. `GOOGLE_CALLBACK_URL` can stay empty (it's derived from `SERVER_URL`).
-- **Email (invites + weekly digest):** any SMTP provider (Resend, Brevo, Mailgun, SES…): `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
+- **Email (invites, weekly digest, reminder emails):** any SMTP provider (Resend, Brevo, Mailgun, SES…): `SMTP_HOST`, `SMTP_PORT` (587), `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
 - **Make yourself admin:** from your computer, with `backend/.env` temporarily pointing `MONGODB_URI` at Atlas: `npm --prefix backend run make-admin -- you@example.com` (or use Render's Shell on paid plans).
 - **Durable job queue:** add Render **Key Value** (Redis) or Upstash and set `REDIS_URL`.
 - **Custom domain:** add it in Vercel, then update `CLIENT_URL`, `SERVER_URL` and the Google redirect URI.
