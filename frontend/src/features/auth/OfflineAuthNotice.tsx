@@ -1,5 +1,5 @@
 import { WifiOff } from 'lucide-react';
-import { useOnline } from '@/lib/offline/sync';
+import { useOnline } from '@/lib/online';
 
 /**
  * Sign-in and sign-up need the server. Someone who has used KeepWise on this device never lands

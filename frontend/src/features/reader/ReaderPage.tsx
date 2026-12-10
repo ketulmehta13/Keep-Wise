@@ -16,7 +16,7 @@ import { itemKeys, useItem, useUpdateItem } from '@/features/items/hooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { isNetworkError, queueChange } from '@/lib/offline';
 import { OFFLINE_FORBID_TAGS } from '@/lib/offline/logic';
-import { useOnline } from '@/lib/offline/sync';
+import { useOnline } from '@/lib/online';
 import type { Item } from '@/features/items/types';
 import { useHighlightMutations, useHighlights, useReader } from './hooks';
 import { saveProgress, saveProgressOnExit, type Highlight, type HighlightColor, type ReaderContent } from './api';

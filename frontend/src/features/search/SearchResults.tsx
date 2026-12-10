@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { CardSkeleton } from '@/components/ui/Skeleton';
 import { ItemCard } from '@/features/items/components/ItemCard';
-import { ITEM_GRID } from '@/features/items/components/ItemGrid';
+import { ITEM_GRID } from '@/features/items/components/layout';
 import { itemListClass } from '@/features/items/components/layout';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { useLayoutStore } from '@/stores/ui.store';

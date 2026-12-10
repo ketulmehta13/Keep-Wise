@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router';
 import { WifiOff } from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
-import { useOnline } from '@/lib/offline/sync';
+import { useOnline } from '@/lib/online';
 
 /** Shown while there's no connection: says what still works and where to find it. */
 export function OfflineBanner() {

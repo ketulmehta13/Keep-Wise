@@ -14,6 +14,8 @@ function assetManifest(): Plugin {
     generateBundle(_options, bundle) {
       const files = Object.keys(bundle)
         .filter((name) => name.startsWith('assets/') && !name.endsWith('.map'))
+        // Fonts: only the basic Latin subset. Other scripts' subsets load on demand when online.
+        .filter((name) => !/\.woff2$/.test(name) || /-latin-[a-z]+-normal-/.test(name))
         .map((name) => `/${name}`)
         .sort();
       this.emitFile({ type: 'asset', fileName: 'asset-manifest.json', source: JSON.stringify({ files }) });

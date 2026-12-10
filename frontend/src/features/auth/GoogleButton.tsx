@@ -1,6 +1,6 @@
 import { apiUrl } from '@/lib/api';
 import { buttonClasses } from '@/components/ui/Button';
-import { useOnline } from '@/lib/offline/sync';
+import { useOnline } from '@/lib/online';
 import { useProviders } from './hooks';
 
 function GoogleMark() {

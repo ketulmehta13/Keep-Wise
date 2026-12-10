@@ -8,9 +8,6 @@ import type { Item, ItemFilters } from '../types';
 import { ItemCard } from './ItemCard';
 import { itemListClass } from './layout';
 
-/** 1 column on phones → 2 on tablets/laptops → 3 on desktops → 4 on wide monitors. */
-export const ITEM_GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
-
 interface ItemGridProps {
   filters: ItemFilters;
   selection: Set<string>;
