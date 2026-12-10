@@ -60,6 +60,8 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
     const el = textRef.current;
     if (!el) return;
     el.style.height = 'auto';
+    // Not laid out yet (e.g. a dialog still opening): keep the CSS min-height instead of 0.
+    if (!el.scrollHeight) return;
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
     el.style.overflowY = el.scrollHeight > 240 ? 'auto' : 'hidden';
   }, [text]);
@@ -147,6 +149,8 @@ export function QuickAdd({ collectionId: fixedCollection, defaultCollectionId = 
           id={inputId}
           ref={textRef}
           rows={minRows}
+          // Never shorter than minRows lines (1.625rem each, plus the top/bottom padding).
+          style={{ minHeight: `calc(${minRows} * 1.625rem + 1.125rem)` }}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onPaste={onPaste}
