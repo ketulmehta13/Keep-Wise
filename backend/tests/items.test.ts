@@ -176,7 +176,7 @@ describe('POST /api/items/bulk', () => {
 });
 
 describe('POST /api/items/upload', () => {
-  it('stores an image, serves it, and removes it on delete', async () => {
+  it('stores an image, serves it, and removes it once deleted forever', async () => {
     const { agent } = await signUp(app);
     const res = await agent
       .post('/api/items/upload')
@@ -192,7 +192,10 @@ describe('POST /api/items/upload', () => {
     const file = await agent.get(item.file.url).expect(200);
     expect(file.headers['content-type']).toBe('image/png');
 
+    // Deleting moves it to the Trash (file kept so it can be restored); deleting forever removes the file.
     await agent.delete(`/api/items/${item.id}`).expect(204);
+    await agent.get(item.file.url).expect(200);
+    await agent.post('/api/trash/purge').send({ itemIds: [item.id] }).expect(200);
     await agent.get(item.file.url).expect(404);
   });
 

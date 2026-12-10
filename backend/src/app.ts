@@ -16,6 +16,7 @@ import { itemsRouter } from './modules/items/items.routes';
 import { collectionsRouter } from './modules/collections/collections.routes';
 import { tagsRouter } from './modules/tags/tags.routes';
 import { searchRouter } from './modules/search/search.routes';
+import { trashRouter } from './modules/trash/trash.routes';
 import { aiRouter } from './modules/ai/ai.routes';
 import { highlightsRouter } from './modules/highlights/highlights.routes';
 import { collectionSharingRouter, invitesRouter, publicRouter } from './modules/collections/sharing.routes';
@@ -77,6 +78,7 @@ export function createApp(): Express {
   app.use('/api/collections', collectionsRouter);
   app.use('/api/tags', tagsRouter);
   app.use('/api/search', searchRouter);
+  app.use('/api/trash', trashRouter);
   app.use('/api/ai', aiRouter);
   app.use('/api/collections/:id', collectionSharingRouter);
   app.use('/api/highlights', highlightsRouter);

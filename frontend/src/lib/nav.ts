@@ -30,13 +30,14 @@ export function isActiveSection(key: MainNavKey, pathname: string): boolean {
   }
 }
 
-export type MoreMenuKey = 'review' | 'offline' | 'import' | 'sharing' | 'privacy' | 'settings' | 'admin';
+export type MoreMenuKey = 'review' | 'offline' | 'trash' | 'import' | 'sharing' | 'privacy' | 'settings' | 'admin';
 
 /** Everything that isn't main navigation lives in the account ("More") menu. Admin only for admins. */
 export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreMenuKey; label: string; to: string }> {
   const items: Array<{ key: MoreMenuKey; label: string; to: string }> = [
     { key: 'review', label: 'Highlight review', to: '/app/review' },
     { key: 'offline', label: 'Offline reading', to: '/app/offline' },
+    { key: 'trash', label: 'Trash', to: '/app/trash' },
     { key: 'import', label: 'Import & export', to: '/app/settings#import' },
     { key: 'sharing', label: 'Public & shared collections', to: '/app/settings#sharing' },
     { key: 'privacy', label: 'Privacy', to: '/app/settings#privacy' },

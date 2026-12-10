@@ -23,6 +23,7 @@ function announce(item: ItemDoc, action: ItemAction, alsoCollectionIds: Array<st
   });
 }
 import { removeFile, saveFile } from '../../services/storage';
+import { moveToTrash } from '../trash/trash.service';
 import { ALLOWED_UPLOADS, sniffMime } from '../../utils/fileType';
 import { classifyInput, hostnameOf, normalizeUrl } from '../../utils/url';
 import { decodeCursor, encodeCursor } from '../../utils/pagination';
@@ -351,10 +352,10 @@ export async function reprocessItem(userId: string, id: string): Promise<ItemDTO
   return dto(item, true);
 }
 
+/** Moves an item to the Trash (restorable for TRASH_DAYS; its file is kept until then). */
 export async function deleteItem(userId: string, id: string): Promise<void> {
   const item = await loadItem(id, userId, 'editor');
-  await item.deleteOne();
-  if (item.file) await removeFile(item.file);
+  await moveToTrash([item._id], userId);
   logActivity({ userId, action: 'item.deleted', entityType: 'item', entityId: item._id, collectionId: item.collectionId });
   announce(item, 'deleted');
 }
@@ -398,12 +399,11 @@ export async function bulkUpdate(userId: string, input: BulkInput): Promise<{ ma
     case 'markUnread':
       return apply({ $set: { isRead: false }, $unset: { readAt: 1 } });
     case 'delete': {
-      const doomed = await ItemModel.find(filter, { file: 1 }).lean();
-      const res = await ItemModel.deleteMany({ _id: { $in: doomed.map((d) => d._id) } });
-      await Promise.all(doomed.filter((d) => d.file).map((d) => removeFile(d.file!)));
-      logActivity({ userId, action: 'item.bulkDeleted', entityType: 'item', meta: { count: res.deletedCount } });
+      const doomed = await ItemModel.find(filter, { _id: 1 }).lean();
+      const moved = await moveToTrash(doomed.map((d) => d._id), userId);
+      logActivity({ userId, action: 'item.bulkDeleted', entityType: 'item', meta: { count: moved } });
       emitLibraryChanged(userId, editable.map(String));
-      return { matched: doomed.length, modified: res.deletedCount };
+      return { matched: doomed.length, modified: moved };
     }
   }
 }
