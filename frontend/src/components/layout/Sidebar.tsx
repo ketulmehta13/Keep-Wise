@@ -1,9 +1,8 @@
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
-import { Settings, Shield } from 'lucide-react';
-import { MAIN_NAV, isActiveSection, isFooterActive, sidebarFooter } from '@/lib/nav';
+import { MAIN_NAV, isActiveSection, isFooterActive, sidebarFooter, sidebarMore } from '@/lib/nav';
 import { useMe } from '@/features/auth/hooks';
-import { NAV_ICONS } from './navIcons';
+import { MORE_ICONS, NAV_ICONS } from './navIcons';
 import { useUiStore } from '@/stores/ui.store';
 import { useItemCounts } from '@/features/items/hooks';
 import { SidebarCollections } from '@/features/collections/SidebarCollections';
@@ -67,12 +66,38 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           })}
         </ul>
         <SidebarCollections onNavigate={onNavigate} />
+        <div>
+          <h2 className="px-3 pb-1 font-sans text-xs font-semibold uppercase tracking-wider text-ink-muted">More</h2>
+          <ul className="flex flex-col gap-0.5">
+            {sidebarMore().map(({ key, label, to }) => {
+              const Icon = MORE_ICONS[key];
+              // Settings sections (#import, #privacy…) aren't pages of their own: never "current".
+              const active = !to.includes('#') && isFooterActive(to, pathname);
+              return (
+                <li key={key}>
+                  <Link
+                    to={to}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-10 items-center gap-3 rounded-lg px-3 py-1.5 text-sm transition-colors pointer-coarse:min-h-11',
+                      active ? 'bg-accent-soft font-medium text-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
+                    )}
+                  >
+                    <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </nav>
       {/* Pinned to the bottom: Settings for everyone, Admin only for admins. */}
       <nav aria-label="Account" className="border-t border-line pt-3">
         <ul className="flex flex-col gap-0.5">
           {sidebarFooter(user?.role).map(({ key, label, to }) => {
-            const Icon = key === 'admin' ? Shield : Settings;
+            const Icon = MORE_ICONS[key];
             const active = isFooterActive(to, pathname);
             return (
               <li key={key}>

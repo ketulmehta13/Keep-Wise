@@ -47,6 +47,9 @@ export function moreMenu(role: 'user' | 'admin' | undefined): Array<{ key: MoreM
   return items;
 }
 
+/** The sidebar's "More" list under Collections: the account menu's pages, minus Settings and Admin (pinned at the bottom). */
+export const sidebarMore = () => moreMenu('user').filter((i) => i.key !== 'settings');
+
 /** Links pinned to the bottom of the sidebar: Settings for everyone, Admin only for admins. */
 export function sidebarFooter(role: 'user' | 'admin' | undefined): Array<{ key: 'settings' | 'admin'; label: string; to: string }> {
   return [

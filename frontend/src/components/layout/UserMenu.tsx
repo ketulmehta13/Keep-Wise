@@ -1,20 +1,10 @@
 import { Link } from 'react-router';
-import { Brain, Globe, HardDriveDownload, HardDriveUpload, LogOut, Settings, Shield, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Menu, menuItemClass } from '@/components/ui/Menu';
 import { useLogout, useMe } from '@/features/auth/hooks';
-import { moreMenu, type MoreMenuKey } from '@/lib/nav';
-
-const ICONS: Record<MoreMenuKey, LucideIcon> = {
-  review: Brain,
-  offline: HardDriveDownload,
-  trash: Trash2,
-  import: HardDriveUpload,
-  sharing: Globe,
-  privacy: ShieldCheck,
-  settings: Settings,
-  admin: Shield,
-};
+import { moreMenu } from '@/lib/nav';
+import { MORE_ICONS as ICONS } from './navIcons';
 
 /** Account and "More" menu: everything outside the main sections lives here. */
 export function UserMenu() {
