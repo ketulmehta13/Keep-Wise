@@ -31,7 +31,8 @@ function handleJob(data: ProcessItemData, ctx: JobContext): Promise<void> {
 
 /**
  * Re-queues work that never finished: processing that stalled or never started, and
- * AI enrichment left pending (e.g. created while workers were down).
+ * AI enrichment left pending (e.g. created while workers were down, or deferred until a
+ * daily AI limit resets).
  */
 export async function recoverStuckItems(): Promise<number> {
   const now = Date.now();
@@ -47,7 +48,16 @@ export async function recoverStuckItems(): Promise<number> {
     )
       .limit(500)
       .lean(),
-    ItemModel.find({ status: 'ready', aiStatus: 'pending', updatedAt: { $lt: new Date(now - 5 * 60_000) } }, { _id: 1 })
+    // Includes enrichment deferred by a daily AI limit or an outage, once its retry time has come.
+    ItemModel.find(
+      {
+        status: 'ready',
+        aiStatus: 'pending',
+        updatedAt: { $lt: new Date(now - 5 * 60_000) },
+        $or: [{ aiRetryAt: { $exists: false } }, { aiRetryAt: null }, { aiRetryAt: { $lte: new Date(now) } }],
+      },
+      { _id: 1 },
+    )
       .limit(500)
       .lean(),
   ]);

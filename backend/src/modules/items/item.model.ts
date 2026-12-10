@@ -76,6 +76,10 @@ const itemSchema = new Schema(
     /** AI enrichment (summary / tags / category / embedding) runs after processing. */
     aiStatus: { type: String, enum: ['none', 'pending', 'done', 'failed', 'skipped'], default: 'none' },
     aiError: { type: String, maxlength: 300 },
+    /** Set while enrichment waits: the daily AI limit was reached, or the provider was down. */
+    aiRetryAt: { type: Date },
+    /** Hash of what the AI last read; unchanged items are never summarised twice. */
+    aiInputHash: { type: String, select: false },
 
     meta: { type: metaSchema, default: () => ({}) },
     file: { type: fileSchema },
@@ -117,6 +121,8 @@ itemSchema.index({ userId: 1, type: 1, createdAt: -1 });
 itemSchema.index({ userId: 1, isFavourite: 1, createdAt: -1 });
 itemSchema.index({ userId: 1, normalizedUrl: 1 });
 itemSchema.index({ status: 1, updatedAt: 1 });
+itemSchema.index({ aiRetryAt: 1 }, { partialFilterExpression: { aiStatus: 'pending', aiRetryAt: { $exists: true } } });
+itemSchema.index({ userId: 1, aiInputHash: 1 }, { partialFilterExpression: { aiInputHash: { $exists: true } } });
 itemSchema.index({ 'linkHealth.lastCheckedAt': 1 }, { partialFilterExpression: { type: 'link' } });
 // Keyword search. Atlas Vector Search index on `embedding` is created in Phase 4.
 itemSchema.index(
@@ -164,6 +170,7 @@ export function toItemDTO(item: ItemLike, opts: { withContent?: boolean } = {}) 
     processingError: item.processingError ?? null,
     aiStatus: item.aiStatus ?? 'none',
     aiError: item.aiError ?? null,
+    aiRetryAt: item.aiRetryAt ?? null,
     meta: {
       siteName: item.meta?.siteName ?? null,
       favicon: item.meta?.favicon ?? null,
