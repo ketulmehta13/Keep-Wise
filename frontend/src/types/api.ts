@@ -20,6 +20,8 @@ export interface User {
   role: 'user' | 'admin';
   emailVerified: boolean;
   preferences: UserPreferences;
+  /** First-run checklist; steps are ticked by the server. */
+  onboarding: { active: boolean; saved: boolean; searched: boolean; asked: boolean; dismissed: boolean };
   createdAt: string;
 }
 
