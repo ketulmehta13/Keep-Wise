@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
-import { ArrowUp, BookmarkPlus, MessageCircleQuestion, PlugZap, RotateCcw, RotateCw, Sparkles } from 'lucide-react';
+import { ArrowUp, BookmarkPlus, Clock, MessageCircleQuestion, PlugZap, RotateCcw, RotateCw, Sparkles } from 'lucide-react';
 import { PageTransition } from '@/components/layout/PageTransition';
 import { Button, buttonClasses } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
@@ -13,6 +13,8 @@ import { useItemCounts } from '@/features/items/hooks';
 import { useUiStore } from '@/stores/ui.store';
 import type { Item } from '@/features/items/types';
 import { askLibrary, type AnswerPart, type ChatTurn } from './api';
+import { ApiError } from '@/lib/api';
+import { resetPhrase } from '@/lib/aiLimits';
 
 interface Message {
   id: number;
@@ -23,6 +25,8 @@ interface Message {
   error?: boolean;
   /** For failed answers: the question, so it can be retried. */
   retry?: { question: string; history: ChatTurn[] };
+  /** The daily question limit was reached: a calm notice, not an error. */
+  limited?: boolean;
 }
 
 const EXAMPLES = [
@@ -75,6 +79,12 @@ export default function AskPage() {
         { id: nextId++, role: 'assistant', text: res.answer.map((p) => p.text).join(''), parts: res.answer, sources: res.sources },
       ]);
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'AI_LIMIT') {
+        const resetsAt = (err.details as { resetsAt?: string } | undefined)?.resetsAt;
+        const text = `${err.message.replace(/ Try again after the reset\.$/, '')} Questions reset ${resetsAt ? resetPhrase(resetsAt) : 'tomorrow'}. Search still works meanwhile.`;
+        setMessages((prev) => [...prev, { id: nextId++, role: 'assistant', text, error: true, limited: true }]);
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         { id: nextId++, role: 'assistant', text: (err as Error).message, error: true, retry: { question: q, history } },
@@ -226,6 +236,14 @@ function UserBubble({ text }: { text: string }) {
 }
 
 function AnswerBlock({ message, onRetry, retryDisabled }: { message: Message; onRetry?: () => void; retryDisabled?: boolean }) {
+  if (message.limited) {
+    return (
+      <div role="status" className="flex items-start gap-3 rounded-xl border border-line bg-sunken p-4 text-sm text-ink-muted">
+        <Clock className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+        <p className="min-w-0 flex-1">{message.text}</p>
+      </div>
+    );
+  }
   if (message.error) {
     return (
       <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm">

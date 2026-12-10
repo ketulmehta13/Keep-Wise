@@ -1,18 +1,6 @@
 import { memo, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  Archive,
-  ArchiveRestore,
-  BookOpen,
-  BookOpenCheck,
-  FileText,
-  HardDriveDownload,
-  Lock,
-  MoreHorizontal,
-  Play,
-  Sparkles,
-  Star,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, BookOpenCheck, Clock, FileText, HardDriveDownload, Lock, MoreHorizontal, Play, Sparkles, Star } from 'lucide-react';
 import { useOfflineState } from '@/lib/offline/state';
 import { toast } from 'sonner';
 import { cn } from '@/lib/cn';
@@ -27,7 +15,17 @@ import { TypeIcon } from './TypeIcon';
 
 const MAX_TAGS = 2;
 
-function StatusBadge({ status, aiPending }: { status: ItemStatus; aiPending: boolean }) {
+function StatusBadge({ status, aiPending, aiWaiting }: { status: ItemStatus; aiPending: boolean; aiWaiting: boolean }) {
+  if (status === 'ready' && aiPending && aiWaiting) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-[0.7rem] font-medium text-ink-muted"
+        title="Summary pending: it will be written later"
+      >
+        <Clock className="size-3" aria-hidden="true" /> Summary pending
+      </span>
+    );
+  }
   if (status === 'ready' && aiPending) {
     return (
       <span
@@ -224,7 +222,7 @@ export const ItemCard = memo(function ItemCard({ item, selected, selectionMode, 
                 Broken link
               </span>
             )}
-            <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} />
+            <StatusBadge status={item.status} aiPending={claude && item.aiStatus === 'pending'} aiWaiting={Boolean(item.aiRetryAt)} />
           </span>
         </div>
 

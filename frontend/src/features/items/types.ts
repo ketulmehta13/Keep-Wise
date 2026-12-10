@@ -18,6 +18,8 @@ export interface Item {
   processingError: string | null;
   aiStatus: 'none' | 'pending' | 'done' | 'failed' | 'skipped';
   aiError: string | null;
+  /** Set while the summary waits for the daily AI limit to reset, or for the AI provider to recover. */
+  aiRetryAt: string | null;
   meta: {
     siteName: string | null;
     favicon: string | null;

@@ -16,7 +16,9 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { formatDate } from '@/lib/format';
 import { invalidateLibrary } from '@/features/items/hooks';
 import { useThemeStore } from '@/stores/theme.store';
-import { useAiStatus, useClaudeEnabled } from '@/features/search/hooks';
+import { useAiStatus, useAiUsage, useClaudeEnabled } from '@/features/search/hooks';
+import type { AiUsageToday } from '@/features/search/api';
+import { resetPhrase, usagePercent, usageText } from '@/lib/aiLimits';
 import { ExportPanel, ImportPanel } from '@/features/transfer/ImportExportPanel';
 import { promptInstall, usePwaStore } from '@/lib/pwa';
 import { clearOfflineData } from '@/lib/offline';
@@ -116,7 +118,7 @@ function AiPanel() {
     [
       'Summaries, tags & categories',
       data.llm.enabled,
-      data.llm.enabled ? `Claude (${data.llm.model})` : 'Not set up on this server',
+      data.llm.enabled ? `${data.llm.provider === 'anthropic' ? 'Claude' : 'Gemini'} (${data.llm.model})` : 'Not set up on this server',
     ],
     [
       'Search by meaning',
@@ -288,6 +290,7 @@ export default function SettingsPage() {
       {claude && (
         <Section id="ai" title="AI" description="What happens to your saves after they’re processed.">
           <AiConsent user={user} />
+          <AiUsagePanel />
           <AiPanel />
         </Section>
       )}
@@ -352,7 +355,49 @@ function InstallPanel() {
   );
 }
 
-/** Per-account AI consent: off = nothing is sent to Claude or embedded. */
+/** "AI used today: X of Y", per user, resetting at midnight in their time zone. */
+function AiUsagePanel() {
+  const claude = useClaudeEnabled();
+  const { data } = useAiUsage(claude);
+  if (!claude || !data) return null;
+  const rows: Array<[string, AiUsageToday['summaries']]> = [
+    ['Summaries', data.summaries],
+    ['Ask questions', data.questions],
+  ];
+  return (
+    <div className="mb-5 rounded-xl border border-line p-4">
+      <p className="text-sm font-medium">AI used today</p>
+      <dl className="mt-3 flex flex-col gap-3">
+        {rows.map(([label, count]) => (
+          <div key={label}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <dt className="text-ink-muted">{label}</dt>
+              <dd className="font-medium tabular-nums">{usageText(count)}</dd>
+            </div>
+            {count.limit > 0 && (
+              <div
+                className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sunken"
+                role="progressbar"
+                aria-label={`${label} used today`}
+                aria-valuemin={0}
+                aria-valuemax={count.limit}
+                aria-valuenow={Math.min(count.used, count.limit)}
+              >
+                <div className={cn('h-full rounded-full', count.blocked ? 'bg-danger' : 'bg-accent')} style={{ width: `${usagePercent(count)}%` }} />
+              </div>
+            )}
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-ink-muted">
+        Resets {resetPhrase(data.resetsAt)}, in your time zone. Past the limit, new saves are kept and searchable; their summaries are written after the reset.
+        {(data.summaries.reason === 'global' || data.questions.reason === 'global') && ' KeepWise has reached its shared daily AI allowance.'}
+      </p>
+    </div>
+  );
+}
+
+/** Per-account AI consent: off = nothing is sent to the AI provider or embedded. */
 function AiConsent({ user }: { user: User }) {
   const update = useUpdateMe();
   const { data: ai } = useAiStatus();
@@ -392,8 +437,8 @@ function AiConsent({ user }: { user: User }) {
           <span className="font-medium">Use AI on my library</span>
           <span className="mt-0.5 block text-ink-muted">
             {claude
-              ? 'Sends the text of your saves to Claude for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.'
-              : 'Claude isn’t set up on this server, so nothing is sent to any AI provider. This only controls search by meaning, which runs on the KeepWise server itself.'}
+              ? `Sends the text of your saves to ${ai?.llm.provider === 'anthropic' ? 'Claude (Anthropic)' : 'Gemini (Google)'} for summaries, tags and Ask. When off, search is keyword-only and nothing is sent. Private notes are never sent.`
+              : 'No AI model is set up on this server, so nothing is sent to any AI provider. This only controls search by meaning, which runs on the KeepWise server itself.'}
           </span>
         </span>
       </label>
