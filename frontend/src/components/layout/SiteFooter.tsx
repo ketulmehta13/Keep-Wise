@@ -32,7 +32,7 @@ export function FooterContentView({ footer }: { footer: FooterContent }) {
   const cols = footer.columns.filter((c) => c.title);
   return (
     <>
-      <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between md:gap-12">
+      <div className="flex flex-col gap-6 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:items-start md:gap-12">
         <div className="min-w-0 md:max-w-xs">
           <p className="flex items-center gap-2">
             <LogoMark className="h-7 shrink-0" />
@@ -44,7 +44,7 @@ export function FooterContentView({ footer }: { footer: FooterContent }) {
           {footer.tagline && <p className="mt-2 text-sm text-ink-muted">{footer.tagline}</p>}
         </div>
         {cols.length > 0 && (
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-5 sm:flex sm:gap-x-16">
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-5 sm:flex sm:gap-x-16 md:justify-center">
             {cols.map((c, i) => (
               <div key={`${i}-${c.title}`} className="min-w-0">
                 <h2 className="font-sans text-sm font-semibold">{c.title}</h2>
