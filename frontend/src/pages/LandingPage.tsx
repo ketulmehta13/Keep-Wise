@@ -4,6 +4,8 @@ import { Logo } from '@/components/layout/Logo';
 import { ThemeToggle } from '@/components/layout/ThemeToggle';
 import { buttonClasses } from '@/components/ui/Button';
 import { useMe } from '@/features/auth/hooks';
+import { SiteFooter } from '@/components/layout/SiteFooter';
+import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 
 const FEATURES: Array<{ icon: LucideIcon; title: string; body: string }> = [
   { icon: Sparkles, title: 'Save anything', body: 'Links, notes, screenshots, PDFs and YouTube videos from one quick-add box.' },
@@ -19,6 +21,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-dvh bg-paper">
+      <AnnouncementBar className="mx-4 mt-3 sm:mx-8 lg:mx-auto lg:max-w-[calc(72rem-4rem)]" />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
         <Logo />
         <nav aria-label="Account" className="flex items-center gap-2">
@@ -87,12 +90,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-line py-8 text-center text-sm text-ink-muted">
-        © {new Date().getFullYear()} KeepWise ·{' '}
-        <Link to="/privacy" className="hover:text-ink hover:underline">
-          Privacy
-        </Link>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
