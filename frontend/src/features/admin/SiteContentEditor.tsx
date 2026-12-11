@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { FooterView } from '@/components/layout/SiteFooter';
 import { AnnouncementView } from '@/components/layout/AnnouncementBar';
 import {
+  MAX_COLUMN_LINKS,
+  MAX_FOOTER_COLUMNS,
   MAX_FOOTER_LINKS,
   announcementErrors,
   footerErrors,
@@ -22,7 +24,7 @@ import {
 import { useSiteBlock, useSiteBlockMutations, type SiteBlockVersion } from '@/features/siteContent/api';
 
 const BLOCKS: Array<{ key: SiteBlockKey; label: string; description: string }> = [
-  { key: 'footer', label: 'Footer', description: 'The tagline, links and copyright line at the bottom of the home page.' },
+  { key: 'footer', label: 'Footer', description: 'The panel at the bottom of the home page: tagline, link columns, bottom links and copyright.' },
   { key: 'announcement', label: 'Announcement bar', description: 'A notice at the top of every page, for news or planned downtime.' },
 ];
 
@@ -144,7 +146,7 @@ function BlockForm<K extends SiteBlockKey>({
 
         <Preview>
           {blockKey === 'footer' ? (
-            <FooterView footer={draft as FooterContent} />
+            <FooterView footer={draft as FooterContent} className="sm:px-8 sm:py-8" />
           ) : (draft as AnnouncementContent).enabled && (draft as AnnouncementContent).message ? (
             <AnnouncementView announcement={draft as AnnouncementContent} />
           ) : (
@@ -206,29 +208,75 @@ function Preview({ children }: { children: ReactNode }) {
   );
 }
 
+type LinkList = FooterContent['links'];
+
+/** Rows of label + address with remove buttons, and an "Add link" button. */
+function LinkRows({
+  links,
+  onChange,
+  errors,
+  prefix,
+  max,
+  name,
+}: {
+  links: LinkList;
+  onChange: (links: LinkList) => void;
+  errors: Record<string, string>;
+  prefix: string;
+  max: number;
+  name: string;
+}) {
+  const set = (i: number, patch: Partial<LinkList[number]>) => onChange(links.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  return (
+    <div className="flex flex-col gap-2">
+      {links.length === 0 && <p className="text-xs text-ink-muted">No links yet.</p>}
+      {links.map((l, i) => (
+        <div key={i} className="grid items-start gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_auto]">
+          <Input label={`${name} link ${i + 1} label`} hideLabel placeholder="Label" value={l.label} maxLength={40} onChange={(e) => set(i, { label: e.target.value })} error={errors[`${prefix}.${i}.label`]} />
+          <Input
+            label={`${name} link ${i + 1} address`}
+            hideLabel
+            placeholder="https://…, mailto:… or /privacy"
+            value={l.url}
+            onChange={(e) => set(i, { url: e.target.value })}
+            error={errors[`${prefix}.${i}.url`]}
+          />
+          <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${name} link ${i + 1}`} onClick={() => onChange(links.filter((_, j) => j !== i))}>
+            <Trash2 className="size-4" aria-hidden="true" />
+          </Button>
+        </div>
+      ))}
+      <div>
+        <Button type="button" variant="secondary" size="sm" disabled={links.length >= max} onClick={() => onChange([...links, { label: '', url: '' }])}>
+          <Plus className="size-4" aria-hidden="true" /> Add link
+        </Button>
+        <span className="ml-2 text-xs text-ink-muted">Up to {max}</span>
+      </div>
+    </div>
+  );
+}
+
 function FooterFields({ value: f, onChange, errors }: { value: FooterContent; onChange: (f: FooterContent) => void; errors: Record<string, string> }) {
-  const setLink = (i: number, patch: Partial<FooterContent['links'][number]>) =>
-    onChange({ ...f, links: f.links.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
+  const setColumn = (i: number, patch: Partial<FooterContent['columns'][number]>) =>
+    onChange({ ...f, columns: f.columns.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
   return (
     <>
       <Input label="Tagline" value={f.tagline} maxLength={160} onChange={(e) => onChange({ ...f, tagline: e.target.value })} error={errors.tagline} />
+
       <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1.5 text-sm font-medium">Links</legend>
-        {f.links.length === 0 && <p className="text-xs text-ink-muted">No links. Add one below.</p>}
-        {f.links.map((l, i) => (
-          <div key={i} className="grid items-start gap-2 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
-            <Input label={`Link ${i + 1} label`} hideLabel placeholder="Label" value={l.label} maxLength={40} onChange={(e) => setLink(i, { label: e.target.value })} error={errors[`links.${i}.label`]} />
-            <Input
-              label={`Link ${i + 1} address`}
-              hideLabel
-              placeholder="https://…, mailto:… or /privacy"
-              value={l.url}
-              onChange={(e) => setLink(i, { url: e.target.value })}
-              error={errors[`links.${i}.url`]}
-            />
-            <Button type="button" variant="ghost" size="icon" aria-label={`Remove link ${i + 1}`} onClick={() => onChange({ ...f, links: f.links.filter((_, j) => j !== i) })}>
-              <Trash2 className="size-4" aria-hidden="true" />
-            </Button>
+        <legend className="mb-1.5 text-sm font-medium">Link columns</legend>
+        {f.columns.length === 0 && <p className="text-xs text-ink-muted">No columns. Add one, for example Product, Help or Social.</p>}
+        {f.columns.map((c, i) => (
+          <div key={i} className="flex flex-col gap-3 rounded-xl border border-line p-3">
+            <div className="flex items-start gap-2">
+              <div className="flex-1">
+                <Input label={`Column ${i + 1} heading`} placeholder="Heading, e.g. Social" value={c.title} maxLength={40} onChange={(e) => setColumn(i, { title: e.target.value })} error={errors[`columns.${i}.title`]} />
+              </div>
+              <Button type="button" variant="ghost" size="sm" className="mt-7" onClick={() => onChange({ ...f, columns: f.columns.filter((_, j) => j !== i) })}>
+                <Trash2 className="size-4" aria-hidden="true" /> Remove column
+              </Button>
+            </div>
+            <LinkRows links={c.links} onChange={(links) => setColumn(i, { links })} errors={errors} prefix={`columns.${i}.links`} max={MAX_COLUMN_LINKS} name={`Column ${i + 1}`} />
           </div>
         ))}
         <div>
@@ -236,14 +284,21 @@ function FooterFields({ value: f, onChange, errors }: { value: FooterContent; on
             type="button"
             variant="secondary"
             size="sm"
-            disabled={f.links.length >= MAX_FOOTER_LINKS}
-            onClick={() => onChange({ ...f, links: [...f.links, { label: '', url: '' }] })}
+            disabled={f.columns.length >= MAX_FOOTER_COLUMNS}
+            onClick={() => onChange({ ...f, columns: [...f.columns, { title: '', links: [] }] })}
           >
-            <Plus className="size-4" aria-hidden="true" /> Add link
+            <Plus className="size-4" aria-hidden="true" /> Add column
           </Button>
-          <span className="ml-2 text-xs text-ink-muted">Up to {MAX_FOOTER_LINKS}</span>
+          <span className="ml-2 text-xs text-ink-muted">Up to {MAX_FOOTER_COLUMNS}</span>
         </div>
       </fieldset>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-medium">Bottom row links</legend>
+        <p className="-mt-1 mb-1 text-xs text-ink-muted">Small links beside the copyright, like Privacy or Terms.</p>
+        <LinkRows links={f.links} onChange={(links) => onChange({ ...f, links })} errors={errors} prefix="links" max={MAX_FOOTER_LINKS} name="Bottom" />
+      </fieldset>
+
       <Input
         label="Copyright line"
         value={f.copyright}

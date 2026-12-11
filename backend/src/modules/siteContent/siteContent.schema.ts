@@ -9,10 +9,15 @@ export const SAFE_URL = /^(https:\/\/[^\s<>"']+|mailto:[^\s<>"']+|\/(?!\/)[^\s<>
 const safeUrl = z.string().trim().max(500).regex(SAFE_URL, 'Use an https:// link, a mailto: address or a path like /privacy');
 const text = (max: number) => z.string().trim().max(max);
 
+const link = z.object({ label: text(40).min(1, 'Give the link a label'), url: safeUrl }).strict();
+
 export const footerSchema = z
   .object({
     tagline: text(160),
-    links: z.array(z.object({ label: text(40).min(1, 'Give the link a label'), url: safeUrl }).strict()).max(8),
+    /** Headed link columns (e.g. Product, Help, Social). */
+    columns: z.array(z.object({ title: text(40).min(1, 'Give the column a heading'), links: z.array(link).max(6) }).strict()).max(4),
+    /** Small links on the bottom row, beside the copyright. */
+    links: z.array(link).max(8),
     /** `{year}` is replaced with the current year when shown. */
     copyright: text(100),
   })
@@ -40,6 +45,24 @@ export type SiteContent = { [K in SiteBlockKey]: z.infer<(typeof SITE_BLOCKS)[K]
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   footer: {
     tagline: 'Save anything. Find it fast.',
+    columns: [
+      {
+        title: 'Product',
+        links: [
+          { label: 'Your library', url: '/app' },
+          { label: 'Collections', url: '/app/collections' },
+          { label: 'Create account', url: '/register' },
+        ],
+      },
+      {
+        title: 'Help',
+        links: [
+          { label: 'Sign in', url: '/login' },
+          { label: 'Forgot password', url: '/forgot-password' },
+          { label: 'Privacy policy', url: '/privacy' },
+        ],
+      },
+    ],
     links: [{ label: 'Privacy', url: '/privacy' }],
     copyright: '© {year} KeepWise',
   },
