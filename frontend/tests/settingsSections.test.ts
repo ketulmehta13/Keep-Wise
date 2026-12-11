@@ -1,22 +1,23 @@
 // Settings: which section a link opens.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { availableSections, currentSection, groupedSections } from '../src/lib/settingsSections.ts';
+import { availableSections, groupedSections, tabFor } from '../src/lib/settingsSections.ts';
 
-test('the hash opens its section; old #export opens Import & export; unknown falls back to Profile', () => {
+test('a hash opens its tab, or the tab holding that section; old #export still works', () => {
   const all = availableSections(true);
-  assert.equal(currentSection('', all), 'profile');
-  assert.equal(currentSection('#privacy', all), 'privacy');
-  assert.equal(currentSection('#import', all), 'import');
-  assert.equal(currentSection('#export', all), 'import');
-  assert.equal(currentSection('#Sharing', all), 'sharing');
-  assert.equal(currentSection('#nope', all), 'profile');
+  assert.deepEqual(tabFor('', all), { tab: 'account', section: null });
+  assert.deepEqual(tabFor('#saving', all), { tab: 'saving', section: null });
+  assert.deepEqual(tabFor('#privacy', all), { tab: 'account', section: 'privacy' });
+  assert.deepEqual(tabFor('#import', all), { tab: 'saving', section: 'import' });
+  assert.deepEqual(tabFor('#export', all), { tab: 'saving', section: 'import' });
+  assert.deepEqual(tabFor('#Sharing', all), { tab: 'library', section: 'sharing' });
+  assert.deepEqual(tabFor('#nope', all), { tab: 'account', section: null });
 });
 
 test('AI is listed only when it is turned on', () => {
   assert.ok(availableSections(true).includes('ai'));
   assert.ok(!availableSections(false).includes('ai'));
-  assert.equal(currentSection('#ai', availableSections(false)), 'profile');
+  assert.deepEqual(tabFor('#ai', availableSections(false)), { tab: 'account', section: null });
 });
 
 test('sections are grouped under Account, Preferences, Saving and Library, each listed once', () => {

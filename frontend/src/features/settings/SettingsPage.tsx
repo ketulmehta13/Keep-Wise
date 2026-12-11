@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  ArrowLeft,
   Bookmark,
   Download,
   Globe,
@@ -22,7 +23,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { SETTINGS_SECTIONS, availableSections, currentSection, groupedSections, type SettingsSectionId } from '@/lib/settingsSections';
+import { SETTINGS_SECTIONS, availableSections, groupedSections, tabFor, type SettingsSectionId } from '@/lib/settingsSections';
 import { useCollections } from '@/features/collections/hooks';
 import { toast } from 'sonner';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -66,18 +67,24 @@ const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
   security: Lock,
 };
 
-/** The open section on the right: its title, what it's for, then its settings. */
+/** One part of a tab: its name and what it's for on the left, its settings on the right. */
 function Section({ id, children }: { id: SettingsSectionId; children: ReactNode }) {
   const meta = SETTINGS_SECTIONS.find((s) => s.id === id)!;
+  const Icon = SECTION_ICONS[id];
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="rounded-2xl border border-line bg-surface p-5 sm:p-8">
-      <header className="mb-6 border-b border-line pb-5">
-        <h2 id={`${id}-title`} tabIndex={-1} className="text-2xl font-semibold focus:outline-none">
+    <section
+      id={id}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-28 border-t border-line px-5 py-7 first:border-t-0 sm:px-8 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10"
+    >
+      <header className="mb-5 lg:mb-0">
+        <h2 id={`${id}-title`} tabIndex={-1} className="flex items-center gap-2 font-sans text-base font-semibold focus:outline-none">
+          <Icon className="size-[18px] text-ink-muted" aria-hidden="true" />
           {meta.label}
         </h2>
         <p className="mt-1 text-sm text-ink-muted">{meta.description}</p>
       </header>
-      <div className="max-w-2xl">{children}</div>
+      <div className="min-w-0 max-w-2xl">{children}</div>
     </section>
   );
 }
@@ -304,128 +311,123 @@ export default function SettingsPage() {
   const { hash } = useLocation();
   const navigate = useNavigate();
   const sections = availableSections(claude);
-  const active = currentSection(hash, sections);
+  const groups = groupedSections(sections);
+  const { tab, section } = tabFor(hash, sections);
 
-  // A new section starts at the top, with focus on its title for keyboard and screen-reader users.
+  // A tab opens at the top; a link to one part (#privacy) scrolls to it and focuses its title.
   useEffect(() => {
     if (!user) return;
-    window.scrollTo({ top: 0 });
-    if (hash) document.getElementById(`${active}-title`)?.focus({ preventScroll: true });
-  }, [active, hash, user]);
+    const target = section && document.getElementById(section);
+    if (target) {
+      target.scrollIntoView({ block: 'start' });
+      document.getElementById(`${section}-title`)?.focus({ preventScroll: true });
+    } else window.scrollTo({ top: 0 });
+  }, [tab, section, user]);
 
   if (!user) return null;
 
-  const open = (id: SettingsSectionId) => navigate({ hash: id }, { replace: true });
+  // Back to wherever you came from; straight to the Library if Settings was opened directly.
+  const back = () => ((window.history.state as { idx?: number } | null)?.idx ? navigate(-1) : navigate('/app'));
+
+  const render = (id: SettingsSectionId) => {
+    switch (id) {
+      case 'profile':
+        return <ProfileForm user={user} />;
+      case 'appearance':
+        return <ThemePicker />;
+      case 'ai':
+        return (
+          <>
+            <AiConsent user={user} />
+            <AiUsagePanel />
+            <AiPanel />
+          </>
+        );
+      case 'digest':
+        return <DigestPanel user={user} />;
+      case 'app':
+        return <InstallPanel />;
+      case 'browser':
+        return <BrowserSavePanel />;
+      case 'offline':
+        return <OfflineSettings />;
+      case 'import':
+        return (
+          <>
+            <h3 className="mb-3 font-sans text-sm font-semibold">Import</h3>
+            <ImportPanel />
+            <h3 className="mb-3 mt-8 border-t border-line pt-6 font-sans text-sm font-semibold">Export</h3>
+            <ExportPanel />
+          </>
+        );
+      case 'sharing':
+        return <SharingPanel />;
+      case 'privacy':
+        return <PrivacyPanel />;
+      case 'security':
+        return (
+          <>
+            <PasswordForm />
+            <div className="mt-8 rounded-xl border border-line p-4">
+              <p className="text-sm font-medium">Sign out of all devices</p>
+              <p className="mt-1 text-sm text-ink-muted">Ends every session, including this one.</p>
+              <Button variant="danger" size="sm" className="mt-3" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
+                Sign out everywhere
+              </Button>
+            </div>
+          </>
+        );
+    }
+  };
 
   return (
     <PageTransition>
-      <h1 className="mb-6 text-3xl font-semibold sm:mb-8 sm:text-4xl">Settings</h1>
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-        {/* Left: every section. Phones and tablets get a sideways-scrolling row instead. */}
-        <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
-          <ul className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:flex-col lg:gap-4 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
-            {/* Grouped under small headings on a computer; one swipeable row of pills on phones. */}
-            {groupedSections(sections).map((group) => (
-              <li key={group.id} className="contents lg:block">
-                <p className="hidden px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-ink-faint lg:block">{group.label}</p>
-                <ul className="contents lg:flex lg:flex-col lg:gap-0.5">
-                  {group.ids.map((id) => {
-                    const Icon = SECTION_ICONS[id];
-                    const current = id === active;
-                    return (
-                      <li key={id} className="shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => open(id)}
-                          aria-current={current ? 'page' : undefined}
-                          className={cn(
-                            'flex min-h-9 w-full items-center gap-3 whitespace-nowrap rounded-lg px-3 py-1.5 text-left text-sm font-medium transition-colors pointer-coarse:min-h-11',
-                            'max-lg:rounded-full max-lg:border max-lg:border-line max-lg:bg-surface',
-                            current ? 'bg-accent-soft text-accent max-lg:border-accent' : 'text-ink-muted hover:bg-sunken hover:text-ink',
-                          )}
-                        >
-                          <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                          {SETTINGS_SECTIONS.find((s) => s.id === id)!.label}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </nav>
+      <header className="mb-6 flex items-center gap-2 sm:mb-8">
+        <button
+          type="button"
+          onClick={back}
+          aria-label="Back"
+          title="Back"
+          className="-ml-2 grid size-11 shrink-0 place-items-center rounded-lg text-ink hover:bg-sunken"
+        >
+          <ArrowLeft className="size-6" aria-hidden="true" />
+        </button>
+        <h1 className="text-3xl font-semibold sm:text-4xl">Settings</h1>
+      </header>
 
-        {/* Right: the open section. */}
-        <div className="min-w-0">
-          {active === 'profile' && (
-            <Section id="profile">
-              <ProfileForm user={user} />
+      {/* Tabs: Account · Preferences · Saving · Library. */}
+      <nav aria-label="Settings" className="mb-6 max-w-5xl border-b border-line">
+        <ul className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none] sm:gap-8 [&::-webkit-scrollbar]:hidden">
+          {groups.map((g) => {
+            const current = g.id === tab;
+            return (
+              <li key={g.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => navigate({ hash: g.id }, { replace: true })}
+                  aria-current={current ? 'page' : undefined}
+                  className={cn(
+                    'border-b-2 px-0.5 pb-3 pt-1 text-base font-medium transition-colors',
+                    current ? 'border-accent text-accent' : 'border-transparent text-ink-muted hover:border-line hover:text-ink',
+                  )}
+                >
+                  {g.label}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* The open tab: one card, its parts separated by thin lines. */}
+      <div className="max-w-5xl overflow-hidden rounded-2xl border border-line bg-surface">
+        {groups
+          .find((g) => g.id === tab)!
+          .ids.map((id) => (
+            <Section key={id} id={id}>
+              {render(id)}
             </Section>
-          )}
-          {active === 'appearance' && (
-            <Section id="appearance">
-              <ThemePicker />
-            </Section>
-          )}
-          {active === 'ai' && (
-            <Section id="ai">
-              <AiConsent user={user} />
-              <AiUsagePanel />
-              <AiPanel />
-            </Section>
-          )}
-          {active === 'digest' && (
-            <Section id="digest">
-              <DigestPanel user={user} />
-            </Section>
-          )}
-          {active === 'app' && (
-            <Section id="app">
-              <InstallPanel />
-            </Section>
-          )}
-          {active === 'browser' && (
-            <Section id="browser">
-              <BrowserSavePanel />
-            </Section>
-          )}
-          {active === 'offline' && (
-            <Section id="offline">
-              <OfflineSettings />
-            </Section>
-          )}
-          {active === 'import' && (
-            <Section id="import">
-              <h3 className="mb-3 font-sans text-base font-semibold">Import</h3>
-              <ImportPanel />
-              <h3 className="mb-3 mt-10 border-t border-line pt-8 font-sans text-base font-semibold">Export</h3>
-              <ExportPanel />
-            </Section>
-          )}
-          {active === 'sharing' && (
-            <Section id="sharing">
-              <SharingPanel />
-            </Section>
-          )}
-          {active === 'privacy' && (
-            <Section id="privacy">
-              <PrivacyPanel />
-            </Section>
-          )}
-          {active === 'security' && (
-            <Section id="security">
-              <PasswordForm />
-              <div className="mt-8 rounded-xl border border-line p-4">
-                <p className="text-sm font-medium">Sign out of all devices</p>
-                <p className="mt-1 text-sm text-ink-muted">Ends every session, including this one.</p>
-                <Button variant="danger" size="sm" className="mt-3" loading={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
-                  Sign out everywhere
-                </Button>
-              </div>
-            </Section>
-          )}
-        </div>
+          ))}
       </div>
     </PageTransition>
   );
