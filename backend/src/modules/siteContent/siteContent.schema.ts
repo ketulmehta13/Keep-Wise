@@ -45,24 +45,7 @@ export type SiteContent = { [K in SiteBlockKey]: z.infer<(typeof SITE_BLOCKS)[K]
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   footer: {
     tagline: 'Save anything. Find it fast.',
-    columns: [
-      {
-        title: 'Product',
-        links: [
-          { label: 'Your library', url: '/app' },
-          { label: 'Collections', url: '/app/collections' },
-          { label: 'Create account', url: '/register' },
-        ],
-      },
-      {
-        title: 'Help',
-        links: [
-          { label: 'Sign in', url: '/login' },
-          { label: 'Forgot password', url: '/forgot-password' },
-          { label: 'Privacy policy', url: '/privacy' },
-        ],
-      },
-    ],
+    columns: [],
     links: [{ label: 'Privacy', url: '/privacy' }],
     copyright: '© {year} KeepWise',
   },
