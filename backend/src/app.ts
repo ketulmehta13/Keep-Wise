@@ -23,6 +23,7 @@ import { collectionSharingRouter, invitesRouter, publicRouter } from './modules/
 import { LOCAL_UPLOAD_ROUTE, localUploadDir } from './services/storage/local';
 import { discoverRouter } from './modules/discover/discover.routes';
 import { exportRouter, importRouter } from './modules/transfer/transfer.routes';
+import { siteContentRouter } from './modules/siteContent/siteContent.routes';
 import { adminRouter } from './modules/admin/admin.routes';
 import { digestRouter } from './modules/digest/digest.routes';
 import { healthHandler } from './modules/health/health';
@@ -86,6 +87,7 @@ export function createApp(): Express {
   app.use('/api/discover', discoverRouter);
   app.use('/api/import', importRouter);
   app.use('/api/export', exportRouter);
+  app.use('/api/site-content', siteContentRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/digest', digestRouter);
 
