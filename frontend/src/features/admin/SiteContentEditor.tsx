@@ -146,7 +146,7 @@ function BlockForm<K extends SiteBlockKey>({
 
         <Preview>
           {blockKey === 'footer' ? (
-            <FooterView footer={draft as FooterContent} className="sm:px-8 sm:py-8" />
+            <FooterView footer={draft as FooterContent} />
           ) : (draft as AnnouncementContent).enabled && (draft as AnnouncementContent).message ? (
             <AnnouncementView announcement={draft as AnnouncementContent} />
           ) : (
