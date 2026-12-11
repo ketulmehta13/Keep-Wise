@@ -11,6 +11,8 @@ import { CollectionModel } from '../collections/collection.model';
 import { AiUsageModel } from '../ai/aiUsage.model';
 import { revokeAllSessions } from '../auth/auth.service';
 import { AuditModel } from './audit.model';
+import { blockKeyParams, restoreBody, updateBlockBody, type SiteBlockKey } from '../siteContent/siteContent.schema';
+import { getBlock, listHistory, restoreVersion, updateBlock } from '../siteContent/siteContent.service';
 
 /**
  * Admin API. By design admins get aggregate numbers only — no endpoint here returns
@@ -143,3 +145,24 @@ adminRouter.patch(
     res.json({ user: { id: String(user._id), isDisabled: user.isDisabled } });
   },
 );
+
+// ---- Site content: footer, announcement bar… edited here instead of in code ----
+
+adminRouter.get('/site-content/:key', validate({ params: blockKeyParams }), async (req: Request, res: Response) => {
+  const key = req.params.key as SiteBlockKey;
+  res.locals.audit = { action: 'admin.siteContent.view', meta: { key } } satisfies AuditInfo;
+  const [block, history] = await Promise.all([getBlock(key), listHistory(key)]);
+  res.json({ block, history });
+});
+
+adminRouter.put('/site-content/:key', validate({ params: blockKeyParams, body: updateBlockBody }), async (req: Request, res: Response) => {
+  const key = req.params.key as SiteBlockKey;
+  res.locals.audit = { action: 'admin.siteContent.update', meta: { key, fromVersion: req.body.expectedVersion } } satisfies AuditInfo;
+  res.json({ block: await updateBlock(req.user!.id, key, req.body.data, req.body.expectedVersion) });
+});
+
+adminRouter.post('/site-content/:key/restore', validate({ params: blockKeyParams, body: restoreBody }), async (req: Request, res: Response) => {
+  const key = req.params.key as SiteBlockKey;
+  res.locals.audit = { action: 'admin.siteContent.restore', meta: { key, version: req.body.version } } satisfies AuditInfo;
+  res.json({ block: await restoreVersion(req.user!.id, key, req.body.version, req.body.expectedVersion) });
+});
