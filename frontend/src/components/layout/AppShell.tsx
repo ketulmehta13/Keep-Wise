@@ -9,6 +9,7 @@ import { MobileTabBar } from './MobileTabBar';
 import { useRealtime } from '@/lib/realtime';
 import { useOfflineSync } from '@/lib/offline/sync';
 import { OfflineBanner } from './OfflineBanner';
+import { AnnouncementBar } from './AnnouncementBar';
 import { useHotkey } from '@/lib/useHotkey';
 import { SaveDialog } from '@/features/items/components/SaveDialog';
 
@@ -113,6 +114,7 @@ export function AppShell() {
           tabIndex={-1}
           className="mx-auto w-full max-w-[96rem] px-[max(1rem,env(safe-area-inset-left))] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 lg:pb-8 focus:outline-none sm:px-6 lg:px-8 lg:pt-8 2xl:px-12"
         >
+          <AnnouncementBar className="mb-4" />
           <OfflineBanner />
           <Outlet />
         </main>

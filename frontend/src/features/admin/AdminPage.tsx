@@ -9,6 +9,7 @@ import { useMe } from '@/features/auth/hooks';
 import { TYPE_LABELS, type ItemType } from '@/features/items/types';
 import { ChartCard, RankedBars, StatTile } from './charts';
 import { useClaudeEnabled } from '@/features/search/hooks';
+import { SiteContentEditor } from './SiteContentEditor';
 
 interface AdminStats {
   generatedAt: string;
@@ -101,6 +102,8 @@ export default function AdminPage() {
         </ChartCard>
         )}
       </div>
+
+      <SiteContentEditor />
 
       <section aria-labelledby="audit-heading" className="mt-4 rounded-2xl border border-line bg-surface p-4 sm:p-5">
         <h2 id="audit-heading" className="font-sans text-base font-semibold">

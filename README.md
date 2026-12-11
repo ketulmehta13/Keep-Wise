@@ -160,6 +160,7 @@ Full details and the production checklist (including restricting the **MongoDB A
 - **AI opt-out:** Settings → AI → “Use AI on my library”. Off means nothing is sent to Claude or embedded; you can also delete existing AI summaries and vectors.
 - **Your data:** export everything (Settings → Export) or delete your account and all of its data, files and embeddings included (Settings → Privacy).
 - **Admins see stats only:** `/api/admin/stats` returns totals, never anyone’s content; every admin request is audit-logged and actions on your account are listed under Settings → Privacy. Grant the role from the server with `npm --prefix backend run make-admin -- email`.
+- **Site content without code:** Admin → **Site content** edits the home-page footer (tagline, up to 8 links, copyright line; `{year}` becomes the current year) and an announcement bar shown at the top of every page. Text is plain (never HTML) and links must be `https://`, `mailto:` or a site path like `/privacy`. Every save is versioned, audit-logged and can be restored from History; a stale save is refused instead of overwriting someone else's. Visitors get the change within a minute (`GET /api/site-content`).
 - **Ownership checks:** every lookup is scoped to the signed-in account; `backend/tests/security.test.ts` attempts cross-account access on every route.
 - **Privacy Policy** at `/privacy` (set `VITE_PRIVACY_CONTACT` for the contact address).
 
