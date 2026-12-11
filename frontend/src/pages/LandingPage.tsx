@@ -20,7 +20,7 @@ export default function LandingPage() {
   const { data: user } = useMe();
 
   return (
-    <div className="min-h-dvh bg-paper">
+    <div className="flex min-h-dvh flex-col bg-paper">
       <AnnouncementBar className="mx-4 mt-3 sm:mx-8 lg:mx-auto lg:max-w-[calc(72rem-4rem)]" />
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
         <Logo />
@@ -43,7 +43,7 @@ export default function LandingPage() {
         </nav>
       </header>
 
-      <main>
+      <main className="flex-1">
         <section className="mx-auto max-w-4xl px-4 pb-16 pt-14 text-center sm:px-8 sm:pt-24">
           <h1 className="kw-rise text-[2.6rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl">
             Save anything.
