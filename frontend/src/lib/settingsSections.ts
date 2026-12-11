@@ -28,11 +28,21 @@ export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
 /** Old links that now land inside another section. */
 const ALIASES: Record<string, SettingsSectionId> = { export: 'import' };
 
-/** The section a URL hash (#import, #privacy…) opens; Profile when it names nothing available. */
-export function currentSection(hash: string, available: readonly SettingsSectionId[]): SettingsSectionId {
+export type SettingsGroupId = (typeof SETTINGS_GROUPS)[number]['id'];
+
+/**
+ * What a URL hash opens: a tab (#account, #saving…) or a section inside one (#privacy opens
+ * Account and scrolls to Privacy). Anything else opens the first tab.
+ */
+export function tabFor(hash: string, available: readonly SettingsSectionId[]): { tab: SettingsGroupId; section: SettingsSectionId | null } {
+  const groups = groupedSections(available);
   const raw = decodeURIComponent(hash.replace(/^#/, '')).toLowerCase();
+  const group = groups.find((g) => g.id === raw);
+  if (group) return { tab: group.id, section: null };
   const id = (ALIASES[raw] ?? raw) as SettingsSectionId;
-  return available.includes(id) ? id : 'profile';
+  const owner = groups.find((g) => g.ids.includes(id));
+  if (owner) return { tab: owner.id, section: id };
+  return { tab: groups[0]!.id, section: null };
 }
 
 /** Sections to list: AI only when AI is turned on for this server. */
