@@ -2,6 +2,7 @@
 import { createApp } from '../src/app';
 import { UserModel } from '../src/modules/users/user.model';
 import { AuditModel } from '../src/modules/admin/audit.model';
+import { SiteContentModel } from '../src/modules/siteContent/siteContent.model';
 import { DEFAULT_SITE_CONTENT } from '../src/modules/siteContent/siteContent.schema';
 import { clearSiteContentCache } from '../src/modules/siteContent/siteContent.service';
 import { browser, clearDb, signUp, startDb, stopDb } from './helpers';
@@ -23,6 +24,7 @@ async function makeAdmin() {
 
 const footer = {
   tagline: 'Your second brain.',
+  columns: [{ title: 'Social', links: [{ label: 'GitHub', url: 'https://github.com/example/keepwise' }] }],
   links: [
     { label: 'Privacy', url: '/privacy' },
     { label: 'GitHub', url: 'https://github.com/example/keepwise' },
@@ -71,6 +73,9 @@ describe('site content', () => {
     await put({ ...footer, links: [{ label: 'Plain', url: 'http://insecure.example' }] }).expect(400);
     await put({ ...footer, extra: 'nope' }).expect(400);
     await put({ ...footer, links: Array.from({ length: 9 }, () => ({ label: 'x', url: '/x' })) }).expect(400);
+    await put({ ...footer, columns: [{ title: '', links: [] }] }).expect(400);
+    await put({ ...footer, columns: [{ title: 'X', links: [{ label: 'Bad', url: 'javascript:x' }] }] }).expect(400);
+    await put({ ...footer, columns: Array.from({ length: 5 }, () => ({ title: 'X', links: [] })) }).expect(400);
     await admin.agent.put('/api/admin/site-content/sidebar').send({ data: footer, expectedVersion: 0 }).expect(400);
 
     const bar = (data: Record<string, unknown>) =>
@@ -79,6 +84,13 @@ describe('site content', () => {
     await bar({ linkLabel: 'Read more' }).expect(400);
     await bar({ tone: 'party' }).expect(400);
     await bar({}).expect(200);
+  });
+
+  it('fills fields added later (footer columns) from the default for older saves', async () => {
+    const old = { tagline: 'Old save', links: [{ label: 'Privacy', url: '/privacy' }], copyright: 'C' };
+    await SiteContentModel.create({ key: 'footer', data: old, version: 1 });
+    const pub = await browser(app).get('/api/site-content').expect(200);
+    expect(pub.body.content.footer).toEqual({ ...old, columns: DEFAULT_SITE_CONTENT.footer.columns });
   });
 
   it('refuses to overwrite a newer save (409)', async () => {

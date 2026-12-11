@@ -11,9 +11,13 @@ export const clearSiteContentCache = () => {
   cache = null;
 };
 
-/** A stored block that still fits its schema, else the default (the site never breaks). */
+/**
+ * A stored block that still fits its schema, else the default (the site never breaks).
+ * Fields added since it was saved (e.g. footer columns) come from the default.
+ */
 function usable<K extends SiteBlockKey>(key: K, data: unknown): SiteContent[K] {
-  const parsed = SITE_BLOCKS[key].safeParse(data);
+  const stored = typeof data === 'object' && data !== null && !Array.isArray(data) ? data : {};
+  const parsed = SITE_BLOCKS[key].safeParse({ ...DEFAULT_SITE_CONTENT[key], ...stored });
   if (parsed.success) return parsed.data as SiteContent[K];
   logger.warn({ key }, 'Stored site content no longer valid; using the default');
   return DEFAULT_SITE_CONTENT[key];

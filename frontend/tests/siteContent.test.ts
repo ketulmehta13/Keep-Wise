@@ -36,6 +36,9 @@ test('normalizeSiteContent falls back to defaults and drops unsafe links', () =>
     announcement: { enabled: true, message: '  ', tone: 'loud', linkLabel: 'x', linkUrl: 'javascript:x' },
   });
   assert.deepEqual(c.footer.links, [{ label: 'Ok', url: '/ok' }]);
+  assert.deepEqual(c.footer.columns, DEFAULT_SITE_CONTENT.footer.columns); // older saves have no columns
+  const withCols = normalizeSiteContent({ footer: { columns: [{ title: '', links: [] }, { title: 'Social', links: [{ label: 'X', url: 'javascript:x' }] }] } });
+  assert.deepEqual(withCols.footer.columns, [{ title: 'Social', links: [] }]);
   assert.equal(c.announcement.enabled, false); // empty message never shows
   assert.equal(c.announcement.tone, 'info');
   assert.equal(c.announcement.linkUrl, '');
@@ -50,8 +53,13 @@ test('announcementId changes when the message changes', () => {
 
 test('footerErrors flags bad rows by index', () => {
   assert.deepEqual(footerErrors(DEFAULT_SITE_CONTENT.footer), {});
-  const e = footerErrors({ tagline: '', copyright: '', links: [{ label: 'Ok', url: '/ok' }, { label: '', url: 'javascript:x' }] });
-  assert.deepEqual(Object.keys(e).sort(), ['links.1.label', 'links.1.url']);
+  const e = footerErrors({
+    tagline: '',
+    copyright: '',
+    links: [{ label: 'Ok', url: '/ok' }, { label: '', url: 'javascript:x' }],
+    columns: [{ title: '', links: [{ label: 'X', url: 'http://insecure' }] }],
+  });
+  assert.deepEqual(Object.keys(e).sort(), ['columns.0.links.0.url', 'columns.0.title', 'links.1.label', 'links.1.url']);
 });
 
 test('announcementErrors needs a message to turn on and both link parts', () => {
