@@ -21,8 +21,9 @@ export default function LandingPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-paper">
-      <AnnouncementBar className="mx-4 mt-3 sm:mx-8 lg:mx-auto lg:max-w-[calc(72rem-4rem)]" />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 sm:px-8">
+      <AnnouncementBar className="mx-4 mt-3 sm:mx-8 lg:mx-auto lg:w-full lg:max-w-[calc(72rem-4rem)]" />
+      <div className="sticky top-0 z-30 w-full border-b border-line/70 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur supports-[backdrop-filter]:bg-paper/70">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
         <Logo />
         <nav aria-label="Account" className="flex items-center gap-2">
           <ThemeToggle />
@@ -42,6 +43,7 @@ export default function LandingPage() {
           )}
         </nav>
       </header>
+      </div>
 
       <main className="flex-1">
         <section className="mx-auto max-w-4xl px-4 pb-16 pt-14 text-center sm:px-8 sm:pt-24">
